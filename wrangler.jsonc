@@ -1,0 +1,9 @@
+{
+  // Puts the game online with Cloudflare. Setup steps: "Play it online" in README.md.
+  "name": "junk-golem", // must match the name in Cloudflare
+  "compatibility_date": "2026-12-01",
+  // Only this folder goes online. "npm run build" makes it.
+  "assets": { "directory": "./dist" },
+  // Needed for a separate link per pull request, even when it's empty.
+  "previews": {}
+}

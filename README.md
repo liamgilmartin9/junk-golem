@@ -49,6 +49,30 @@ It's one file. Open `index.html` in a web browser. Progress saves in the browser
 - Add `?2d` to the address for the old view from above. It uses the same save.
 - Add `?stats` to see frames per second, draw calls and triangles.
 
+## Play it online
+
+Set this up once and the game opens from a link on your phone. It updates by itself after every merge to `main`.
+
+**The repo stays private, but the link doesn't.** Anyone who has it can play, and can read the game code inside the page. The rest of the repo is not uploaded.
+
+In your phone's browser, sign in at dash.cloudflare.com, then:
+
+1. Open **Workers & Pages**, then tap **Create**, then **Import a repository**.
+2. When GitHub asks, pick **Only select repositories** and choose only `liamgilmartin9/junk-golem`.
+3. Fill in the settings:
+   - Name: `junk-golem`
+   - Build command: `npm run build`
+   - Deploy command: `npx wrangler deploy`
+4. Deploy, and wait for it to finish.
+5. Open the project and find its `workers.dev` route, on the **Domains** tab under **Worker URL** (some screens show it under Settings, Domains & Routes). Turn **Production** on for the game's link, and **Preview** on for a link per pull request.
+6. Open the `workers.dev` link. To keep it handy, use Share, then Add to Home Screen.
+
+Good to know:
+
+- **Your progress doesn't move by itself.** Each link keeps its own save, and so does each pull request link. To bring your progress along, use Shop, Save and backup, Copy as text, then Load pasted text on the new link.
+- New pushes to a pull request get their link in a comment from Cloudflare.
+- `wrangler.jsonc` tells Cloudflare what to put online: only `dist/`, which the build makes.
+
 ## Change it
 
 `index.html` is made from the files in `src/`, `data/` and `vendor/`, so don't edit it directly. Change those, then run `npm run build`. It needs only Node, nothing to install.
