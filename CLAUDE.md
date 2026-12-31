@@ -1,0 +1,65 @@
+# Junk Golem: working rules
+
+Read `GAME_SPEC.md` before starting. It is the source of truth for design. If this file and the spec disagree, ask the owner. Explain changes in plain words; the owner is not a professional programmer and reviews PRs in GitHub Mobile.
+
+## Commands
+
+- `npm test`: run all tests with zero dependencies.
+- `npm run test:break`: plant bugs one at a time in a temporary copy and confirm the tests catch each one. A missed bug fails the run.
+- `npm run build`: build one playable `index.html` from source and copy it to `dist/`.
+
+These commands arrive during the early milestones. Inspect the repo first and create them in order. Until the build exists, the repo is the single `index.html`.
+
+## Layout intent
+
+- Game data and tuning numbers live in `data/*.json`. Change balance there.
+- Game rules live in small pure logic files. They receive time, state, and randomness as inputs and make no DOM, storage, timer, clock, or random calls.
+- Keep rendering, input, audio, and saving in separate files. Phone and PC input both feed the same game actions.
+- Edit the source files and rebuild; the built `index.html` is generated output once the build script exists.
+- Bundle Three.js into the single playable file.
+
+## Guardrails
+
+- Preserve existing features and approved design. Ask the owner before changing them, and put new ideas under parked ideas in `GAME_SPEC.md`.
+- Keep old saves loading, including the prototype's `junk-golem-v1` save. Add a migration and a test for every save format change.
+- Ask before adding any dependency other than Three.js.
+- One milestone per PR. Leave the game playable at the end of each PR.
+- Every feature must work with both phone touch and PC controls before it is done.
+- When an approved design change happens, update `GAME_SPEC.md` and its approved changes log in the same PR.
+- Use procedural geometry and Web Audio synth sound. Ask before replacing them with external assets.
+
+## Verification
+
+Match the checks to the change:
+- **Rules, saves, and progression:** run the full `npm test` and `npm run test:break`, plus `npm run build` once it exists. Add tests for new rules and make sure a planted bug in each new rule is caught.
+- **Visual and feel:** run `npm run build` and the core tests (the main loop, loading a save, and starting the game), and take phone-size and desktop screenshots. Keep draw calls within about +10% of the previous version; report before and after counts.
+
+Break checks must leave the working files unchanged.
+
+## Visual PRs
+
+- Include before and after screenshots at 390×844 and on desktop (1280×720 or similar), from the same viewpoints.
+- Add a short self-critique against the art direction in `GAME_SPEC.md`: values and silhouettes, 60-30-10 color balance, accent meanings, fog and lighting, and readability on a phone. Fix what you find or say why it remains.
+
+## Milestones
+
+1. Tests and break checks for the existing prototype.
+2. Save export and import, with a backup slot.
+3. Move game data into `data/*.json` and add the build script.
+4. Move rules into pure logic files and add automated purity checks.
+5. 3D first-person greybox of Rusty with both PC and touch controls, including migration of old saves.
+6. Then, as separate milestones: art; tools ladder; content (life samples, lab/greenhouse, collection log, Bog); restored-planet building; balance.
+
+During balance, simulate many complete runs across several planets with fixed seeds. Report time to first upgrade, time per zone and planet, gaps between rewards, sample discovery, and whether returning to old planets stays worthwhile. Tune values in `data/*.json`.
+
+## Review Block
+
+End every PR with this block, in plain words:
+
+### Review Block
+- **What changed:**
+- **Tests run and results:**
+- **Try on a phone:**
+- **Try on PC:**
+- **Couldn't check:**
+- **Risks:**
