@@ -27,6 +27,14 @@ Rusty only:
 - Windmill: 40, 120, 360. Free cubes over time.
 - Magnet Arm: 100. Pulls nearby metal junk.
 
+## Save and backup
+
+Open Shop, then Save and backup:
+
+- Save to file or Copy as text, to move your progress to another device.
+- Load pasted text or Load from file. Your current game goes into the backup first.
+- Restore backup swaps your current game with the backup. Starting over keeps a backup too.
+
 ## Run it
 
 It's one file. Open `index.html` in a web browser. Progress saves in the browser.

@@ -54,13 +54,39 @@ const BUGS = [
   ['A junk list of the wrong length is used', 'S.alive&&S.alive.length===junk.length', 'S.alive', 'a junk list of the wrong length'],
   ['Claude snapshot is ignored', 'let d=data&&data.state;', 'let d=null;', "Claude's snapshot"],
   ['The game never saves by itself', 'if(saveAcc>2)', 'if(saveAcc>2e9)', 'the game saves by itself'],
-  ['Start over needs only one tap', 'if(!resetArm){', 'if(false){', 'Start over'],
-  ['Start over keeps the junk cleaned', 'junk.forEach(j=>j.alive=1);S=fresh()', 'S=fresh()', 'Start over'],
+  ['Start over needs only one tap', 'if(!resetArm){', 'if(false){', 'Start over needs'],
+  ['Start over keeps the junk cleaned', 'junk.forEach(j=>j.alive=1);S=fresh()', 'S=fresh()', 'Start over needs'],
   ['Wheels level 1 is slower', 'SPEEDS=[130,170,', 'SPEEDS=[130,160,', 'Wheels drive'],
   ['Windmills make twice as much', 'dt*S.wind*.5', 'dt*S.wind', 'Windmills make'],
   ['Helpers collect cars', 'Math.min(S.scoop,2)', 'Math.min(S.scoop,3)', 'Helper bots'],
   ['Helpers ignore the multiplier', 'Math.round(h.carry*mult())', 'Math.round(h.carry)', 'Helper bots'],
   ['Magnet pulls junk that is not metal', 'S.magnet&&t.metal&&can', 'S.magnet&&can', 'Magnet Arm'],
+  ['Loading a save keeps no backup', 'const warning=keepBackup(why);', "const warning='';", 'importing keeps the current progress'],
+  ['Backup is made after the game is replaced', "const warning=keepBackup(why);\n  applySave(d);", 'applySave(d);const warning=keepBackup(why);', 'importing keeps the current progress'],
+  ['Start over keeps no backup', "keepBackup('starting over');", '', 'Start over keeps the old progress'],
+  ['An empty new game replaces a real backup', "if(!hasProgress(d))return'';", '', 'an empty new game never'],
+  ['Backup is only in memory, not stored', "localStorage.setItem('junk-golem-backup',JSON.stringify(backup))", '0', 'Start over keeps the old progress'],
+  ['Backup is not read when the game opens', "localStorage.getItem('junk-golem-backup')", "'null'", 'the backup is still there'],
+  ['An unreadable backup is offered anyway', 'if(!backup||!validSave(backup.save))backup=null;', '', 'with no backup, or an unreadable'],
+  ['Backup is left out of the Claude snapshot', 'backup?{state:pack(),backup}:', '', 'the backup travels'],
+  ['No warning when the backup cannot be stored', "it only lasts until you close the game.'", "'", 'if nothing can be stored'],
+  ['Restore does not swap', "replaceGame(backup.save,'restoring a backup','Backup restored:')", '(applySave(backup.save),save())', 'Restore swaps'],
+  ['Damaged saves are accepted', '||!validSave(d.save))return', ')return', 'bad import (negative cubes)'],
+  ['Cubes written as text are accepted', 'Number.isInteger(n)&&', '', 'bad import (cubes as text)'],
+  ['Negative numbers are accepted', '&&n>=0&&n<=max', '&&n<=max', 'bad import (negative cubes)'],
+  ['Levels past the top are accepted', '&&n>=0&&n<=max', '&&n>=0', 'bad import (a Scoop level'],
+  ['Overfull Bellies are accepted', '&&whole(d.slots,CAPS[d.belly])', '', 'bad import (an overfull Belly)'],
+  ['Short junk lists are accepted', '&&d.alive.length===junk.length', '', 'bad import (a junk list that is too short)'],
+  ['Odd junk lists are accepted', '&&/^[01]+$/.test(d.alive)', '', 'bad import (a junk list with odd'],
+  ['Saves from newer versions are not recognised', 'd.version>SAVE_VERSION', 'false', 'bad import (a save from a newer game)'],
+  ['Any JSON counts as a save', "!d||d.game!=='junk-golem'", '!d', 'bad import (other JSON)'],
+  ['Extra fields are kept', 'for(const k in fresh())save[k]', 'for(const k in d.save)save[k]', 'unknown extra fields'],
+  ['Huge files are read', 'f.size>100000', 'false', 'a file that is huge'],
+  ['Loaded save is not stored at once', 'applySave(d);save();renderBackup();', 'applySave(d);renderBackup();', 'Copy as text copies'],
+  ['Old helpers stay after loading a save', 'a:0};hs=[];lastZone=-1', 'a:0};lastZone=-1', 'helpers from the old game'],
+  ['Clean zones in a loaded save are forgotten', 'cleared=zoneLeft.map(n=>n===0?1:0)', 'cleared=cleared', 'zones already clean'],
+  ['Copy fallback does not show the text', "t.value=text;t.focus()", 't.focus()', 'if copying is blocked'],
+  ['Typing in the save box drives the golem', "if(e.target.tagName==='TEXTAREA')return;", '', 'typing in the save box'],
 ];
 
 function listFiles(p) {
@@ -75,13 +101,12 @@ function fingerprint() {
   return hash.digest('hex');
 }
 
-/** Run the tests on a temporary copy; returns the names of passed and failed tests. */
-async function testCopy(html) {
+/** Run some test files on a temporary copy; returns the names of passed and failed tests. */
+async function testCopy(html, tests) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-break-'));
   try {
     for (const name of COPIED) fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
     fs.writeFileSync(path.join(dir, 'index.html'), html);
-    const tests = fs.readdirSync(path.join(dir, 'test')).filter(f => f.endsWith('.test.js')).map(f => `test/${f}`);
     const child = spawn(process.execPath, ['--test', '--test-concurrency=1', '--test-reporter=tap', ...tests], { cwd: dir });
     let out = '';
     child.stdout.on('data', d => { out += d; });
@@ -97,18 +122,24 @@ async function testCopy(html) {
 const before = fingerprint();
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 
-const clean = await testCopy(html);
-if (clean.code !== 0 || !clean.passed.length) {
-  console.error('The tests must pass before bugs can be planted. Run npm test first.\n' + clean.out);
+// Without any bug, everything must pass. This also learns which file holds each test.
+const files = fs.readdirSync(path.join(ROOT, 'test')).filter(f => f.endsWith('.test.js')).map(f => `test/${f}`);
+const clean = await Promise.all(files.map(async file => ({ file, ...await testCopy(html, [file]) })));
+for (const { code, passed, out } of clean) {
+  if (code === 0 && passed.length) continue;
+  console.error('The tests must pass before bugs can be planted. Run npm test first.\n' + out);
   process.exit(1);
 }
-console.log(`Unbroken copy: all ${clean.passed.length} tests pass. Planting ${BUGS.length} bugs, one at a time.\n`);
+const total = clean.reduce((sum, c) => sum + c.passed.length, 0);
+console.log(`Unbroken copy: all ${total} tests pass. Planting ${BUGS.length} bugs, one at a time.\n`);
 
 async function check([, find, replace, expected]) {
   const count = html.split(find).length - 1;
   if (count !== 1) return `COULD NOT PLANT: code found ${count} times, expected 1. Update this bug: ${find}`;
-  const { passed, failed } = await testCopy(html.replace(find, () => replace));
-  if (!passed.length) return 'INVALID: every test failed, so this bug breaks the whole game and proves nothing';
+  const home = clean.find(c => c.passed.some(name => name.startsWith(expected)));
+  if (!home) return `NO SUCH TEST: "${expected}..."`;
+  const { passed, failed } = await testCopy(html.replace(find, () => replace), [home.file]);
+  if (!passed.length) return `INVALID: every test in ${home.file} failed, so this bug breaks the whole game and proves nothing`;
   const hit = failed.find(name => name.startsWith(expected));
   if (hit) return null;
   return `MISSED: the test "${expected}..." did not fail` + (failed.length ? ` (failed instead: ${failed.join('; ')})` : '');

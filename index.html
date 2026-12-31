@@ -47,7 +47,13 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
 .pips i{width:8px;height:8px;border-radius:50%;background:#ffffff30}
 .pips i.f{background:var(--acc)}
 .row button{min-width:108px}
-.card p{color:var(--mut);margin:10px 0 16px}
+.sheet p{color:var(--mut);font-size:14px;line-height:1.3;margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btns button{flex:1 1 140px}
+textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.3 ui-monospace,monospace;resize:none;-webkit-user-select:text;user-select:text}
+#saveMsg{color:var(--ink);font-weight:700;font-size:15px;margin:10px 0 0}
+#saveMsg:empty{display:none}
+.card p{font-size:16px;line-height:1.4;color:var(--mut);margin:10px 0 16px}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
 </head>
@@ -71,7 +77,24 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
   <div class="sheet" role="dialog" aria-label="Shop">
     <div class="top"><h2>Shop</h2><span class="stat"><b id="cubes2">0</b> cubes</span><button class="ghost" id="closeShop" type="button">Close</button></div>
     <div id="rows"></div>
-    <div style="margin-top:16px;text-align:center"><button class="ghost" id="reset" type="button">Start over</button></div>
+    <div class="btns" style="margin-top:16px"><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+  </div>
+</div>
+
+<div class="over" id="saves">
+  <div class="sheet" role="dialog" aria-label="Save and backup">
+    <div class="top"><h2>Save and backup</h2><button class="ghost" id="closeSaves" type="button">Close</button></div>
+    <p id="saveMsg" role="status"></p>
+    <h3>Take your progress with you</h3>
+    <div class="btns"><button id="exportFile" type="button">Save to file</button><button id="copyText" type="button">Copy as text</button></div>
+    <h3>Load a save</h3>
+    <p>This replaces your current game. Your current game goes into the backup first.</p>
+    <textarea id="saveText" aria-label="Save text" placeholder="Paste save text here" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="btns"><button id="importText" type="button">Load pasted text</button><button id="pickFile" type="button">Load from file</button></div>
+    <input id="saveFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+    <h3>Backup</h3>
+    <p id="backupInfo"></p>
+    <div class="btns"><button id="restore" type="button">Restore backup</button></div>
   </div>
 </div>
 
@@ -143,16 +166,24 @@ const fresh=()=>({cubes:0,scoop:0,belly:0,wheels:0,squish:0,helpers:0,wind:0,mag
 function pack(){S.alive=junk.map(j=>j.alive?1:0).join('');S.px=Math.round(p.x);S.py=Math.round(p.y);return JSON.parse(JSON.stringify(S))}
 function save(){const d=pack();try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
 
+/* put a save into the running game */
+function applySave(d){
+  S=Object.assign(fresh(),d||{});
+  if(S.alive&&S.alive.length===junk.length)junk.forEach((j,i)=>j.alive=S.alive[i]==='1'?1:0);
+  p={x:S.px,y:S.py,a:0};hs=[];lastZone=-1;rain=0;
+  countZones();cleared=zoneLeft.map(n=>n===0?1:0);
+  syncHelpers();hud();renderShop();
+}
+
 function start(data){
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
-  S=Object.assign(fresh(),d||{});
-  if(S.alive&&S.alive.length===junk.length)junk.forEach((j,i)=>j.alive=S.alive[i]==='1'?1:0);
-  p={x:S.px,y:S.py,a:0};
-  countZones();cleared=zoneLeft.map(n=>n===0?1:0);
-  syncHelpers();hud();renderShop();
+  backup=data&&data.backup;
+  if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
+  if(!backup||!validSave(backup.save))backup=null;
+  applySave(d);
   if(!S.seen)$('intro').classList.add('on');
-  window.claude?.hot?.snapshot?.(()=>({state:pack()}));
+  window.claude?.hot?.snapshot?.(()=>backup?{state:pack(),backup}:{state:pack()});
   requestAnimationFrame(loop);
 }
 
@@ -163,7 +194,7 @@ function totalPct(){const tot=junk.length,left=zoneLeft.reduce((a,b)=>a+b,0);ret
 
 /* input */
 const keys={};let joy=null;
-addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});
+addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;keys[e.key.toLowerCase()]=1});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();joy={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,dx:0,dy:0}});
 cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();let dx=e.clientX-r.left-joy.ox,dy=e.clientY-r.top-joy.oy;const m=Math.hypot(dx,dy),mx=55;if(m>mx){dx*=mx/m;dy*=mx/m}joy.dx=dx/mx;joy.dy=dy/mx});
@@ -218,11 +249,94 @@ $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classLi
 let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},3000);return}
+  keepBackup('starting over');
   junk.forEach(j=>j.alive=1);S=fresh();S.seen=1;p={x:S.px,y:S.py,a:0};hs=[];countZones();cleared=[0,0,0,0,0];
   hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{S.seen=1;$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');
+
+/* save files and the backup slot */
+let backup=null; // {why, at, save}: the game as it was before importing, restoring or starting over
+const SAVE_VERSION=1;
+const SAVE_MAX={cubes:Number.MAX_SAFE_INTEGER,cargo:Number.MAX_SAFE_INTEGER,scoop:4,belly:5,wheels:4,squish:4,helpers:6,wind:3,magnet:1,px:W,py:H,done:1,seen:1};
+function validSave(d){
+  if(!d||typeof d!=='object')return false;
+  const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
+  return Object.keys(SAVE_MAX).every(k=>whole(d[k],SAVE_MAX[k]))&&whole(d.slots,CAPS[d.belly])
+    &&typeof d.alive==='string'&&d.alive.length===junk.length&&/^[01]+$/.test(d.alive);
+}
+const exportSave=()=>JSON.stringify({game:'junk-golem',version:SAVE_VERSION,save:pack()});
+/* returns {save} or {problem: what went wrong, in plain words} */
+function readImport(text){
+  text=text.trim();
+  if(!text)return{problem:'Nothing to load yet. Paste your save text in the box first.'};
+  let d;
+  try{d=JSON.parse(text)}catch(e){return{problem:'That isn\'t a Junk Golem save, or part of it is missing. Copy all of it and try again.'}}
+  if(!d||d.game!=='junk-golem')return{problem:'That isn\'t a Junk Golem save.'};
+  if(d.version>SAVE_VERSION)return{problem:'That save is from a newer version of the game. Update this game, then try again.'};
+  if(d.version!==SAVE_VERSION||!validSave(d.save))return{problem:'That save is damaged, so it can\'t be loaded.'};
+  const save={};for(const k in fresh())save[k]=d.save[k];
+  return{save};
+}
+const describe=d=>Math.floor((1-d.alive.replaceAll('0','').length/d.alive.length)*100)+'% green, '+d.cubes+' cubes';
+function hasProgress(d){const f=fresh();return d.alive.includes('0')||Object.keys(f).some(k=>!['alive','px','py','seen'].includes(k)&&d[k]!==f[k])}
+/* An empty new game is not worth keeping, so it never pushes out a real backup.
+   Returns a warning if the browser can't store the backup for later. */
+function keepBackup(why){
+  const d=pack();if(!hasProgress(d))return'';
+  backup={why,at:Date.now(),save:d};
+  try{localStorage.setItem('junk-golem-backup',JSON.stringify(backup))}
+  catch(e){if(!window.claude?.hot?.snapshot)return' This browser can\'t store the backup, so it only lasts until you close the game.'}
+  return'';
+}
+function saveMsg(msg){$('saveMsg').textContent=msg}
+function renderBackup(){
+  $('restore').disabled=!backup;
+  $('backupInfo').textContent=backup?describe(backup.save)+'. Kept before '+backup.why+', '+new Date(backup.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+'.'
+    :'No backup yet. One is kept for you whenever you load a save or start over.';
+}
+function replaceGame(d,why,done){
+  const warning=keepBackup(why);
+  applySave(d);save();renderBackup();
+  saveMsg(done+' '+describe(d)+'.'+warning);
+}
+function importSave(text){
+  const r=readImport(text);
+  if(r.problem){saveMsg(r.problem+' Your current game hasn\'t changed.');return}
+  $('saveText').value='';
+  replaceGame(r.save,'loading a save','Save loaded:');
+}
+$('savesBtn').onclick=()=>{saveMsg('');renderBackup();$('saves').classList.add('on')};
+$('closeSaves').onclick=()=>$('saves').classList.remove('on');
+$('saves').addEventListener('click',e=>{if(e.target.id==='saves')$('saves').classList.remove('on')});
+$('exportFile').onclick=()=>{
+  const a=document.createElement('a'),t=new Date(),two=n=>String(n).padStart(2,'0');
+  a.href=URL.createObjectURL(new Blob([exportSave()],{type:'application/json'}));
+  a.download='junk-golem-save-'+t.getFullYear()+'-'+two(t.getMonth()+1)+'-'+two(t.getDate())+'.json';
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  saveMsg('Save file made. If nothing downloads, use Copy as text.');
+};
+$('copyText').onclick=async()=>{
+  const text=exportSave();
+  try{await navigator.clipboard.writeText(text);saveMsg('Copied. Paste it somewhere safe, like Notes or a message to yourself.')}
+  catch(e){
+    const t=$('saveText');t.value=text;t.focus();t.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    saveMsg(ok?'Copied. Paste it somewhere safe, like Notes or a message to yourself.':'Your save text is in the box below. Select all of it and copy it.');
+  }
+};
+$('importText').onclick=()=>importSave($('saveText').value);
+$('pickFile').onclick=()=>$('saveFile').click();
+$('saveFile').onchange=async()=>{
+  const f=$('saveFile').files[0];if(!f)return;
+  if(f.size>100000){saveMsg('That file is too big to be a Junk Golem save. Your current game hasn\'t changed.');$('saveFile').value='';return}
+  let text;
+  try{text=await f.text()}catch(e){saveMsg('That file couldn\'t be opened. Your current game hasn\'t changed.');return}
+  finally{$('saveFile').value=''}
+  importSave(text);
+};
+$('restore').onclick=()=>{if(backup)replaceGame(backup.save,'restoring a backup','Backup restored:')};
 
 function syncHelpers(){while(hs.length<S.helpers)hs.push({x:BASE.x,y:BASE.y,t:null,carry:0,a:0})}
 
