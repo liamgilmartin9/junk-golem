@@ -1,4 +1,4 @@
-// Puts src/ and data/ together into one web page. Used by `npm run build`, and
+// Puts src/, data/ and Three.js (vendor/) together into one web page. Used by `npm run build`, and
 // by the test that checks the committed index.html is up to date.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,9 +6,10 @@ import path from 'node:path';
 // The game's code files, in the order they run.
 // The rules in logic/ come first.
 const SCRIPTS = [
-  'logic/random.js', 'logic/layout.js', 'logic/moves.js', 'logic/zones.js', 'logic/driving.js', 'logic/belly.js', 'logic/magnet.js', 'logic/collecting.js',
+  'logic/random.js', 'logic/layout.js', 'logic/moves.js', 'logic/zones.js', 'logic/driving.js', 'logic/belly.js', 'logic/magnet.js', 'logic/collecting.js', 'logic/aiming.js', 'logic/looking.js',
   'logic/squish.js', 'logic/helpers.js', 'logic/windmills.js', 'logic/upgrades.js', 'logic/save-format.js', 'logic/game.js',
-  'config.js', 'state.js', 'input.js', 'feedback.js', 'shop.js', 'saves.js', 'game.js', 'draw.js', 'main.js',
+  'config.js', 'state.js', 'input.js', 'feedback.js', 'shop.js', 'saves.js', 'game.js', 'draw.js',
+  'shapes3d.js', 'scene3d.js', 'input3d.js', 'draw3d.js', 'main.js',
 ];
 
 /** The rule files are modules, so tests can load them. In the page all files share one script, so this takes out `import` lines and the word `export`. */
@@ -30,6 +31,23 @@ function checkNames(files) {
       owner.set(name, file);
     }
   }
+}
+
+/** Three.js comes as two modules. This turns them into one plain script that makes a single THREE, with nothing to install or download. */
+export function bundleThree(core, main) {
+  // "a as Vector2,Box3" becomes "Vector2:a,Box3"
+  const list = (names, write) => names.split(',').map(n => n.split(' as ')).map(([from, to]) => to ? write(from, to) : from).join(',');
+  const swap = (code, pattern, text) => {
+    if (code.match(new RegExp(pattern, 'g'))?.length !== 1) throw new Error(`vendor/three has changed: can't find ${pattern} exactly once`);
+    return code.replace(pattern, text);
+  };
+  const exported = /\bexport\{([^}]*)\};?\s*$/;
+  const returned = (_, names) => list(names, (from, to) => `${to}:${from}`);
+  core = swap(core, exported, (...m) => `return{${returned(...m)}};`);
+  main = swap(main, /\bimport\{([^}]*)\}from"\.\/three\.core\.min\.js";/, (_, names) => `const{${list(names, (from, to) => `${from}:${to}`)}}=core;`);
+  main = swap(main, /\bexport\{[^}]*\}from"\.\/three\.core\.min\.js";/, '');
+  main = swap(main, exported, (...m) => `return{...core,${returned(...m)}};`);
+  return `const THREE=(()=>{'use strict';\nconst core=(()=>{${core.trim()}})();\n${main.trim()}\n})();`;
 }
 
 /** Returns the finished index.html as text. `root` is the project folder. */
@@ -56,8 +74,9 @@ export function buildGame(root) {
     ...files.map(([f, code]) => `\n/* ===== src/${f} ===== */\n${code.trim()}`),
     '}',
   ].join('\n');
-  const parts = { style: read('src', 'style.css').trim(), script };
+  const three = bundleThree(read('vendor', 'three', 'three.core.min.js'), read('vendor', 'three', 'three.module.min.js'));
+  const parts = { style: read('src', 'style.css').trim(), three, script };
   return read('src', 'index.html')
     .replace('<!DOCTYPE html>', () => '<!DOCTYPE html>\n<!-- Made by "npm run build". Edit src/ and data/ instead of this file. -->')
-    .replace(/\{\{(style|script)\}\}/g, (_, name) => parts[name]);
+    .replace(/\{\{(style|three|script)\}\}/g, (_, name) => parts[name]);
 }

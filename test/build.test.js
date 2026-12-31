@@ -18,7 +18,7 @@ test('the built index.html matches a fresh build', () => {
 test('npm run build writes the same game to index.html and dist/index.html', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-build-'));
   try {
-    for (const name of ['src', 'data', 'scripts', 'package.json']) {
+    for (const name of ['src', 'data', 'scripts', 'vendor', 'package.json']) {
       fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
     }
     const { build } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts;
@@ -37,7 +37,7 @@ test('the build refuses code that would break when all files share one script', 
   const buildWith = (file, change) => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-build-'));
     try {
-      for (const name of ['src', 'data']) fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
+      for (const name of ['src', 'data', 'vendor']) fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
       const target = path.join(dir, 'src', file);
       fs.writeFileSync(target, change(fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : ''));
       return buildGame(dir);
@@ -52,7 +52,9 @@ test('the build refuses code that would break when all files share one script', 
 });
 
 test('the built game is one file: no other scripts, styles or data to load', () => {
-  const html = buildGame(ROOT);
+  // Three.js has unused code for downloading models, so the rest is checked without it.
+  const html = buildGame(ROOT).replace(/<script id="three">[\s\S]*?<\/script>/, '');
+  assert.ok(html.length < 200_000, 'Three.js was not taken out');
   assert.doesNotMatch(html, /<script[^>]*\bsrc=|@import|\{\{|\bfetch\(/);
   const stylesheets = [...html.matchAll(/<link href="([^"]+)" rel="stylesheet">/g)].map(m => m[1]);
   // The web font was already there. The game still works without it.

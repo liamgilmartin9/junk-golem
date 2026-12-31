@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const COPIED = ['index.html', 'package.json', 'test', 'src', 'data', 'scripts'];
+const COPIED = ['index.html', 'package.json', 'test', 'src', 'data', 'scripts', 'vendor'];
 
 // [the bug in plain words, code to find, broken code, start of the test that must fail,
 //  file to plant it in (index.html if left out)]
@@ -95,7 +95,7 @@ const BUGS = [
   ['A piece of junk is missing from a zone', '"type":"box","count":30', '"type":"box","count":29', 'Rusty starts with'],
   ['A zone has the wrong kind of junk', '"type":"bike","count":12', '"type":"tire","count":12', 'Rusty starts with'],
   // The page around the rules.
-  ['The touch joystick is ignored', 'joy?joy.move:moveFromKeys(keys)', 'moveFromKeys(keys)', 'dragging drives'],
+  ['The touch joystick is ignored', 'joy?joy.move:moveFromKeys(keys)', 'moveFromKeys(keys)', 'view from above: dragging drives'],
   ['A frame skips the windmills', 'runHelpers, runWindmills]', 'runHelpers]', 'Windmills make'],
   // The rule files on their own, found by the tests that use them directly.
   ['Diagonal keys drive faster', 'if (x || y) {', 'if (false) {', 'rule: keys and drags', 'src/logic/moves.js'],
@@ -130,6 +130,41 @@ const BUGS = [
   ['Migration drops what was saved', 'Object.assign(freshSave(data), saved || {})', 'freshSave(data)', 'save rule: missing fields', 'src/logic/save-format.js'],
   ['Driving around counts as progress', "'px', 'py', 'seen'", "'seen'", 'save rule: a new game', 'src/logic/save-format.js'],
   ['A save is described by what is left', '(1 - d.alive', '(d.alive', 'save rule: a save is described', 'src/logic/save-format.js'],
+  // The first-person rules.
+  ['Looking up goes too far', 'Math.min(most, look.pitch + up)', 'look.pitch + up', 'rule: looking turns', 'src/logic/looking.js'],
+  ['Forward ignores where the golem looks', 'const cos = Math.cos(yaw), sin = Math.sin(yaw);', 'const cos = 1, sin = 0;', 'rule: forward goes', 'src/logic/looking.js'],
+  ['Left and right are swapped', '-move.y * sin + move.x * cos', '-move.y * sin - move.x * cos', 'rule: forward goes', 'src/logic/looking.js'],
+  ['The arrow shows with an empty Belly', '!(game.save.cargo > 0) || ', '', 'rule: the arrow points', 'src/logic/looking.js'],
+  ['The arrow ignores where the golem looks', 'Math.atan2(dy, dx) - yaw', 'Math.atan2(dy, dx)', 'rule: the arrow points', 'src/logic/looking.js'],
+  ['The base can be used from twice as far', '< data.view3d.interactRadius', '< 2 * data.view3d.interactRadius', 'rule: the base can be used', 'src/logic/looking.js'],
+  ['Aiming reaches any distance', 'if (!j.alive || Math.hypot(dx, dy) > j.r + aimReach) return;', 'if (!j.alive) return;', 'rule: the crosshair finds', 'src/logic/aiming.js'],
+  ['Aiming collects junk behind the golem', 'if (ahead + half <= 0) return;', '', 'rule: collecting by aiming', 'src/logic/aiming.js'],
+  ['Aiming ignores up and down', ', Math.max(0, Math.min(a, b) - junkHeight[j.type], -Math.max(a, b))', '', 'rule: the crosshair finds', 'src/logic/aiming.js'],
+  ['Aiming forgives nothing', 'bestMiss = aimForgiveness', 'bestMiss = 0.001', 'rule: aiming forgives', 'src/logic/aiming.js'],
+  ['The farther of two pieces is collected', 'ahead < bestAhead', 'ahead > bestAhead', 'rule: aiming forgives', 'src/logic/aiming.js'],
+  ['Aiming ignores the Scoop level', "!canScoop(data, save, type) ? 'scoopTooSmall' : ", '', 'rule: collecting by aiming', 'src/logic/aiming.js'],
+  ['Aiming ignores a full Belly', "!fitsInBelly(data, save, type) ? 'bellyFull' : null", 'null', 'rule: collecting by aiming', 'src/logic/aiming.js'],
+  ['Aiming collects for free', 'save: addToBelly(data, game.save, type)', 'save: game.save', 'rule: collecting by aiming', 'src/logic/aiming.js'],
+  ['A junk type has no height', ', "chunk": 120', '', 'every junk type has a height', 'data/view3d.json'],
+  // The 3D view and its controls.
+  ['?2d does nothing', '/[?&]2d\\b/.test(location.search)', 'false', 'the game opens in 3D'],
+  ['No 3D graphics stops the game', "catch(e){view3d=false;toast(", "catch(e){throw e;toast(", 'without 3D graphics'],
+  ['Collected junk stays on screen', 'if(j!==view.shownJunk[i])placeJunk(j,i)', '', 'loading a save shows'],
+  ['Keys ignore the view', 'moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw)', '(stick?stick.move:moveFromKeys(keys))', 'PC: W A S D'],
+  ['The mouse looks without being captured', 'if(!captured)return;', '', 'PC: a click captures'],
+  ['Keys stay stuck after Esc', 'else letGo();', '', 'PC: a click captures'],
+  ['Clicking does not collect', 'if(captured||dragToLook())holdCollect(true);', '', 'PC: left click'],
+  ['E opens the Shop anywhere', '!menuOpen()&&nearBase(DATA,G)', '!menuOpen()', 'PC: E opens'],
+  ['The mouse stays captured in the Shop', '  freeMouseForMenus();\n', '', 'PC: E opens'],
+  ['The golem walks while the Shop is open', 'menuOpen()?{x:0,y:0}:', '', 'PC: E opens'],
+  ['The touch stick does nothing in 3D', 'stick?stick.move:moveFromKeys(keys)', 'moveFromKeys(keys)', 'phone: the left side'],
+  ['Dragging on the right does not look', 'VIEW.mouseRadiansPerPixel*1.6:VIEW.touchRadiansPerPixel', '0:0', 'phone: the left side'],
+  ['A short tap on Collect is missed', 'collectHeld=on;if(on)collectTap=true;', 'collectHeld=on;', 'phone: the Collect button'],
+  ['Holding Collect collects once', 'collectTap||collectHeld&&collectWait<=0', 'collectTap', 'phone: the Collect button'],
+  ['No words for junk that is too big', "scoopTooSmall:'Too big, upgrade Scoop'", "scoopTooSmall:''", 'junk that is too big'],
+  ['The home arrow does not turn', "'rotate('+turn.toFixed(3)", "'rotate('+0", 'the home arrow'],
+  ['Clean zones stay brown in 3D', 'c.setStyle(mix(frac(z)))', 'c.setStyle(mix(0))', 'a cleaned zone turns'],
+  ['The Collect button is tiny', 'width:92px;height:92px', 'width:30px;height:30px', 'touch buttons'],
   // Rule files that reach outside.
   ['A rule reads the page', 'const { save } = game;', 'const { save } = game; document.title;', 'npm run test:purity', 'src/logic/windmills.js'],
   ['A rule stores something', 'const { save } = game;', "const { save } = game; localStorage.setItem('a', 1);", 'npm run test:purity', 'src/logic/windmills.js'],

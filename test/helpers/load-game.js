@@ -1,6 +1,8 @@
 // Runs the real script from index.html inside Node, with a pretend web page
 // around it. No game rules are copied here: index.html is read as it is, and
-// only the copy in memory gets one extra line so tests can see the junk list.
+// only the copy in memory gets extra lines so tests can see the junk list and
+// where the golem looks. Three.js is the real one from index.html. Only the
+// part that needs a graphics card is replaced.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { BASE, BOTS, RUSTY, WIDTH } from './data.js';
@@ -14,19 +16,39 @@ function gameScript() {
   if (scripts.length !== 1) throw new Error(`Expected 1 game script in index.html, found ${scripts.length}`);
   const code = scripts[0][1];
   const end = code.lastIndexOf('}'); // the script is one { ... } block
-  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk;\n' + code.slice(end), {
+  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G });\n' + code.slice(end), {
     filename: 'index.html (game script)',
   });
 }
 const SCRIPT = gameScript();
+
+// Loaded once and shared, because it is big.
+const THREE = (() => {
+  const code = HTML.match(/<script id="three">([\s\S]*?)<\/script>/)[1];
+  const page = vm.createContext({ console, setTimeout, performance });
+  return vm.runInContext(`${code}\nTHREE`, page);
+})();
+class PretendRenderer {
+  constructor() { this.info = { render: { calls: 0, triangles: 0 } }; this.pictures = 0; }
+  setPixelRatio() {}
+  setSize() {}
+  render(scene) { scene.updateMatrixWorld(); this.pictures++; }
+}
 const IDS = [...HTML.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]);
+
+// Drawing commands do nothing.
+const PRETEND_PEN = new Proxy({}, { get: () => () => {}, set: () => true });
 
 function fakeElement(id) {
   const classes = new Set();
   const listeners = {};
   return {
     id, style: {}, textContent: '', innerHTML: '', value: '', children: [], listeners,
-    classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
+    classList: {
+      add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c),
+      toggle: (c, on = !classes.has(c)) => { classes[on ? 'add' : 'delete'](c); return on; },
+    },
+    getContext: () => PRETEND_PEN,
     addEventListener: (type, fn) => (listeners[type] ??= []).push(fn),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
     setPointerCapture() {}, focus() {}, select() {},
@@ -40,8 +62,12 @@ function fakeElement(id) {
  *   hot:  the data handed over by Claude's snapshot feature
  *   storageWorks: false for a browser that refuses to store anything
  *   clipboardWorks: false for a browser that refuses to copy
+ *   address: the end of the web address, such as '?2d' for the view from above
+ *   touch: true for a phone
+ *   graphicsWork: false for a browser that can't show 3D
+ *   captureWorks: false for a page that is not allowed to capture the mouse
  */
-export function loadGame({ save, backup, hot, storageWorks = true, clipboardWorks = true } = {}) {
+export function loadGame({ save, backup, hot, storageWorks = true, clipboardWorks = true, address = '', touch = false, graphicsWork = true, captureWorks = true } = {}) {
   const storage = new Map();
   if (save !== undefined) storage.set(SAVE_KEY, typeof save === 'string' ? save : JSON.stringify(save));
 
@@ -49,10 +75,11 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
   els.map.children = RUSTY.zones.map(() => fakeElement());
-  // Drawing commands do nothing.
-  els.cv.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
 
-  const windowListeners = {};
+  const windowListeners = {}, documentListeners = {};
+  const tell = (listeners, type, e = {}) => (listeners[type] ?? []).forEach(fn => fn(e));
+  const setCapture = el => { page.document.pointerLockElement = el; tell(documentListeners, 'pointerlockchange'); };
+  els.cv3.requestPointerLock = () => { if (captureWorks) setCapture(els.cv3); else tell(documentListeners, 'pointerlockerror'); };
   const downloads = [], copied = [];
   let frame, snapshot, now = 0, timers = [];
   const page = {
@@ -62,6 +89,10 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
         click() { downloads.push({ name: this.download, text: this.href.parts.join('') }); },
       }),
       execCommand: () => false,
+      body: fakeElement('body'),
+      pointerLockElement: null,
+      exitPointerLock: () => setCapture(null),
+      addEventListener: (type, fn) => (documentListeners[type] ??= []).push(fn),
     },
     Blob: class { constructor(parts) { this.parts = parts; } },
     URL: { createObjectURL: blob => blob, revokeObjectURL() {} },
@@ -86,6 +117,9 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     setTimeout: (fn, ms) => timers.push({ fn, at: now + ms }),
     performance: { now: () => now },
     devicePixelRatio: 1,
+    location: { search: address },
+    matchMedia: () => ({ matches: touch }),
+    THREE: { ...THREE, WebGLRenderer: graphicsWork ? PretendRenderer : class { constructor() { throw new Error('no WebGL'); } } },
   };
   page.window = page;
   if (hot) page.claude = { hot: { data: hot, snapshot: fn => { snapshot = fn; } } };
@@ -110,12 +144,27 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     key(name, down, tagName = 'BODY') {
       windowListeners[down ? 'keydown' : 'keyup'].forEach(fn => fn({ key: name, target: { tagName } }));
     },
-    /** Drag on the game from one spot to another, and hold. */
+    /** Drag on the view from above (?2d) from one spot to another, and hold. */
     drag(dx, dy) {
       const send = (type, x, y) => els.cv.listeners[type].forEach(fn => fn({ pointerId: 1, clientX: x, clientY: y }));
       send('pointerdown', 400, 300);
       send('pointermove', 400 + dx, 300 + dy);
     },
+    /** One finger or mouse event in the 3D view, which is 800 wide and 600 high here. on: 'cv3' or 'collectBtn' */
+    pointer(type, x, y, { id = 1, mouse = false, on = 'cv3' } = {}) {
+      const e = { pointerId: id, pointerType: mouse ? 'mouse' : 'touch', button: 0, clientX: x, clientY: y, target: els[on] };
+      if (type === 'pointerdown') tell(windowListeners, type, e);
+      tell(els[on].listeners, type, e);
+    },
+    /** Move the captured mouse. */
+    mouse(dx, dy) { tell(documentListeners, 'mousemove', { movementX: dx, movementY: dy }); },
+    /** What a real click does after the button's own work. */
+    clickAnywhere(id) { tell(documentListeners, 'click', { target: els[id], pointerType: 'mouse' }); },
+    isCaptured: () => Boolean(page.document.pointerLockElement),
+    escape() { if (page.document.pointerLockElement) setCapture(null); else this.key('Escape', true); },
+    see: () => page.__see(),
+    has: (id, name) => (id === 'body' ? page.document.body : els[id]).classList.contains(name),
+    style: id => els[id].style,
     click,
     /** Press an item's button in the Shop. */
     buy(id) {

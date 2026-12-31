@@ -1,6 +1,6 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a 2D top-down prototype. Items marked "proposed" are starting choices the owner can change. Put all new tuning values in `data/*.json` once it exists.
+Source of truth for the game. Describes the target 3D game; the current build is a 3D greybox of Rusty with the prototype's rules. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. Put all new tuning values in `data/*.json` once it exists.
 
 ## Identity and pitch
 
