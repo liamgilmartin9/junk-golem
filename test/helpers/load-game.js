@@ -6,6 +6,7 @@ import vm from 'node:vm';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
+export const BACKUP_KEY = 'junk-golem-backup';
 
 function gameScript() {
   const scripts = [...HTML.matchAll(/<script>([\s\S]*?)<\/script>/g)];
@@ -23,22 +24,27 @@ function fakeElement(id) {
   const classes = new Set();
   const listeners = {};
   return {
-    id, style: {}, textContent: '', innerHTML: '', children: [], listeners,
+    id, style: {}, textContent: '', innerHTML: '', value: '', children: [], listeners,
     classList: { add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c) },
     addEventListener: (type, fn) => (listeners[type] ??= []).push(fn),
     getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
-    setPointerCapture() {},
+    setPointerCapture() {}, focus() {}, select() {},
   };
 }
 
 /**
  * Start the game.
  *   save: the save in localStorage (object, or raw text)
+ *   backup: the backup slot in localStorage (object, or raw text)
  *   hot:  the data handed over by Claude's snapshot feature
+ *   storageWorks: false for a browser that refuses to store anything
+ *   clipboardWorks: false for a browser that refuses to copy
  */
-export function loadGame({ save, hot } = {}) {
+export function loadGame({ save, backup, hot, storageWorks = true, clipboardWorks = true } = {}) {
   const storage = new Map();
   if (save !== undefined) storage.set(SAVE_KEY, typeof save === 'string' ? save : JSON.stringify(save));
+
+  if (backup !== undefined) storage.set(BACKUP_KEY, typeof backup === 'string' ? backup : JSON.stringify(backup));
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
   els.map.children = Array.from({ length: 5 }, () => fakeElement());
@@ -46,10 +52,33 @@ export function loadGame({ save, hot } = {}) {
   els.cv.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
 
   const windowListeners = {};
+  const downloads = [], copied = [];
   let frame, snapshot, now = 0, timers = [];
   const page = {
-    document: { getElementById: id => els[id] ?? null, hidden: false },
-    localStorage: { getItem: k => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
+    document: { getElementById: id => els[id] ?? null, hidden: false,
+      createElement: () => ({
+        ...fakeElement(),
+        click() { downloads.push({ name: this.download, text: this.href.parts.join('') }); },
+      }),
+      execCommand: () => false,
+    },
+    Blob: class { constructor(parts) { this.parts = parts; } },
+    URL: { createObjectURL: blob => blob, revokeObjectURL() {} },
+    navigator: {
+      clipboard: {
+        writeText: async t => {
+          if (!clipboardWorks) throw new Error('copying is not allowed');
+          copied.push(t);
+        },
+      },
+    },
+    localStorage: {
+      getItem: k => storage.get(k) ?? null,
+      setItem: (k, v) => {
+        if (!storageWorks) throw new Error('storage is not allowed');
+        storage.set(k, String(v));
+      },
+    },
     addEventListener: (type, fn) => (windowListeners[type] ??= []).push(fn),
     requestAnimationFrame: fn => { frame = fn; },
     ResizeObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn(); } },
@@ -77,7 +106,9 @@ export function loadGame({ save, hot } = {}) {
         frame(now);
       }
     },
-    key(name, down) { windowListeners[down ? 'keydown' : 'keyup'].forEach(fn => fn({ key: name })); },
+    key(name, down, tagName = 'BODY') {
+      windowListeners[down ? 'keydown' : 'keyup'].forEach(fn => fn({ key: name, target: { tagName } }));
+    },
     click,
     /** Press an item's button in the Shop. */
     buy(id) {
@@ -98,6 +129,17 @@ export function loadGame({ save, hot } = {}) {
       page.document.hidden = false;
       return this.stored();
     },
+    storedBackup: () => JSON.parse(storage.get(BACKUP_KEY) ?? 'null'),
+    downloads,
+    copied,
+    importText(text) { els.saveText.value = text; click('importText'); },
+    /** Pick a file. `read` can be replaced to imitate a file that can't be opened. */
+    importFile(text, read = async () => text) {
+      els.saveFile.files = [{ size: text.length, text: read }];
+      return els.saveFile.onchange();
+    },
+    fieldText: id => els[id].value,
+    isDisabled: id => Boolean(els[id].disabled),
     stored: () => JSON.parse(storage.get(SAVE_KEY) ?? 'null'),
     snapshot: () => JSON.parse(JSON.stringify(snapshot())),
   };
