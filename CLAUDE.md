@@ -5,6 +5,7 @@ Read `GAME_SPEC.md` before starting. It is the source of truth for design. If th
 ## Commands
 
 - `npm test`: run all tests with zero dependencies.
+- `npm run test:purity`: scan `src/logic/` and fail if a rule file uses the DOM, storage, timers, the clock, or `Math.random`. `npm test` includes it.
 - `npm run test:break`: plant bugs one at a time in a temporary copy and confirm the tests catch each one. A missed bug fails the run.
 - `npm run build`: build one playable `index.html` from source and copy it to `dist/`.
 
@@ -13,7 +14,7 @@ Read `GAME_SPEC.md` before starting. It is the source of truth for design. If th
 ## Layout intent
 
 - Game data and tuning numbers live in `data/*.json`. Change balance there.
-- Game rules live in small pure logic files. They receive time, state, and randomness as inputs and make no DOM, storage, timer, clock, or random calls.
+- Game rules live in small pure logic files in `src/logic/`. They receive time, state, and randomness as inputs and make no DOM, storage, timer, clock, or random calls.
 - Keep rendering, input, audio, and saving in separate files. Phone and PC input both feed the same game actions.
 - Edit the source files and rebuild; the built `index.html` is generated output once the build script exists.
 - Bundle Three.js into the single playable file.

@@ -48,6 +48,7 @@ It's one file. Open `index.html` in a web browser. Progress saves in the browser
 - `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens.
 - `data/bots.json`: how the golem and helper bots move and reach.
 - `data/feel.json`: joystick size and timings.
-- `src/`: the game's code, page and style.
+- `src/logic/`: the rules of the game, in small files. They get the game, the time and any randomness handed to them, and give back the new game.
+- `src/`: the page, style, drawing, controls, messages and saving. These use the rules but don't contain any.
 
-`npm test` checks the game, including that `index.html` is up to date. `npm run test:break` checks the tests.
+`npm test` checks the game, including that `index.html` is up to date. `npm run test:purity` (part of `npm test`) checks that the rule files don't touch the page, storage, timers, the clock or `Math.random`. `npm run test:break` checks the tests.

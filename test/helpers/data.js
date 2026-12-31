@@ -9,6 +9,9 @@ export const UPGRADES = read('upgrades');
 export const BOTS = read('bots');
 export const FEEL = read('feel');
 
+/** The same bundle of data the game gives to its rules. */
+export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL };
+
 export const BASE = RUSTY.base;
 export const HEIGHT = RUSTY.height;
 export const WIDTH = RUSTY.zoneWidth * RUSTY.zones.length;

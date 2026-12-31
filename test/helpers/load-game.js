@@ -14,7 +14,7 @@ function gameScript() {
   if (scripts.length !== 1) throw new Error(`Expected 1 game script in index.html, found ${scripts.length}`);
   const code = scripts[0][1];
   const end = code.lastIndexOf('}'); // the script is one { ... } block
-  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = junk;\n' + code.slice(end), {
+  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk;\n' + code.slice(end), {
     filename: 'index.html (game script)',
   });
 }
@@ -109,6 +109,12 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     },
     key(name, down, tagName = 'BODY') {
       windowListeners[down ? 'keydown' : 'keyup'].forEach(fn => fn({ key: name, target: { tagName } }));
+    },
+    /** Drag on the game from one spot to another, and hold. */
+    drag(dx, dy) {
+      const send = (type, x, y) => els.cv.listeners[type].forEach(fn => fn({ pointerId: 1, clientX: x, clientY: y }));
+      send('pointerdown', 400, 300);
+      send('pointermove', 400 + dx, 300 + dy);
     },
     click,
     /** Press an item's button in the Shop. */
