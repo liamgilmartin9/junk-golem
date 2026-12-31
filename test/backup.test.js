@@ -1,11 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, makeSave, LAYOUT } from './helpers/load-game.js';
+import { loadGame, makeSave, LAYOUT, MIDDLE } from './helpers/load-game.js';
+import { TOTAL_JUNK, UPGRADES, WIDTH, top } from './helpers/data.js';
 
+const FULL = UPGRADES.belly.capacity.at(-1);
+const percentClean = left => Math.floor(100 * (1 - left / TOTAL_JUNK));
 const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7] });
 const OTHER = makeSave({
-  left: [150, 157], cubes: 4321, scoop: 4, belly: 5, wheels: 4, squish: 4, helpers: 6,
-  wind: 3, magnet: 1, cargo: 97, slots: 160, px: 1234, py: 567,
+  left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
+  squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, px: 1234, py: 567,
 });
 const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 1, save, ...extra });
 
@@ -40,10 +43,10 @@ test('importing updates the running game right away', () => {
   const game = loadGame({ save: makeSave({ cubes: 1, helpers: 0 }) });
   game.importText(asText(OTHER));
   assert.equal(game.text('cubes'), '4321');
-  assert.equal(game.text('belly'), '160/160');
-  assert.equal(game.text('pct'), '98%');
+  assert.equal(game.text('belly'), `${FULL}/${FULL}`);
+  assert.equal(game.text('pct'), `${percentClean(2)}%`);
   assert.equal(game.shopButton('scoop').label, 'Maxed');
-  assert.match(game.text('saveMsg'), /98% green/);
+  assert.ok(game.text('saveMsg').includes(`${percentClean(2)}% green`));
 });
 
 test('zones already clean in the imported save count towards finishing Rusty', () => {
@@ -54,8 +57,8 @@ test('zones already clean in the imported save count towards finishing Rusty', (
 });
 
 test('helpers from the old game do not stay after importing', () => {
-  const game = loadGame({ save: makeSave({ helpers: 6, left: [0], px: 2900, py: 50 }) });
-  game.importText(asText(makeSave({ helpers: 0, left: [0], px: 2900, py: 50 })));
+  const game = loadGame({ save: makeSave({ helpers: top('helper'), left: [0], px: WIDTH - 100, py: 50 }) });
+  game.importText(asText(makeSave({ helpers: 0, left: [0], px: WIDTH - 100, py: 50 })));
   game.run(30);
   assert.equal(game.save().cubes, 0);
 });
@@ -79,12 +82,12 @@ const BAD = {
   'cubes as text': [asText({ ...OTHER, cubes: '5' }), /damaged/],
   'negative cubes': [asText({ ...OTHER, cubes: -1 }), /damaged/],
   'half a level': [asText({ ...OTHER, belly: 1.5 }), /damaged/],
-  'a Scoop level that does not exist': [asText({ ...OTHER, scoop: 5 }), /damaged/],
-  'too many helpers': [asText({ ...OTHER, helpers: 7 }), /damaged/],
-  'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: 6 }), /damaged/],
-  'a spot off the map': [asText({ ...OTHER, px: 3001 }), /damaged/],
+  'a Scoop level that does not exist': [asText({ ...OTHER, scoop: top('scoop') + 1 }), /damaged/],
+  'too many helpers': [asText({ ...OTHER, helpers: top('helper') + 1 }), /damaged/],
+  'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: UPGRADES.belly.capacity[0] + 1 }), /damaged/],
+  'a spot off the map': [asText({ ...OTHER, px: WIDTH + 1 }), /damaged/],
   'a junk list that is too short': [asText({ ...OTHER, alive: '01' }), /damaged/],
-  'a junk list with odd characters': [asText({ ...OTHER, alive: 'x'.repeat(158) }), /damaged/],
+  'a junk list with odd characters': [asText({ ...OTHER, alive: 'x'.repeat(TOTAL_JUNK) }), /damaged/],
 };
 for (const [name, [text, message]] of Object.entries(BAD)) {
   test(`bad import (${name}) changes nothing and explains why`, () => {
@@ -147,7 +150,7 @@ test('the backup is still there after closing and reopening the game', () => {
   game.click('savesBtn');
   assert.equal(game.isOpen('saves'), true);
   assert.equal(game.isDisabled('restore'), false);
-  assert.match(game.text('backupInfo'), /98% green, 50 cubes/);
+  assert.ok(game.text('backupInfo').includes(`${percentClean(3)}% green, 50 cubes`));
   game.click('restore');
   assert.deepEqual(game.save(), MINE);
 });
@@ -187,5 +190,5 @@ test('typing in the save box does not drive the golem', () => {
   const game = loadGame({ save: makeSave({ left: [] }) });
   game.key('d', true, 'TEXTAREA');
   game.run(1);
-  assert.equal(game.save().px, 1500);
+  assert.equal(game.save().px, MIDDLE.px);
 });

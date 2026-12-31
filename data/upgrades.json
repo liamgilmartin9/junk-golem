@@ -1,0 +1,9 @@
+{
+  "scoop": { "name": "Scoop", "costs": [15, 50, 200, 800] },
+  "belly": { "name": "Belly", "costs": [10, 30, 90, 270, 800], "capacity": [5, 10, 20, 40, 80, 160] },
+  "wheels": { "name": "Wheels", "costs": [8, 25, 75, 225], "speed": [130, 170, 215, 265, 320] },
+  "squish": { "name": "Squisher", "costs": [20, 60, 180, 540], "multiplier": [1, 1.5, 2.25, 3.4, 5] },
+  "helper": { "name": "Helper bot", "costs": [100, 200, 400, 800, 1600, 3200] },
+  "wind": { "name": "Windmill", "costs": [40, 120, 360], "cubesPerSecond": 0.5 },
+  "magnet": { "name": "Magnet Arm", "costs": [100], "range": 130, "pullSpeed": 180, "extraReach": 6 }
+}

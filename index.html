@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- Made by "npm run build". Edit src/ and data/ instead of this file. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -116,95 +117,75 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 
 <script>
 {
-const W=3000,H=900,ZW=600;
-const ZONES=['Can Pile','Old Street','Scrap Fields','Car Dump','The Big Heap'];
-const BASE={x:110,y:450};
-const T={
-  can:{tier:0,val:1,slots:1,r:9,metal:1},
-  box:{tier:1,val:3,slots:1,r:14},
-  tire:{tier:2,val:8,slots:2,r:15,metal:1},
-  bike:{tier:2,val:8,slots:2,r:18,metal:1},
-  car:{tier:3,val:25,slots:4,r:30,metal:1},
-  chunk:{tier:4,val:80,slots:8,r:42}
+/* from data/ */
+const DATA={
+"bots":{"golem":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"helper":{"speed":110,"maxTier":2,"reach":8,"dropOffRadius":40,"waitingCircle":60}},
+"feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
+"junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":3,"space":1,"radius":14,"metal":false},"tire":{"tier":2,"value":8,"space":2,"radius":15,"metal":true},"bike":{"tier":2,"value":8,"space":2,"radius":18,"metal":true},"car":{"tier":3,"value":25,"space":4,"radius":30,"metal":true},"chunk":{"tier":4,"value":80,"space":8,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
+"rusty":{"height":900,"zoneWidth":600,"base":{"x":110,"y":450,"squishRadius":78},"zones":[{"name":"Can Pile","junk":[{"type":"can","count":40}]},{"name":"Old Street","junk":[{"type":"box","count":30},{"type":"can","count":10}]},{"name":"Scrap Fields","junk":[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}]},{"name":"Car Dump","junk":[{"type":"car","count":18},{"type":"tire","count":8}]},{"name":"The Big Heap","junk":[{"type":"car","count":6},{"type":"chunk","count":12,"pile":{"x":2690,"y":450,"radius":240}}]}],"windmillSpots":[{"x":55,"y":250},{"x":55,"y":650},{"x":240,"y":110}],"layout":{"seed":7,"triesPerPiece":40,"sideMargin":50,"topMargin":70,"gapBetweenJunk":6,"clearAroundBase":140,"clearAroundWindmills":40,"plantsPerZone":80}},
+"upgrades":{"scoop":{"name":"Scoop","costs":[15,50,200,800]},"belly":{"name":"Belly","costs":[10,30,90,270,800],"capacity":[5,10,20,40,80,160]},"wheels":{"name":"Wheels","costs":[8,25,75,225],"speed":[130,170,215,265,320]},"squish":{"name":"Squisher","costs":[20,60,180,540],"multiplier":[1,1.5,2.25,3.4,5]},"helper":{"name":"Helper bot","costs":[100,200,400,800,1600,3200]},"wind":{"name":"Windmill","costs":[40,120,360],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[100],"range":130,"pullSpeed":180,"extraReach":6}}
 };
-const TIERNAME=['cans','boxes','bikes and tires','cars','Big Heap chunks'];
-const SCOOP_COST=[15,50,200,800];
-const BELLY_COST=[10,30,90,270,800], CAPS=[5,10,20,40,80,160];
-const WHEEL_COST=[8,25,75,225], SPEEDS=[130,170,215,265,320];
-const SQ_COST=[20,60,180,540], MULTS=[1,1.5,2.25,3.4,5];
-const WIND_COST=[40,120,360];
-const MILLS=[{x:55,y:250},{x:55,y:650},{x:240,y:110}];
 
+/* ===== src/config.js ===== */
+/* short names for the numbers in data/*.json (the build puts them all in DATA) */
+const {bots:BOTS,feel:FEEL,junk:JUNK,rusty:RUSTY,upgrades:UP}=DATA;
+const ZONES=RUSTY.zones, ZW=RUSTY.zoneWidth, W=ZW*ZONES.length, H=RUSTY.height;
+const BASE=RUSTY.base, MILLS=RUSTY.windmillSpots;
+const T=JUNK.types, TIERNAME=JUNK.tierNames;
+/* one 0 per zone */
+const perZone=()=>ZONES.map(()=>0);
+/* an upgrade's top level is the number of costs it has */
+const topLevel=id=>UP[id].costs.length;
+
+/* ===== src/layout.js ===== */
 function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const R=rng(7);
+const L=RUSTY.layout,R=rng(L.seed);
 const junk=[];
-function place(type,zone,cx,cy,rad){
+/* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
+function place(type,zone,pile){
   const t=T[type];
-  for(let k=0;k<40;k++){
+  for(let k=0;k<L.triesPerPiece;k++){
     let x,y;
-    if(cx!=null){const a=R()*Math.PI*2,d=Math.sqrt(R())*rad;x=cx+Math.cos(a)*d;y=cy+Math.sin(a)*d}
-    else{x=zone*ZW+50+R()*(ZW-100);y=70+R()*(H-140)}
-    if(Math.hypot(x-BASE.x,y-BASE.y)<140)continue;
-    if(MILLS.some(m=>Math.hypot(m.x-x,m.y-y)<40))continue;
-    if(junk.some(j=>Math.hypot(j.x-x,j.y-y)<j.r+t.r+6))continue;
-    junk.push({type,zone,x,y,r:t.r,rot:R()*6.28,alive:1});return;
+    if(pile){const a=R()*Math.PI*2,d=Math.sqrt(R())*pile.radius;x=pile.x+Math.cos(a)*d;y=pile.y+Math.sin(a)*d}
+    else{x=zone*ZW+L.sideMargin+R()*(ZW-2*L.sideMargin);y=L.topMargin+R()*(H-2*L.topMargin)}
+    if(Math.hypot(x-BASE.x,y-BASE.y)<L.clearAroundBase)continue;
+    if(MILLS.some(m=>Math.hypot(m.x-x,m.y-y)<L.clearAroundWindmills))continue;
+    if(junk.some(j=>Math.hypot(j.x-x,j.y-y)<j.r+t.radius+L.gapBetweenJunk))continue;
+    junk.push({type,zone,x,y,r:t.radius,rot:R()*6.28,alive:1});return;
   }
 }
-const plan=[[['can',40]],[['box',30],['can',10]],[['tire',14],['bike',12],['box',8]],[['car',18],['tire',8]],[['car',6]]];
-plan.forEach((list,z)=>list.forEach(([ty,n])=>{for(let i=0;i<n;i++)place(ty,z)}));
-for(let i=0;i<12;i++)place('chunk',4,2690,450,240);
-const ZT=[0,0,0,0,0];junk.forEach(j=>ZT[j.zone]++);
+ZONES.forEach((zone,z)=>zone.junk.forEach(({type,count,pile})=>{for(let i=0;i<count;i++)place(type,z,pile)}));
+const ZT=perZone();junk.forEach(j=>ZT[j.zone]++);
 
 const deco=[];
-for(let z=0;z<5;z++)for(let i=0;i<80;i++){const th=R();deco.push({z,x:z*ZW+15+R()*(ZW-30),y:25+R()*(H-50),th,k:th>.8?2:th>.45?1:0,c:['#ffd84a','#ff86b0','#ffffff','#9ad7ff'][i%4],s:.7+R()*.6})}
+for(let z=0;z<ZONES.length;z++)for(let i=0;i<L.plantsPerZone;i++){const th=R();deco.push({z,x:z*ZW+15+R()*(ZW-30),y:25+R()*(H-50),th,k:th>.8?2:th>.45?1:0,c:['#ffd84a','#ff86b0','#ffffff','#9ad7ff'][i%4],s:.7+R()*.6})}
 
+/* ===== src/state.js ===== */
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d');
-let S,p,hs=[],zoneLeft=[0,0,0,0,0],cleared=[0,0,0,0,0];
-const fresh=()=>({cubes:0,scoop:0,belly:0,wheels:0,squish:0,helpers:0,wind:0,magnet:0,cargo:0,slots:0,alive:'',px:BASE.x+70,py:BASE.y,done:0,seen:0});
+let S,p,hs=[],zoneLeft=perZone(),cleared=perZone();
+const fresh=()=>({cubes:0,scoop:0,belly:0,wheels:0,squish:0,helpers:0,wind:0,magnet:0,cargo:0,slots:0,alive:'',px:BASE.x+BOTS.golem.startRightOfBase,py:BASE.y,done:0,seen:0});
 
-function pack(){S.alive=junk.map(j=>j.alive?1:0).join('');S.px=Math.round(p.x);S.py=Math.round(p.y);return JSON.parse(JSON.stringify(S))}
-function save(){const d=pack();try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
-
-/* put a save into the running game */
-function applySave(d){
-  S=Object.assign(fresh(),d||{});
-  if(S.alive&&S.alive.length===junk.length)junk.forEach((j,i)=>j.alive=S.alive[i]==='1'?1:0);
-  p={x:S.px,y:S.py,a:0};hs=[];lastZone=-1;rain=0;
-  countZones();cleared=zoneLeft.map(n=>n===0?1:0);
-  syncHelpers();hud();renderShop();
-}
-
-function start(data){
-  let d=data&&data.state;
-  if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
-  backup=data&&data.backup;
-  if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
-  if(!backup||!validSave(backup.save))backup=null;
-  applySave(d);
-  if(!S.seen)$('intro').classList.add('on');
-  window.claude?.hot?.snapshot?.(()=>backup?{state:pack(),backup}:{state:pack()});
-  requestAnimationFrame(loop);
-}
-
-const cap=()=>CAPS[S.belly], mult=()=>MULTS[S.squish];
-function countZones(){zoneLeft=[0,0,0,0,0];junk.forEach(j=>{if(j.alive)zoneLeft[j.zone]++})}
+const cap=()=>UP.belly.capacity[S.belly], mult=()=>UP.squish.multiplier[S.squish];
+function countZones(){zoneLeft=perZone();junk.forEach(j=>{if(j.alive)zoneLeft[j.zone]++})}
 const frac=z=>ZT[z]?1-zoneLeft[z]/ZT[z]:1;
 function totalPct(){const tot=junk.length,left=zoneLeft.reduce((a,b)=>a+b,0);return Math.floor((1-left/tot)*100)}
 
+/* ===== src/input.js ===== */
 /* input */
 const keys={};let joy=null;
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;keys[e.key.toLowerCase()]=1});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
 cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();joy={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,dx:0,dy:0}});
-cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();let dx=e.clientX-r.left-joy.ox,dy=e.clientY-r.top-joy.oy;const m=Math.hypot(dx,dy),mx=55;if(m>mx){dx*=mx/m;dy*=mx/m}joy.dx=dx/mx;joy.dy=dy/mx});
+cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();let dx=e.clientX-r.left-joy.ox,dy=e.clientY-r.top-joy.oy;const m=Math.hypot(dx,dy),mx=FEEL.joystickRadius;if(m>mx){dx*=mx/m;dy*=mx/m}joy.dx=dx/mx;joy.dy=dy/mx});
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 
+/* ===== src/feedback.js ===== */
 /* feedback */
 const parts=[],texts=[];let toastT=0;const hintT={};
-function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=2.4}
-function hint(msg){const now=performance.now();if(hintT[msg]&&now-hintT[msg]<2200)return;hintT[msg]=now;toast(msg)}
+function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=FEEL.messageSeconds}
+function hint(msg){const now=performance.now();if(hintT[msg]&&now-hintT[msg]<FEEL.repeatHintAfterSeconds*1000)return;hintT[msg]=now;toast(msg)}
 function pop(x,y,txt,c){texts.push({x,y,txt,c:c||'#fff',life:1})}
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+Math.random()*.5,c,s:3+Math.random()*4})}}
 
@@ -213,22 +194,24 @@ function hud(){
   $('belly').textContent=S.slots+'/'+cap();
   $('pct').textContent=totalPct()+'%';
   const segs=$('map').children;
-  for(let z=0;z<5;z++){const f=frac(z);segs[z].style.background=mix(f)}
+  for(let z=0;z<ZONES.length;z++){const f=frac(z);segs[z].style.background=mix(f)}
 }
 function mix(f){const a=[138,106,74],b=[100,178,76];return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'}
 
+/* ===== src/shop.js ===== */
 /* shop */
+/* names and costs come from data/upgrades.json */
 const items=[
   {g:'Your bot (keeps upgrades on every planet)'},
-  {id:'scoop',name:'Scoop',lvl:()=>S.scoop,max:4,cost:()=>SCOOP_COST[S.scoop],desc:()=>S.scoop<4?'Pick up '+TIERNAME[S.scoop+1]:'Picks up everything',buy:()=>S.scoop++},
-  {id:'belly',name:'Belly',lvl:()=>S.belly,max:5,cost:()=>BELLY_COST[S.belly],desc:()=>S.belly<5?'Carry '+CAPS[S.belly+1]+' space instead of '+cap():'Carries '+cap(),buy:()=>S.belly++},
-  {id:'wheels',name:'Wheels',lvl:()=>S.wheels,max:4,cost:()=>WHEEL_COST[S.wheels],desc:()=>'Drive faster, fewer slow trips',buy:()=>S.wheels++},
-  {id:'squish',name:'Squisher',lvl:()=>S.squish,max:4,cost:()=>SQ_COST[S.squish],desc:()=>'50% more cubes from every load',buy:()=>S.squish++},
-  {id:'helper',name:'Helper bot',lvl:()=>S.helpers,max:6,cost:()=>100*2**S.helpers,desc:()=>'Cleans small junk for you',buy:()=>{S.helpers++;syncHelpers()}},
+  {id:'scoop',lvl:()=>S.scoop,desc:()=>S.scoop<topLevel('scoop')?'Pick up '+TIERNAME[S.scoop+1]:'Picks up everything',buy:()=>S.scoop++},
+  {id:'belly',lvl:()=>S.belly,desc:()=>S.belly<topLevel('belly')?'Carry '+UP.belly.capacity[S.belly+1]+' space instead of '+cap():'Carries '+cap(),buy:()=>S.belly++},
+  {id:'wheels',lvl:()=>S.wheels,desc:()=>'Drive faster, fewer slow trips',buy:()=>S.wheels++},
+  {id:'squish',lvl:()=>S.squish,desc:()=>'50% more cubes from every load',buy:()=>S.squish++},
+  {id:'helper',lvl:()=>S.helpers,desc:()=>'Cleans small junk for you',buy:()=>{S.helpers++;syncHelpers()}},
   {g:'Rusty only (builds up the planet)'},
-  {id:'wind',name:'Windmill',lvl:()=>S.wind,max:3,cost:()=>WIND_COST[S.wind],desc:()=>'Free cubes over time, and a windmill goes up',buy:()=>S.wind++},
-  {id:'magnet',name:'Magnet Arm',lvl:()=>S.magnet,max:1,cost:()=>100,desc:()=>'Pulls nearby metal junk to you',buy:()=>S.magnet=1}
-];
+  {id:'wind',lvl:()=>S.wind,desc:()=>'Free cubes over time, and a windmill goes up',buy:()=>S.wind++},
+  {id:'magnet',lvl:()=>S.magnet,desc:()=>'Pulls nearby metal junk to you',buy:()=>S.magnet=1}
+].map(it=>it.g?it:{...it,name:UP[it.id].name,max:topLevel(it.id),cost:()=>UP[it.id].costs[it.lvl()]});
 function renderShop(){
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
@@ -248,22 +231,23 @@ $('closeShop').onclick=()=>$('shop').classList.remove('on');
 $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classList.remove('on')});
 let resetArm=0;
 $('reset').onclick=()=>{
-  if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},3000);return}
+  if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');
-  junk.forEach(j=>j.alive=1);S=fresh();S.seen=1;p={x:S.px,y:S.py,a:0};hs=[];countZones();cleared=[0,0,0,0,0];
+  junk.forEach(j=>j.alive=1);S=fresh();S.seen=1;p={x:S.px,y:S.py,a:0};hs=[];countZones();cleared=perZone();
   hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{S.seen=1;$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');
 
+/* ===== src/saves.js ===== */
 /* save files and the backup slot */
 let backup=null; // {why, at, save}: the game as it was before importing, restoring or starting over
 const SAVE_VERSION=1;
-const SAVE_MAX={cubes:Number.MAX_SAFE_INTEGER,cargo:Number.MAX_SAFE_INTEGER,scoop:4,belly:5,wheels:4,squish:4,helpers:6,wind:3,magnet:1,px:W,py:H,done:1,seen:1};
+const SAVE_MAX={cubes:Number.MAX_SAFE_INTEGER,cargo:Number.MAX_SAFE_INTEGER,scoop:topLevel('scoop'),belly:topLevel('belly'),wheels:topLevel('wheels'),squish:topLevel('squish'),helpers:topLevel('helper'),wind:topLevel('wind'),magnet:topLevel('magnet'),px:W,py:H,done:1,seen:1};
 function validSave(d){
   if(!d||typeof d!=='object')return false;
   const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
-  return Object.keys(SAVE_MAX).every(k=>whole(d[k],SAVE_MAX[k]))&&whole(d.slots,CAPS[d.belly])
+  return Object.keys(SAVE_MAX).every(k=>whole(d[k],SAVE_MAX[k]))&&whole(d.slots,UP.belly.capacity[d.belly])
     &&typeof d.alive==='string'&&d.alive.length===junk.length&&/^[01]+$/.test(d.alive);
 }
 const exportSave=()=>JSON.stringify({game:'junk-golem',version:SAVE_VERSION,save:pack()});
@@ -338,6 +322,19 @@ $('saveFile').onchange=async()=>{
 };
 $('restore').onclick=()=>{if(backup)replaceGame(backup.save,'restoring a backup','Backup restored:')};
 
+function pack(){S.alive=junk.map(j=>j.alive?1:0).join('');S.px=Math.round(p.x);S.py=Math.round(p.y);return JSON.parse(JSON.stringify(S))}
+function save(){const d=pack();try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
+
+/* put a save into the running game */
+function applySave(d){
+  S=Object.assign(fresh(),d||{});
+  if(S.alive&&S.alive.length===junk.length)junk.forEach((j,i)=>j.alive=S.alive[i]==='1'?1:0);
+  p={x:S.px,y:S.py,a:0};hs=[];lastZone=-1;rain=0;
+  countZones();cleared=zoneLeft.map(n=>n===0?1:0);
+  syncHelpers();hud();renderShop();
+}
+
+/* ===== src/game.js ===== */
 function syncHelpers(){while(hs.length<S.helpers)hs.push({x:BASE.x,y:BASE.y,t:null,carry:0,a:0})}
 
 /* game logic */
@@ -345,48 +342,49 @@ let rain=0,windAcc=0,saveAcc=0,lastZone=-1,time=0;
 function take(j){j.alive=0;countZones();checkZone(j.zone)}
 function checkZone(z){
   if(!cleared[z]&&zoneLeft[z]===0){
-    cleared[z]=1;toast(ZONES[z]+' is clean!');
+    cleared[z]=1;toast(ZONES[z].name+' is clean!');
     for(let i=0;i<6;i++)burst(z*ZW+ZW/2+(Math.random()-.5)*300,H/2+(Math.random()-.5)*400,'#9be36a',10);
-    if(cleared.every(Boolean)&&!S.done){S.done=1;rain=7;setTimeout(()=>$('win').classList.add('on'),2500)}
+    if(cleared.every(Boolean)&&!S.done){S.done=1;rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)}
   }
   hud();
 }
 
 function update(dt){
+  const {golem,helper}=BOTS,magnet=UP.magnet;
   time+=dt;
   let ix=0,iy=0;
   if(keys.arrowleft||keys.a)ix--;if(keys.arrowright||keys.d)ix++;if(keys.arrowup||keys.w)iy--;if(keys.arrowdown||keys.s)iy++;
   if(ix||iy){const m=Math.hypot(ix,iy);ix/=m;iy/=m}
   if(joy){ix=joy.dx;iy=joy.dy}
-  const sp=SPEEDS[S.wheels];
-  if(ix||iy){p.x+=ix*sp*dt;p.y+=iy*sp*dt;const ta=Math.atan2(iy,ix);let da=ta-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));p.a+=da*Math.min(1,dt*12)}
-  p.x=Math.max(16,Math.min(W-16,p.x));p.y=Math.max(16,Math.min(H-16,p.y));
+  const sp=UP.wheels.speed[S.wheels];
+  if(ix||iy){p.x+=ix*sp*dt;p.y+=iy*sp*dt;const ta=Math.atan2(iy,ix);let da=ta-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));p.a+=da*Math.min(1,dt*golem.turnSpeed)}
+  p.x=Math.max(golem.bodyRadius,Math.min(W-golem.bodyRadius,p.x));p.y=Math.max(golem.bodyRadius,Math.min(H-golem.bodyRadius,p.y));
 
-  const z=Math.min(4,Math.floor(p.x/ZW));
-  if(z!==lastZone){if(lastZone>=0)toast(ZONES[z]);lastZone=z}
+  const z=Math.min(ZONES.length-1,Math.floor(p.x/ZW));
+  if(z!==lastZone){if(lastZone>=0)toast(ZONES[z].name);lastZone=z}
 
-  const reach=22+(S.magnet?6:0);
+  const reach=golem.reach+(S.magnet?magnet.extraReach:0),near=Math.max(reach,magnet.range);
   for(const j of junk){
     if(!j.alive)continue;
     const t=T[j.type];let dx=j.x-p.x,dy=j.y-p.y,d=Math.hypot(dx,dy)||1;
-    if(d>j.r+150)continue;
-    const can=t.tier<=S.scoop,fits=S.slots+t.slots<=cap();
-    if(S.magnet&&t.metal&&can&&fits&&d<j.r+130&&d>j.r+reach-2){j.x-=dx/d*180*dt;j.y-=dy/d*180*dt;dx=j.x-p.x;dy=j.y-p.y;d=Math.hypot(dx,dy)||1}
+    if(d>j.r+near)continue;
+    const can=t.tier<=S.scoop,fits=S.slots+t.space<=cap();
+    if(S.magnet&&t.metal&&can&&fits&&d<j.r+magnet.range&&d>j.r+reach-2){j.x-=dx/d*magnet.pullSpeed*dt;j.y-=dy/d*magnet.pullSpeed*dt;dx=j.x-p.x;dy=j.y-p.y;d=Math.hypot(dx,dy)||1}
     if(d<j.r+reach){
-      if(can&&fits){S.cargo+=t.val;S.slots+=t.slots;pop(j.x,j.y-10,'+'+t.val,'#ffe08a');burst(j.x,j.y,'#c9b79a',5);take(j)}
+      if(can&&fits){S.cargo+=t.value;S.slots+=t.space;pop(j.x,j.y-10,'+'+t.value,'#ffe08a');burst(j.x,j.y,'#c9b79a',5);take(j)}
       else{
         if(!can)hint('Need a bigger scoop for '+TIERNAME[t.tier]);else hint('Belly full! Drive home to squish');
-        if(d<j.r+16){p.x=j.x-dx/d*(j.r+16);p.y=j.y-dy/d*(j.r+16)}
+        if(d<j.r+golem.bodyRadius){p.x=j.x-dx/d*(j.r+golem.bodyRadius);p.y=j.y-dy/d*(j.r+golem.bodyRadius)}
       }
     }
   }
 
-  if(Math.hypot(p.x-BASE.x,p.y-BASE.y)<78&&S.cargo>0){
+  if(Math.hypot(p.x-BASE.x,p.y-BASE.y)<BASE.squishRadius&&S.cargo>0){
     const g=Math.max(1,Math.round(S.cargo*mult()));S.cubes+=g;pop(BASE.x,BASE.y-50,'+'+g+' cubes','#f2b632');burst(BASE.x,BASE.y,'#f2b632',16);
     S.cargo=0;S.slots=0;hud();renderShop();
   }
 
-  const hTier=Math.min(S.scoop,2);
+  const hTier=Math.min(S.scoop,helper.maxTier);
   for(const h of hs){
     let tx,ty;
     if(h.carry){tx=BASE.x;ty=BASE.y}
@@ -396,15 +394,15 @@ function update(dt){
         for(const j of junk){if(!j.alive||T[j.type].tier>hTier||hs.some(o=>o!==h&&o.t===j))continue;const dd=Math.hypot(j.x-h.x,j.y-h.y);if(dd<bd){bd=dd;best=j}}
         h.t=best;
       }
-      if(h.t){tx=h.t.x;ty=h.t.y}else{tx=BASE.x+Math.cos(time+hs.indexOf(h))*60;ty=BASE.y+Math.sin(time+hs.indexOf(h))*60}
+      if(h.t){tx=h.t.x;ty=h.t.y}else{tx=BASE.x+Math.cos(time+hs.indexOf(h))*helper.waitingCircle;ty=BASE.y+Math.sin(time+hs.indexOf(h))*helper.waitingCircle}
     }
     const dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy)||1;
-    if(d>4){h.x+=dx/d*110*dt;h.y+=dy/d*110*dt;h.a=Math.atan2(dy,dx)}
-    if(!h.carry&&h.t&&h.t.alive&&d<h.t.r+8){h.carry=T[h.t.type].val;burst(h.t.x,h.t.y,'#c9b79a',4);take(h.t);h.t=null}
-    else if(h.carry&&Math.hypot(h.x-BASE.x,h.y-BASE.y)<40){const g=Math.max(1,Math.round(h.carry*mult()));S.cubes+=g;pop(BASE.x+20,BASE.y-30,'+'+g,'#f2b632');h.carry=0;hud();renderShop()}
+    if(d>4){h.x+=dx/d*helper.speed*dt;h.y+=dy/d*helper.speed*dt;h.a=Math.atan2(dy,dx)}
+    if(!h.carry&&h.t&&h.t.alive&&d<h.t.r+helper.reach){h.carry=T[h.t.type].value;burst(h.t.x,h.t.y,'#c9b79a',4);take(h.t);h.t=null}
+    else if(h.carry&&Math.hypot(h.x-BASE.x,h.y-BASE.y)<helper.dropOffRadius){const g=Math.max(1,Math.round(h.carry*mult()));S.cubes+=g;pop(BASE.x+20,BASE.y-30,'+'+g,'#f2b632');h.carry=0;hud();renderShop()}
   }
 
-  if(S.wind){windAcc+=dt*S.wind*.5;if(windAcc>=1){const n=Math.floor(windAcc);windAcc-=n;S.cubes+=n;hud();if(Math.random()<.3)renderShop()}}
+  if(S.wind){windAcc+=dt*S.wind*UP.wind.cubesPerSecond;if(windAcc>=1){const n=Math.floor(windAcc);windAcc-=n;S.cubes+=n;hud();if(Math.random()<.3)renderShop()}}
 
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}
   for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
@@ -412,10 +410,11 @@ function update(dt){
   for(let i=texts.length-1;i>=0;i--)if(texts[i].life<=0)texts.splice(i,1);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
   if(rain>0)rain-=dt;
-  saveAcc+=dt;if(saveAcc>2){saveAcc=0;save()}
+  saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
   $('dot').style.left=(p.x/W*100)+'%';
 }
 
+/* ===== src/draw.js ===== */
 /* drawing */
 let cw=0,ch=0,dpr=1;
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,devicePixelRatio||1);cw=r.width;ch=r.height;cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
@@ -453,9 +452,9 @@ function draw(){
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
   cx.save();cx.scale(zm,zm);cx.translate(-camX,-camY);
 
-  for(let z=0;z<5;z++){cx.fillStyle=mix(frac(z));cx.fillRect(z*ZW,0,ZW,H)}
+  for(let z=0;z<ZONES.length;z++){cx.fillStyle=mix(frac(z));cx.fillRect(z*ZW,0,ZW,H)}
   cx.strokeStyle='#00000030';cx.lineWidth=3;cx.setLineDash([10,10]);
-  for(let z=1;z<5;z++){cx.beginPath();cx.moveTo(z*ZW,0);cx.lineTo(z*ZW,H);cx.stroke()}
+  for(let z=1;z<ZONES.length;z++){cx.beginPath();cx.moveTo(z*ZW,0);cx.lineTo(z*ZW,H);cx.stroke()}
   cx.setLineDash([]);
 
   for(const d of deco){
@@ -466,7 +465,7 @@ function draw(){
   }
 
   cx.font='800 22px "Baloo 2",sans-serif';cx.textAlign='center';
-  for(let z=0;z<5;z++){cx.fillStyle='#00000055';cx.fillText(ZONES[z]+(cleared[z]?'  (clean)':''),z*ZW+ZW/2,34)}
+  for(let z=0;z<ZONES.length;z++){cx.fillStyle='#00000055';cx.fillText(ZONES[z].name+(cleared[z]?'  (clean)':''),z*ZW+ZW/2,34)}
 
   cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(BASE.x,BASE.y,66,0,6.28);cx.fill();
   cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.setLineDash([12,8]);cx.stroke();cx.setLineDash([]);
@@ -499,9 +498,22 @@ function draw(){
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }
 
-  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,55,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.dx*55,joy.oy+joy.dy*55,20,0,6.28);cx.fill()}
+  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,FEEL.joystickRadius,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.dx*FEEL.joystickRadius,joy.oy+joy.dy*FEEL.joystickRadius,20,0,6.28);cx.fill()}
 
   if(rain>0){cx.strokeStyle='rgba(170,210,255,'+Math.min(.6,rain/3)+')';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<120;i++){const x=(i*97+time*60)%cw,y=(i*53+time*700)%ch;cx.moveTo(x,y);cx.lineTo(x-4,y+14)}cx.stroke()}
+}
+
+/* ===== src/main.js ===== */
+function start(data){
+  let d=data&&data.state;
+  if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
+  backup=data&&data.backup;
+  if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
+  if(!backup||!validSave(backup.save))backup=null;
+  applySave(d);
+  if(!S.seen)$('intro').classList.add('on');
+  window.claude?.hot?.snapshot?.(()=>backup?{state:pack(),backup}:{state:pack()});
+  requestAnimationFrame(loop);
 }
 
 let last=0;

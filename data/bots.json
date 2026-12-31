@@ -1,0 +1,4 @@
+{
+  "golem": { "reach": 22, "bodyRadius": 16, "turnSpeed": 12, "startRightOfBase": 70 },
+  "helper": { "speed": 110, "maxTier": 2, "reach": 8, "dropOffRadius": 40, "waitingCircle": 60 }
+}

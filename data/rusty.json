@@ -1,0 +1,23 @@
+{
+  "height": 900,
+  "zoneWidth": 600,
+  "base": { "x": 110, "y": 450, "squishRadius": 78 },
+  "zones": [
+    { "name": "Can Pile", "junk": [{ "type": "can", "count": 40 }] },
+    { "name": "Old Street", "junk": [{ "type": "box", "count": 30 }, { "type": "can", "count": 10 }] },
+    { "name": "Scrap Fields", "junk": [{ "type": "tire", "count": 14 }, { "type": "bike", "count": 12 }, { "type": "box", "count": 8 }] },
+    { "name": "Car Dump", "junk": [{ "type": "car", "count": 18 }, { "type": "tire", "count": 8 }] },
+    { "name": "The Big Heap", "junk": [{ "type": "car", "count": 6 }, { "type": "chunk", "count": 12, "pile": { "x": 2690, "y": 450, "radius": 240 } }] }
+  ],
+  "windmillSpots": [{ "x": 55, "y": 250 }, { "x": 55, "y": 650 }, { "x": 240, "y": 110 }],
+  "layout": {
+    "seed": 7,
+    "triesPerPiece": 40,
+    "sideMargin": 50,
+    "topMargin": 70,
+    "gapBetweenJunk": 6,
+    "clearAroundBase": 140,
+    "clearAroundWindmills": 40,
+    "plantsPerZone": 80
+  }
+}

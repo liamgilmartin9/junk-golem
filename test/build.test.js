@@ -1,0 +1,42 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { buildGame } from '../scripts/build-game.js';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+
+test('the built index.html matches a fresh build', () => {
+  const built = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
+  // Not assert.equal: that would print the whole game twice.
+  assert.ok(built === buildGame(ROOT), 'index.html is out of date. Run: npm run build');
+});
+
+test('npm run build writes the same game to index.html and dist/index.html', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-build-'));
+  try {
+    for (const name of ['src', 'data', 'scripts', 'package.json']) {
+      fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
+    }
+    const { build } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts;
+    assert.equal(build, 'node scripts/build.js');
+    const run = spawnSync(process.execPath, ['scripts/build.js'], { cwd: dir, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    for (const file of ['index.html', 'dist/index.html']) {
+      assert.ok(fs.readFileSync(path.join(dir, file), 'utf8') === buildGame(ROOT), file);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the built game is one file: no other scripts, styles or data to load', () => {
+  const html = buildGame(ROOT);
+  assert.doesNotMatch(html, /<script[^>]*\bsrc=|@import|\{\{|\bfetch\(/);
+  const stylesheets = [...html.matchAll(/<link href="([^"]+)" rel="stylesheet">/g)].map(m => m[1]);
+  // The web font was already there. The game still works without it.
+  assert.ok(stylesheets.length <= 1 && stylesheets.every(url => url.startsWith('https://fonts.googleapis.com/')));
+});

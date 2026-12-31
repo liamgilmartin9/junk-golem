@@ -8,7 +8,7 @@ Read `GAME_SPEC.md` before starting. It is the source of truth for design. If th
 - `npm run test:break`: plant bugs one at a time in a temporary copy and confirm the tests catch each one. A missed bug fails the run.
 - `npm run build`: build one playable `index.html` from source and copy it to `dist/`.
 
-These commands arrive during the early milestones. Inspect the repo first and create them in order. Until the build exists, the repo is the single `index.html`.
+`index.html` at the root is built from `src/` and `data/` and committed, so the game opens directly. After changing either folder, run `npm run build` and commit the result; a test fails if it is out of date.
 
 ## Layout intent
 
