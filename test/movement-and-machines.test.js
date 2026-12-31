@@ -16,6 +16,20 @@ test(`Wheels drive at ${UPGRADES.wheels.speed.join(', ')}`, () => {
   });
 });
 
+test('dragging drives the same as the keys, and holding still stops', () => {
+  const end = start => {
+    const game = loadGame({ save: makeSave({ left: [] }) });
+    start(game);
+    game.run(1);
+    const { px, py } = game.save();
+    return { px, py };
+  };
+  assert.deepEqual(end(g => g.drag(300, 0)), end(g => g.key('d', true)));
+  assert.deepEqual(end(g => g.drag(0, -300)), end(g => g.key('ArrowUp', true)));
+  assert.deepEqual(end(g => g.drag(300, 0)), { px: MIDDLE.px + UPGRADES.wheels.speed[0], py: MIDDLE.py });
+  assert.deepEqual(end(g => g.drag(0, 0)), MIDDLE);
+});
+
 test(`Windmills make ${UPGRADES.wind.cubesPerSecond} cubes per second per level`, () => {
   levels('wind').forEach(wind => {
     const game = loadGame({ save: makeSave({ left: [], wind }) });

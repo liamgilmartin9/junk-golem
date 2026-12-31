@@ -126,105 +126,524 @@ const DATA={
 "upgrades":{"scoop":{"name":"Scoop","costs":[15,50,200,800]},"belly":{"name":"Belly","costs":[10,30,90,270,800],"capacity":[5,10,20,40,80,160]},"wheels":{"name":"Wheels","costs":[8,25,75,225],"speed":[130,170,215,265,320]},"squish":{"name":"Squisher","costs":[20,60,180,540],"multiplier":[1,1.5,2.25,3.4,5]},"helper":{"name":"Helper bot","costs":[100,200,400,800,1600,3200]},"wind":{"name":"Windmill","costs":[40,120,360],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[100],"range":130,"pullSpeed":180,"extraReach":6}}
 };
 
+/* ===== src/logic/random.js ===== */
+/* Repeatable randomness: the same seed always gives the same numbers, from 0 up to 1. */
+function seededRandom(s) {
+  return () => {
+    s |= 0; s = s + 0x6D2B79F5 | 0;
+    let t = Math.imul(s ^ s >>> 15, 1 | s);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+/* ===== src/logic/layout.js ===== */
+/* Where the junk and plants go. Saves list junk by position in this order, so
+   changing how this uses `random` would break old saves. */
+
+/** Every piece of junk on a new planet. */
+function layoutJunk(data, random) {
+  const { base, height, layout, windmillSpots, zones, zoneWidth } = data.rusty;
+  const junk = [];
+  /* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
+  function place(type, zone, pile) {
+    const { radius } = data.junk.types[type];
+    for (let k = 0; k < layout.triesPerPiece; k++) {
+      let x, y;
+      if (pile) {
+        const a = random() * Math.PI * 2, d = Math.sqrt(random()) * pile.radius;
+        x = pile.x + Math.cos(a) * d; y = pile.y + Math.sin(a) * d;
+      } else {
+        x = zone * zoneWidth + layout.sideMargin + random() * (zoneWidth - 2 * layout.sideMargin);
+        y = layout.topMargin + random() * (height - 2 * layout.topMargin);
+      }
+      if (Math.hypot(x - base.x, y - base.y) < layout.clearAroundBase) continue;
+      if (windmillSpots.some(m => Math.hypot(m.x - x, m.y - y) < layout.clearAroundWindmills)) continue;
+      if (junk.some(j => Math.hypot(j.x - x, j.y - y) < j.r + radius + layout.gapBetweenJunk)) continue;
+      junk.push({ type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 });
+      return;
+    }
+  }
+  zones.forEach((zone, z) => zone.junk.forEach(({ type, count, pile }) => {
+    for (let i = 0; i < count; i++) place(type, z, pile);
+  }));
+  return junk;
+}
+
+/** Plants, each with how clean its zone must be (`th`) before it shows. */
+function layoutPlants(data, random) {
+  const { height, layout, zones, zoneWidth } = data.rusty;
+  const plants = [];
+  for (let z = 0; z < zones.length; z++) {
+    for (let i = 0; i < layout.plantsPerZone; i++) {
+      const th = random();
+      plants.push({
+        z, x: z * zoneWidth + 15 + random() * (zoneWidth - 30), y: 25 + random() * (height - 50),
+        th, k: th > .8 ? 2 : th > .45 ? 1 : 0, c: ['#ffd84a', '#ff86b0', '#ffffff', '#9ad7ff'][i % 4], s: .7 + random() * .6,
+      });
+    }
+  }
+  return plants;
+}
+
+/* ===== src/logic/moves.js ===== */
+/* Turns keys or a drag into the same thing: a move {x, y}, at most 1 long. */
+
+function moveFromKeys(keys) {
+  let x = 0, y = 0;
+  if (keys.arrowleft || keys.a) x--;
+  if (keys.arrowright || keys.d) x++;
+  if (keys.arrowup || keys.w) y--;
+  if (keys.arrowdown || keys.s) y++;
+  if (x || y) { const m = Math.hypot(x, y); x /= m; y /= m; }
+  return { x, y };
+}
+
+/** dx, dy: how far the finger or mouse is from where the drag began. */
+function moveFromDrag(dx, dy, radius) {
+  const m = Math.hypot(dx, dy);
+  if (m > radius) { dx *= radius / m; dy *= radius / m; }
+  return { x: dx / radius, y: dy / radius };
+}
+
+/* ===== src/logic/zones.js ===== */
+/* Zones, and how clean they are. */
+
+const zonesWide = data => data.rusty.zoneWidth * data.rusty.zones.length;
+const zoneAt = (data, x) => Math.min(data.rusty.zones.length - 1, Math.floor(x / data.rusty.zoneWidth));
+
+/** How many of these pieces are in each zone. */
+function countByZone(data, junk) {
+  const counts = data.rusty.zones.map(() => 0);
+  junk.forEach(j => counts[j.zone]++);
+  return counts;
+}
+const countLeft = (data, junk) => countByZone(data, junk.filter(j => j.alive));
+
+/** How clean a zone is, from 0 to 1. */
+const cleanFraction = (game, z) => game.zoneTotal[z] ? 1 - game.zoneLeft[z] / game.zoneTotal[z] : 1;
+
+/** The planet's cleaned percent. Rounds down, so 100 means nothing is left. */
+function cleanedPercent(game) {
+  const left = game.zoneLeft.reduce((a, b) => a + b, 0);
+  return Math.floor((1 - left / game.junk.length) * 100);
+}
+
+/** Takes junk piece number i off the ground. It counts as cleaned right away. */
+function takeJunk(data, game, i) {
+  const junk = game.junk.slice();
+  junk[i] = { ...junk[i], alive: 0 };
+  const zone = junk[i].zone, zoneLeft = countLeft(data, junk);
+  const next = { ...game, junk, zoneLeft };
+  if (game.cleared[zone] || zoneLeft[zone] > 0) return { game: next, events: [] };
+
+  next.cleared = game.cleared.map((c, z) => z === zone ? 1 : c);
+  const events = [{ type: 'zoneCleaned', zone }];
+  if (next.cleared.every(Boolean) && !game.save.done) {
+    next.save = { ...game.save, done: 1 };
+    events.push({ type: 'planetCleaned' });
+  }
+  return { game: next, events };
+}
+
+/* ===== src/logic/driving.js ===== */
+/** Step: moves and turns the golem, keeps it on the map, and notices a new zone. */
+function driveGolem(data, game, { move, dt }) {
+  const { bodyRadius, turnSpeed } = data.bots.golem;
+  const speed = data.upgrades.wheels.speed[game.save.wheels];
+  let { x, y, a } = game.golem;
+  if (move.x || move.y) {
+    x += move.x * speed * dt; y += move.y * speed * dt;
+    let turn = Math.atan2(move.y, move.x) - a;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
+    a += turn * Math.min(1, dt * turnSpeed);
+  }
+  x = Math.max(bodyRadius, Math.min(zonesWide(data) - bodyRadius, x));
+  y = Math.max(bodyRadius, Math.min(data.rusty.height - bodyRadius, y));
+
+  const zone = zoneAt(data, x);
+  const events = zone !== game.zone && game.zone >= 0 ? [{ type: 'enteredZone', zone }] : [];
+  return { game: { ...game, golem: { x, y, a }, zone }, events };
+}
+
+/* ===== src/logic/belly.js ===== */
+/* The Belly: how much junk the golem can carry. */
+
+const bellyCapacity = (data, save) => data.upgrades.belly.capacity[save.belly];
+const fitsInBelly = (data, save, type) => save.slots + data.junk.types[type].space <= bellyCapacity(data, save);
+
+/** Puts one piece of junk in the Belly. */
+function addToBelly(data, save, type) {
+  const { value, space } = data.junk.types[type];
+  return { ...save, cargo: save.cargo + value, slots: save.slots + space };
+}
+
+/* ===== src/logic/magnet.js ===== */
+/* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
+
+/** How far the golem reaches, from its middle to the edge of the junk. */
+const golemReach = (data, save) => data.bots.golem.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
+
+/** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the golem's middle to the junk's. */
+function magnetPulls(data, save, junk, distance) {
+  return Boolean(save.magnet && data.junk.types[junk.type].metal
+    && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + golemReach(data, save) - 2);
+}
+
+/** The junk, moved closer to the golem. */
+function pullJunk(data, junk, golem, dt) {
+  const { pullSpeed } = data.upgrades.magnet;
+  const dx = junk.x - golem.x, dy = junk.y - golem.y, d = Math.hypot(dx, dy) || 1;
+  return { ...junk, x: junk.x - dx / d * pullSpeed * dt, y: junk.y - dy / d * pullSpeed * dt };
+}
+
+/* ===== src/logic/collecting.js ===== */
+/** Each Scoop level picks up one more tier of junk, which opens the next zone. */
+const canScoop = (data, save, type) => data.junk.types[type].tier <= save.scoop;
+
+/** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that can't be carried. */
+function collectJunk(data, game, { dt }) {
+  const { bodyRadius } = data.bots.golem;
+  const reach = golemReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
+  const events = [];
+  for (let i = 0; i < game.junk.length; i++) {
+    let j = game.junk[i];
+    if (!j.alive) continue;
+    let dx = j.x - game.golem.x, dy = j.y - game.golem.y, d = Math.hypot(dx, dy) || 1;
+    if (d > j.r + near) continue;
+    const can = canScoop(data, game.save, j.type), fits = fitsInBelly(data, game.save, j.type);
+    if (can && fits && magnetPulls(data, game.save, j, d)) {
+      j = pullJunk(data, j, game.golem, dt);
+      const junk = game.junk.slice(); junk[i] = j;
+      game = { ...game, junk };
+      dx = j.x - game.golem.x; dy = j.y - game.golem.y; d = Math.hypot(dx, dy) || 1;
+    }
+    if (!(d < j.r + reach)) continue;
+    if (can && fits) {
+      events.push({ type: 'collected', x: j.x, y: j.y, value: data.junk.types[j.type].value });
+      const taken = takeJunk(data, { ...game, save: addToBelly(data, game.save, j.type) }, i);
+      game = taken.game;
+      events.push(...taken.events);
+    } else {
+      events.push(can ? { type: 'bellyFull' } : { type: 'scoopTooSmall', tier: data.junk.types[j.type].tier });
+      const touching = j.r + bodyRadius;
+      if (d < touching) game = { ...game, golem: { ...game.golem, x: j.x - dx / d * touching, y: j.y - dy / d * touching } };
+    }
+  }
+  return { game, events };
+}
+
+/* ===== src/logic/squish.js ===== */
+/* SQUISH: junk becomes cubes. */
+
+/** Cubes for a load of junk: its value times the Squisher multiplier, rounded, at least 1. */
+const squishPayout = (data, save, value) => Math.max(1, Math.round(value * data.upgrades.squish.multiplier[save.squish]));
+
+/** Step: standing on the SQUISH pad turns everything in the Belly into cubes. */
+function squishAtBase(data, game) {
+  const { base } = data.rusty, { golem, save } = game;
+  const onPad = Math.hypot(golem.x - base.x, golem.y - base.y) < base.squishRadius;
+  if (!onPad || !(save.cargo > 0)) return { game, events: [] };
+  const cubes = squishPayout(data, save, save.cargo);
+  return {
+    game: { ...game, save: { ...save, cubes: save.cubes + cubes, cargo: 0, slots: 0 } },
+    events: [{ type: 'squished', cubes }],
+  };
+}
+
+/* ===== src/logic/helpers.js ===== */
+/* A helper bot: {x, y, a: direction, target: the number of the junk it is going to, or null, carry: value of its load} */
+
+/** Adds helpers at the base until there are as many as were bought. */
+function addHelpers(data, game) {
+  const { x, y } = data.rusty.base, helpers = game.helpers.slice();
+  while (helpers.length < game.save.helpers) helpers.push({ x, y, target: null, carry: 0, a: 0 });
+  return { ...game, helpers };
+}
+
+/** Which junk helper number `me` should go to: the nearest it can carry that no other helper is going to, or null. */
+function chooseTarget(data, game, me) {
+  const tier = Math.min(game.save.scoop, data.bots.helper.maxTier), { x, y } = game.helpers[me];
+  let best = null, bestDistance = Infinity;
+  game.junk.forEach((j, i) => {
+    if (!j.alive || data.junk.types[j.type].tier > tier) return;
+    if (game.helpers.some((other, o) => o !== me && other.target === i)) return;
+    const distance = Math.hypot(j.x - x, j.y - y);
+    if (distance < bestDistance) { bestDistance = distance; best = i; }
+  });
+  return best;
+}
+
+/** Step: helpers fetch junk one piece at a time, bring it home, and wait near the base when there is nothing to do. */
+function runHelpers(data, game, { dt }) {
+  const { base } = data.rusty, { dropOffRadius, reach, speed, waitingCircle } = data.bots.helper;
+  const events = [];
+  for (let i = 0; i < game.helpers.length; i++) {
+    const h = { ...game.helpers[i] };
+    if (!h.carry && !(h.target !== null && game.junk[h.target].alive)) h.target = chooseTarget(data, game, i);
+    const target = h.carry || h.target === null ? null : game.junk[h.target];
+    const goal = h.carry ? base : target
+      ?? { x: base.x + Math.cos(game.time + i) * waitingCircle, y: base.y + Math.sin(game.time + i) * waitingCircle };
+
+    const dx = goal.x - h.x, dy = goal.y - h.y, d = Math.hypot(dx, dy) || 1;
+    if (d > 4) { h.x += dx / d * speed * dt; h.y += dy / d * speed * dt; h.a = Math.atan2(dy, dx); }
+
+    if (target && d < target.r + reach) {
+      events.push({ type: 'helperCollected', x: target.x, y: target.y });
+      const taken = takeJunk(data, game, h.target);
+      game = taken.game;
+      events.push(...taken.events);
+      h.carry = data.junk.types[target.type].value; h.target = null;
+    } else if (h.carry && Math.hypot(h.x - base.x, h.y - base.y) < dropOffRadius) {
+      const cubes = squishPayout(data, game.save, h.carry);
+      game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes } };
+      events.push({ type: 'helperDelivered', cubes });
+      h.carry = 0;
+    }
+    const helpers = game.helpers.slice(); helpers[i] = h;
+    game = { ...game, helpers };
+  }
+  return { game, events };
+}
+
+/* ===== src/logic/windmills.js ===== */
+/** Step: windmills make cubes. Part of a cube waits in windmillCubes until it is a whole one. */
+function runWindmills(data, game, { dt }) {
+  const { save } = game;
+  if (!save.wind) return { game, events: [] };
+  const made = game.windmillCubes + dt * save.wind * data.upgrades.wind.cubesPerSecond;
+  if (!(made >= 1)) return { game: { ...game, windmillCubes: made }, events: [] };
+  const cubes = Math.floor(made);
+  return {
+    game: { ...game, windmillCubes: made - cubes, save: { ...save, cubes: save.cubes + cubes } },
+    events: [{ type: 'windmillsPaid', cubes }],
+  };
+}
+
+/* ===== src/logic/upgrades.js ===== */
+/* What each upgrade is called in a save, when that is not its name in data/upgrades.json. */
+const SAVED_AS = { helper: 'helpers' };
+
+/** An upgrade's top level is the number of costs it has. */
+const topLevel = (data, id) => data.upgrades[id].costs.length;
+const upgradeLevel = (save, id) => save[SAVED_AS[id] ?? id];
+
+/** The cost of the next level, or null at the top level. */
+const upgradeCost = (data, save, id) => upgradeLevel(save, id) >= topLevel(data, id) ? null : data.upgrades[id].costs[upgradeLevel(save, id)];
+
+function canBuy(data, save, id) {
+  const cost = upgradeCost(data, save, id);
+  return cost !== null && save.cubes >= cost;
+}
+
+/** The game after buying one level, or null if that isn't possible. */
+function buyUpgrade(data, game, id) {
+  const { save } = game;
+  if (!canBuy(data, save, id)) return null;
+  const bought = { ...save, cubes: save.cubes - upgradeCost(data, save, id), [SAVED_AS[id] ?? id]: upgradeLevel(save, id) + 1 };
+  return addHelpers(data, { ...game, save: bought });
+}
+
+/* ===== src/logic/save-format.js ===== */
+/* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
+const SAVE_VERSION = 1;
+
+/** The save of a new game. */
+const freshSave = data => ({
+  cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '',
+  px: data.rusty.base.x + data.bots.golem.startRightOfBase, py: data.rusty.base.y, done: 0, seen: 0,
+});
+
+/** Turns any stored save, or nothing, into a complete save in today's format.
+    There is only one format so far, so this just fills in missing fields. When
+    the format changes, the step from the old one to the new one goes here. */
+const migrateSave = (data, saved) => Object.assign(freshSave(data), saved || {});
+
+/** The running game as a save. */
+function packSave(game) {
+  return JSON.parse(JSON.stringify({
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), px: Math.round(game.golem.x), py: Math.round(game.golem.y),
+  }));
+}
+
+/** Is this a complete save with possible values? junkCount: how many pieces the planet starts with. */
+function validSave(data, d, junkCount) {
+  if (!d || typeof d !== 'object') return false;
+  const highest = id => topLevel(data, id);
+  const max = {
+    cubes: Number.MAX_SAFE_INTEGER, cargo: Number.MAX_SAFE_INTEGER,
+    scoop: highest('scoop'), belly: highest('belly'), wheels: highest('wheels'), squish: highest('squish'), helpers: highest('helper'), wind: highest('wind'), magnet: highest('magnet'),
+    px: zonesWide(data), py: data.rusty.height, done: 1, seen: 1,
+  };
+  const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+  return Object.keys(max).every(k => whole(d[k], max[k])) && whole(d.slots, data.upgrades.belly.capacity[d.belly])
+    && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
+}
+
+const exportSave = save => JSON.stringify({ game: 'junk-golem', version: SAVE_VERSION, save });
+
+/** Reads exported text. Returns {save} or {problem: what went wrong, in plain words}. */
+function readImport(data, text, junkCount) {
+  text = text.trim();
+  if (!text) return { problem: 'Nothing to load yet. Paste your save text in the box first.' };
+  let d;
+  try { d = JSON.parse(text); } catch (e) { return { problem: 'That isn\'t a Junk Golem save, or part of it is missing. Copy all of it and try again.' }; }
+  if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
+  if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
+  if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
+  const save = {};
+  for (const k in freshSave(data)) save[k] = d.save[k];
+  return { save };
+}
+
+/** Has anything been cleaned, earned or bought? */
+function hasProgress(data, d) {
+  const fresh = freshSave(data);
+  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'seen'].includes(k) && d[k] !== fresh[k]);
+}
+
+const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d.alive.length) * 100) + '% green, ' + d.cubes + ' cubes';
+
+/* ===== src/logic/game.js ===== */
+/* The running game is one object. Rules never change it: they return a new one.
+     save: cubes, upgrade levels and Belly load, as in a save file
+     golem {x, y, a}, helpers, junk
+     zoneTotal, zoneLeft, cleared: one number per zone
+     zone: the zone the golem is in, or -1 before the first step
+     windmillCubes: part of a cube still being made
+     time: seconds played since the page opened */
+
+/** A new game. junk: every piece on the planet, from layoutJunk. */
+function newGame(data, junk) {
+  const save = freshSave(data), zoneTotal = countByZone(data, junk);
+  return {
+    save, golem: golemAt(save), helpers: [], junk,
+    zoneTotal, zoneLeft: countLeft(data, junk), cleared: zoneTotal.map(() => 0), zone: -1, windmillCubes: 0, time: 0,
+  };
+}
+const golemAt = save => ({ x: save.px, y: save.py, a: 0 });
+
+/** Puts a save into the running game. */
+function loadSave(data, game, saved) {
+  const save = migrateSave(data, saved);
+  const junk = save.alive && save.alive.length === game.junk.length
+    ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
+  const zoneLeft = countLeft(data, junk), cleared = zoneLeft.map(n => n === 0 ? 1 : 0);
+  return addHelpers(data, { ...game, save, golem: golemAt(save), helpers: [], junk, zoneLeft, cleared, zone: -1 });
+}
+
+/** Starts over on the same planet. The intro is not shown again. */
+function startOver(data, game) {
+  const save = { ...freshSave(data), seen: 1 }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
+  return { ...game, save, golem: golemAt(save), helpers: [], junk, zoneLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+}
+
+const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
+
+/* One frame of play is all of these, in this order. Each takes (data, game,
+   {move, dt}) and returns {game, events}: the new game, and what just happened,
+   for the sparkles, messages and counters to show. */
+const STEPS = [passTime, driveGolem, collectJunk, squishAtBase, runHelpers, runWindmills];
+
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
 const {bots:BOTS,feel:FEEL,junk:JUNK,rusty:RUSTY,upgrades:UP}=DATA;
 const ZONES=RUSTY.zones, ZW=RUSTY.zoneWidth, W=ZW*ZONES.length, H=RUSTY.height;
 const BASE=RUSTY.base, MILLS=RUSTY.windmillSpots;
-const T=JUNK.types, TIERNAME=JUNK.tierNames;
-/* one 0 per zone */
-const perZone=()=>ZONES.map(()=>0);
-/* an upgrade's top level is the number of costs it has */
-const topLevel=id=>UP[id].costs.length;
-
-/* ===== src/layout.js ===== */
-function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const L=RUSTY.layout,R=rng(L.seed);
-const junk=[];
-/* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
-function place(type,zone,pile){
-  const t=T[type];
-  for(let k=0;k<L.triesPerPiece;k++){
-    let x,y;
-    if(pile){const a=R()*Math.PI*2,d=Math.sqrt(R())*pile.radius;x=pile.x+Math.cos(a)*d;y=pile.y+Math.sin(a)*d}
-    else{x=zone*ZW+L.sideMargin+R()*(ZW-2*L.sideMargin);y=L.topMargin+R()*(H-2*L.topMargin)}
-    if(Math.hypot(x-BASE.x,y-BASE.y)<L.clearAroundBase)continue;
-    if(MILLS.some(m=>Math.hypot(m.x-x,m.y-y)<L.clearAroundWindmills))continue;
-    if(junk.some(j=>Math.hypot(j.x-x,j.y-y)<j.r+t.radius+L.gapBetweenJunk))continue;
-    junk.push({type,zone,x,y,r:t.radius,rot:R()*6.28,alive:1});return;
-  }
-}
-ZONES.forEach((zone,z)=>zone.junk.forEach(({type,count,pile})=>{for(let i=0;i<count;i++)place(type,z,pile)}));
-const ZT=perZone();junk.forEach(j=>ZT[j.zone]++);
-
-const deco=[];
-for(let z=0;z<ZONES.length;z++)for(let i=0;i<L.plantsPerZone;i++){const th=R();deco.push({z,x:z*ZW+15+R()*(ZW-30),y:25+R()*(H-50),th,k:th>.8?2:th>.45?1:0,c:['#ffd84a','#ff86b0','#ffffff','#9ad7ff'][i%4],s:.7+R()*.6})}
+const TIERNAME=JUNK.tierNames;
 
 /* ===== src/state.js ===== */
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d');
-let S,p,hs=[],zoneLeft=perZone(),cleared=perZone();
-const fresh=()=>({cubes:0,scoop:0,belly:0,wheels:0,squish:0,helpers:0,wind:0,magnet:0,cargo:0,slots:0,alive:'',px:BASE.x+BOTS.golem.startRightOfBase,py:BASE.y,done:0,seen:0});
+/* the running game (see src/logic/game.js), or null until it starts */
+let G=null;
 
-const cap=()=>UP.belly.capacity[S.belly], mult=()=>UP.squish.multiplier[S.squish];
-function countZones(){zoneLeft=perZone();junk.forEach(j=>{if(j.alive)zoneLeft[j.zone]++})}
-const frac=z=>ZT[z]?1-zoneLeft[z]/ZT[z]:1;
-function totalPct(){const tot=junk.length,left=zoneLeft.reduce((a,b)=>a+b,0);return Math.floor((1-left/tot)*100)}
+const planetRandom=seededRandom(RUSTY.layout.seed);
+const startingJunk=layoutJunk(DATA,planetRandom), deco=layoutPlants(DATA,planetRandom);
+
+const cap=()=>bellyCapacity(DATA,G.save), frac=z=>cleanFraction(G,z);
 
 /* ===== src/input.js ===== */
-/* input */
+/* input: keys and dragging both end up as one move, read by readMove */
 const keys={};let joy=null;
+const readMove=()=>joy?joy.move:moveFromKeys(keys);
 addEventListener('keydown',e=>{if(e.target.tagName==='TEXTAREA')return;keys[e.key.toLowerCase()]=1});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
-cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();joy={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,dx:0,dy:0}});
-cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();let dx=e.clientX-r.left-joy.ox,dy=e.clientY-r.top-joy.oy;const m=Math.hypot(dx,dy),mx=FEEL.joystickRadius;if(m>mx){dx*=mx/m;dy*=mx/m}joy.dx=dx/mx;joy.dy=dy/mx});
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=cv.getBoundingClientRect();joy={id:e.pointerId,ox:e.clientX-r.left,oy:e.clientY-r.top,move:{x:0,y:0}}});
+cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();joy.move=moveFromDrag(e.clientX-r.left-joy.ox,e.clientY-r.top-joy.oy,FEEL.joystickRadius)});
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 
 /* ===== src/feedback.js ===== */
 /* feedback */
-const parts=[],texts=[];let toastT=0;const hintT={};
+const parts=[],texts=[];let toastT=0,rain=0;const hintT={};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=FEEL.messageSeconds}
 function hint(msg){const now=performance.now();if(hintT[msg]&&now-hintT[msg]<FEEL.repeatHintAfterSeconds*1000)return;hintT[msg]=now;toast(msg)}
 function pop(x,y,txt,c){texts.push({x,y,txt,c:c||'#fff',life:1})}
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+Math.random()*.5,c,s:3+Math.random()*4})}}
 
 function hud(){
-  $('cubes').textContent=S.cubes;$('cubes2').textContent=S.cubes;
-  $('belly').textContent=S.slots+'/'+cap();
-  $('pct').textContent=totalPct()+'%';
+  $('cubes').textContent=G.save.cubes;$('cubes2').textContent=G.save.cubes;
+  $('belly').textContent=G.save.slots+'/'+cap();
+  $('pct').textContent=cleanedPercent(G)+'%';
   const segs=$('map').children;
   for(let z=0;z<ZONES.length;z++){const f=frac(z);segs[z].style.background=mix(f)}
 }
 function mix(f){const a=[138,106,74],b=[100,178,76];return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'}
+
+/* what each event from the game rules looks like */
+const SHOW={
+  enteredZone:e=>toast(ZONES[e.zone].name),
+  collected(e){pop(e.x,e.y-10,'+'+e.value,'#ffe08a');burst(e.x,e.y,'#c9b79a',5);hud()},
+  scoopTooSmall:e=>hint('Need a bigger scoop for '+TIERNAME[e.tier]),
+  bellyFull:()=>hint('Belly full! Drive home to squish'),
+  zoneCleaned(e){
+    toast(ZONES[e.zone].name+' is clean!');
+    for(let i=0;i<6;i++)burst(e.zone*ZW+ZW/2+(Math.random()-.5)*300,H/2+(Math.random()-.5)*400,'#9be36a',10);
+  },
+  planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
+  squished(e){pop(BASE.x,BASE.y-50,'+'+e.cubes+' cubes','#f2b632');burst(BASE.x,BASE.y,'#f2b632',16);hud();renderShop()},
+  helperCollected(e){burst(e.x,e.y,'#c9b79a',4);hud()},
+  helperDelivered(e){pop(BASE.x+20,BASE.y-30,'+'+e.cubes,'#f2b632');hud();renderShop()},
+  windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
+};
+
+/* sparkles, rising numbers, messages and rain move on by dt seconds */
+function updateFeedback(dt){
+  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}
+  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
+  for(const t of texts){t.y-=30*dt;t.life-=dt*.8}
+  for(let i=texts.length-1;i>=0;i--)if(texts[i].life<=0)texts.splice(i,1);
+  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
+  if(rain>0)rain-=dt;
+}
 
 /* ===== src/shop.js ===== */
 /* shop */
 /* names and costs come from data/upgrades.json */
 const items=[
   {g:'Your bot (keeps upgrades on every planet)'},
-  {id:'scoop',lvl:()=>S.scoop,desc:()=>S.scoop<topLevel('scoop')?'Pick up '+TIERNAME[S.scoop+1]:'Picks up everything',buy:()=>S.scoop++},
-  {id:'belly',lvl:()=>S.belly,desc:()=>S.belly<topLevel('belly')?'Carry '+UP.belly.capacity[S.belly+1]+' space instead of '+cap():'Carries '+cap(),buy:()=>S.belly++},
-  {id:'wheels',lvl:()=>S.wheels,desc:()=>'Drive faster, fewer slow trips',buy:()=>S.wheels++},
-  {id:'squish',lvl:()=>S.squish,desc:()=>'50% more cubes from every load',buy:()=>S.squish++},
-  {id:'helper',lvl:()=>S.helpers,desc:()=>'Cleans small junk for you',buy:()=>{S.helpers++;syncHelpers()}},
+  {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]:'Picks up everything'},
+  {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
+  {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
+  {id:'squish',desc:()=>'50% more cubes from every load'},
+  {id:'helper',desc:()=>'Cleans small junk for you'},
   {g:'Rusty only (builds up the planet)'},
-  {id:'wind',lvl:()=>S.wind,desc:()=>'Free cubes over time, and a windmill goes up',buy:()=>S.wind++},
-  {id:'magnet',lvl:()=>S.magnet,desc:()=>'Pulls nearby metal junk to you',buy:()=>S.magnet=1}
-].map(it=>it.g?it:{...it,name:UP[it.id].name,max:topLevel(it.id),cost:()=>UP[it.id].costs[it.lvl()]});
+  {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
+  {id:'magnet',desc:()=>'Pulls nearby metal junk to you'}
+];
 function renderShop(){
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
-    const l=it.lvl(),mx=l>=it.max,c=mx?0:it.cost();
-    const pips='<span class="pips">'+Array.from({length:it.max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
-    return'<div class="row"><div class="t"><div class="n">'+it.name+pips+'</div><div class="d">'+it.desc()+'</div></div><button type="button" data-id="'+it.id+'"'+(mx||S.cubes<c?' disabled':'')+'>'+(mx?'Maxed':c+' cubes')+'</button></div>';
+    const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id);
+    const pips='<span class="pips">'+Array.from({length:max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
+    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+pips+'</div><div class="d">'+it.desc(l)+'</div></div><button type="button" data-id="'+it.id+'"'+(canBuy(DATA,G.save,it.id)?'':' disabled')+'>'+(c===null?'Maxed':c+' cubes')+'</button></div>';
   }).join('');
 }
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button[data-id]');if(!b)return;
-  const it=items.find(i=>i.id===b.dataset.id);if(!it||it.lvl()>=it.max)return;
-  const c=it.cost();if(S.cubes<c)return;
-  S.cubes-=c;it.buy();toast(it.name+' upgraded!');hud();renderShop();save();
+  const id=b.dataset.id,bought=buyUpgrade(DATA,G,id);if(!bought)return;
+  G=bought;toast(UP[id].name+' upgraded!');hud();renderShop();save();
 });
 $('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
 $('closeShop').onclick=()=>$('shop').classList.remove('on');
@@ -233,42 +652,19 @@ let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');
-  junk.forEach(j=>j.alive=1);S=fresh();S.seen=1;p={x:S.px,y:S.py,a:0};hs=[];countZones();cleared=perZone();
+  G=startOver(DATA,G);
   hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
 };
-$('go').onclick=()=>{S.seen=1;$('intro').classList.remove('on');save()};
+$('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');
 
 /* ===== src/saves.js ===== */
-/* save files and the backup slot */
+/* storing saves, save files and the backup slot (src/logic/save-format.js reads and checks them) */
 let backup=null; // {why, at, save}: the game as it was before importing, restoring or starting over
-const SAVE_VERSION=1;
-const SAVE_MAX={cubes:Number.MAX_SAFE_INTEGER,cargo:Number.MAX_SAFE_INTEGER,scoop:topLevel('scoop'),belly:topLevel('belly'),wheels:topLevel('wheels'),squish:topLevel('squish'),helpers:topLevel('helper'),wind:topLevel('wind'),magnet:topLevel('magnet'),px:W,py:H,done:1,seen:1};
-function validSave(d){
-  if(!d||typeof d!=='object')return false;
-  const whole=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max;
-  return Object.keys(SAVE_MAX).every(k=>whole(d[k],SAVE_MAX[k]))&&whole(d.slots,UP.belly.capacity[d.belly])
-    &&typeof d.alive==='string'&&d.alive.length===junk.length&&/^[01]+$/.test(d.alive);
-}
-const exportSave=()=>JSON.stringify({game:'junk-golem',version:SAVE_VERSION,save:pack()});
-/* returns {save} or {problem: what went wrong, in plain words} */
-function readImport(text){
-  text=text.trim();
-  if(!text)return{problem:'Nothing to load yet. Paste your save text in the box first.'};
-  let d;
-  try{d=JSON.parse(text)}catch(e){return{problem:'That isn\'t a Junk Golem save, or part of it is missing. Copy all of it and try again.'}}
-  if(!d||d.game!=='junk-golem')return{problem:'That isn\'t a Junk Golem save.'};
-  if(d.version>SAVE_VERSION)return{problem:'That save is from a newer version of the game. Update this game, then try again.'};
-  if(d.version!==SAVE_VERSION||!validSave(d.save))return{problem:'That save is damaged, so it can\'t be loaded.'};
-  const save={};for(const k in fresh())save[k]=d.save[k];
-  return{save};
-}
-const describe=d=>Math.floor((1-d.alive.replaceAll('0','').length/d.alive.length)*100)+'% green, '+d.cubes+' cubes';
-function hasProgress(d){const f=fresh();return d.alive.includes('0')||Object.keys(f).some(k=>!['alive','px','py','seen'].includes(k)&&d[k]!==f[k])}
 /* An empty new game is not worth keeping, so it never pushes out a real backup.
    Returns a warning if the browser can't store the backup for later. */
 function keepBackup(why){
-  const d=pack();if(!hasProgress(d))return'';
+  const d=packSave(G);if(!hasProgress(DATA,d))return'';
   backup={why,at:Date.now(),save:d};
   try{localStorage.setItem('junk-golem-backup',JSON.stringify(backup))}
   catch(e){if(!window.claude?.hot?.snapshot)return' This browser can\'t store the backup, so it only lasts until you close the game.'}
@@ -277,16 +673,16 @@ function keepBackup(why){
 function saveMsg(msg){$('saveMsg').textContent=msg}
 function renderBackup(){
   $('restore').disabled=!backup;
-  $('backupInfo').textContent=backup?describe(backup.save)+'. Kept before '+backup.why+', '+new Date(backup.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+'.'
+  $('backupInfo').textContent=backup?describeSave(backup.save)+'. Kept before '+backup.why+', '+new Date(backup.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+'.'
     :'No backup yet. One is kept for you whenever you load a save or start over.';
 }
 function replaceGame(d,why,done){
   const warning=keepBackup(why);
   applySave(d);save();renderBackup();
-  saveMsg(done+' '+describe(d)+'.'+warning);
+  saveMsg(done+' '+describeSave(d)+'.'+warning);
 }
 function importSave(text){
-  const r=readImport(text);
+  const r=readImport(DATA,text,G.junk.length);
   if(r.problem){saveMsg(r.problem+' Your current game hasn\'t changed.');return}
   $('saveText').value='';
   replaceGame(r.save,'loading a save','Save loaded:');
@@ -296,13 +692,13 @@ $('closeSaves').onclick=()=>$('saves').classList.remove('on');
 $('saves').addEventListener('click',e=>{if(e.target.id==='saves')$('saves').classList.remove('on')});
 $('exportFile').onclick=()=>{
   const a=document.createElement('a'),t=new Date(),two=n=>String(n).padStart(2,'0');
-  a.href=URL.createObjectURL(new Blob([exportSave()],{type:'application/json'}));
+  a.href=URL.createObjectURL(new Blob([exportSave(packSave(G))],{type:'application/json'}));
   a.download='junk-golem-save-'+t.getFullYear()+'-'+two(t.getMonth()+1)+'-'+two(t.getDate())+'.json';
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
   saveMsg('Save file made. If nothing downloads, use Copy as text.');
 };
 $('copyText').onclick=async()=>{
-  const text=exportSave();
+  const text=exportSave(packSave(G));
   try{await navigator.clipboard.writeText(text);saveMsg('Copied. Paste it somewhere safe, like Notes or a message to yourself.')}
   catch(e){
     const t=$('saveText');t.value=text;t.focus();t.select();
@@ -322,96 +718,24 @@ $('saveFile').onchange=async()=>{
 };
 $('restore').onclick=()=>{if(backup)replaceGame(backup.save,'restoring a backup','Backup restored:')};
 
-function pack(){S.alive=junk.map(j=>j.alive?1:0).join('');S.px=Math.round(p.x);S.py=Math.round(p.y);return JSON.parse(JSON.stringify(S))}
-function save(){const d=pack();try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
+function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
 
 /* put a save into the running game */
-function applySave(d){
-  S=Object.assign(fresh(),d||{});
-  if(S.alive&&S.alive.length===junk.length)junk.forEach((j,i)=>j.alive=S.alive[i]==='1'?1:0);
-  p={x:S.px,y:S.py,a:0};hs=[];lastZone=-1;rain=0;
-  countZones();cleared=zoneLeft.map(n=>n===0?1:0);
-  syncHelpers();hud();renderShop();
-}
+function applySave(d){G=loadSave(DATA,G,d);rain=0;hud();renderShop()}
 
 /* ===== src/game.js ===== */
-function syncHelpers(){while(hs.length<S.helpers)hs.push({x:BASE.x,y:BASE.y,t:null,carry:0,a:0})}
-
-/* game logic */
-let rain=0,windAcc=0,saveAcc=0,lastZone=-1,time=0;
-function take(j){j.alive=0;countZones();checkZone(j.zone)}
-function checkZone(z){
-  if(!cleared[z]&&zoneLeft[z]===0){
-    cleared[z]=1;toast(ZONES[z].name+' is clean!');
-    for(let i=0;i<6;i++)burst(z*ZW+ZW/2+(Math.random()-.5)*300,H/2+(Math.random()-.5)*400,'#9be36a',10);
-    if(cleared.every(Boolean)&&!S.done){S.done=1;rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)}
-  }
-  hud();
-}
-
+/* runs the game: the rules in src/logic/ decide what happens, this shows and saves it */
+let saveAcc=0;
 function update(dt){
-  const {golem,helper}=BOTS,magnet=UP.magnet;
-  time+=dt;
-  let ix=0,iy=0;
-  if(keys.arrowleft||keys.a)ix--;if(keys.arrowright||keys.d)ix++;if(keys.arrowup||keys.w)iy--;if(keys.arrowdown||keys.s)iy++;
-  if(ix||iy){const m=Math.hypot(ix,iy);ix/=m;iy/=m}
-  if(joy){ix=joy.dx;iy=joy.dy}
-  const sp=UP.wheels.speed[S.wheels];
-  if(ix||iy){p.x+=ix*sp*dt;p.y+=iy*sp*dt;const ta=Math.atan2(iy,ix);let da=ta-p.a;da=Math.atan2(Math.sin(da),Math.cos(da));p.a+=da*Math.min(1,dt*golem.turnSpeed)}
-  p.x=Math.max(golem.bodyRadius,Math.min(W-golem.bodyRadius,p.x));p.y=Math.max(golem.bodyRadius,Math.min(H-golem.bodyRadius,p.y));
-
-  const z=Math.min(ZONES.length-1,Math.floor(p.x/ZW));
-  if(z!==lastZone){if(lastZone>=0)toast(ZONES[z].name);lastZone=z}
-
-  const reach=golem.reach+(S.magnet?magnet.extraReach:0),near=Math.max(reach,magnet.range);
-  for(const j of junk){
-    if(!j.alive)continue;
-    const t=T[j.type];let dx=j.x-p.x,dy=j.y-p.y,d=Math.hypot(dx,dy)||1;
-    if(d>j.r+near)continue;
-    const can=t.tier<=S.scoop,fits=S.slots+t.space<=cap();
-    if(S.magnet&&t.metal&&can&&fits&&d<j.r+magnet.range&&d>j.r+reach-2){j.x-=dx/d*magnet.pullSpeed*dt;j.y-=dy/d*magnet.pullSpeed*dt;dx=j.x-p.x;dy=j.y-p.y;d=Math.hypot(dx,dy)||1}
-    if(d<j.r+reach){
-      if(can&&fits){S.cargo+=t.value;S.slots+=t.space;pop(j.x,j.y-10,'+'+t.value,'#ffe08a');burst(j.x,j.y,'#c9b79a',5);take(j)}
-      else{
-        if(!can)hint('Need a bigger scoop for '+TIERNAME[t.tier]);else hint('Belly full! Drive home to squish');
-        if(d<j.r+golem.bodyRadius){p.x=j.x-dx/d*(j.r+golem.bodyRadius);p.y=j.y-dy/d*(j.r+golem.bodyRadius)}
-      }
-    }
+  const input={move:readMove(),dt};
+  for(const step of STEPS){
+    const result=step(DATA,G,input);
+    G=result.game;
+    for(const e of result.events)SHOW[e.type](e);
   }
-
-  if(Math.hypot(p.x-BASE.x,p.y-BASE.y)<BASE.squishRadius&&S.cargo>0){
-    const g=Math.max(1,Math.round(S.cargo*mult()));S.cubes+=g;pop(BASE.x,BASE.y-50,'+'+g+' cubes','#f2b632');burst(BASE.x,BASE.y,'#f2b632',16);
-    S.cargo=0;S.slots=0;hud();renderShop();
-  }
-
-  const hTier=Math.min(S.scoop,helper.maxTier);
-  for(const h of hs){
-    let tx,ty;
-    if(h.carry){tx=BASE.x;ty=BASE.y}
-    else{
-      if(!h.t||!h.t.alive){
-        let best=null,bd=1e9;
-        for(const j of junk){if(!j.alive||T[j.type].tier>hTier||hs.some(o=>o!==h&&o.t===j))continue;const dd=Math.hypot(j.x-h.x,j.y-h.y);if(dd<bd){bd=dd;best=j}}
-        h.t=best;
-      }
-      if(h.t){tx=h.t.x;ty=h.t.y}else{tx=BASE.x+Math.cos(time+hs.indexOf(h))*helper.waitingCircle;ty=BASE.y+Math.sin(time+hs.indexOf(h))*helper.waitingCircle}
-    }
-    const dx=tx-h.x,dy=ty-h.y,d=Math.hypot(dx,dy)||1;
-    if(d>4){h.x+=dx/d*helper.speed*dt;h.y+=dy/d*helper.speed*dt;h.a=Math.atan2(dy,dx)}
-    if(!h.carry&&h.t&&h.t.alive&&d<h.t.r+helper.reach){h.carry=T[h.t.type].value;burst(h.t.x,h.t.y,'#c9b79a',4);take(h.t);h.t=null}
-    else if(h.carry&&Math.hypot(h.x-BASE.x,h.y-BASE.y)<helper.dropOffRadius){const g=Math.max(1,Math.round(h.carry*mult()));S.cubes+=g;pop(BASE.x+20,BASE.y-30,'+'+g,'#f2b632');h.carry=0;hud();renderShop()}
-  }
-
-  if(S.wind){windAcc+=dt*S.wind*UP.wind.cubesPerSecond;if(windAcc>=1){const n=Math.floor(windAcc);windAcc-=n;S.cubes+=n;hud();if(Math.random()<.3)renderShop()}}
-
-  for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}
-  for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
-  for(const t of texts){t.y-=30*dt;t.life-=dt*.8}
-  for(let i=texts.length-1;i>=0;i--)if(texts[i].life<=0)texts.splice(i,1);
-  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
-  if(rain>0)rain-=dt;
+  updateFeedback(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
-  $('dot').style.left=(p.x/W*100)+'%';
+  $('dot').style.left=(G.golem.x/W*100)+'%';
 }
 
 /* ===== src/draw.js ===== */
@@ -445,6 +769,7 @@ function drawBot(x,y,a,s,main){
 }
 
 function draw(){
+  const {save:S,golem:p,helpers:hs,junk,cleared,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560));
   const vw=cw/zm,vh=ch/zm;
@@ -498,27 +823,28 @@ function draw(){
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }
 
-  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,FEEL.joystickRadius,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.dx*FEEL.joystickRadius,joy.oy+joy.dy*FEEL.joystickRadius,20,0,6.28);cx.fill()}
+  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,FEEL.joystickRadius,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.move.x*FEEL.joystickRadius,joy.oy+joy.move.y*FEEL.joystickRadius,20,0,6.28);cx.fill()}
 
   if(rain>0){cx.strokeStyle='rgba(170,210,255,'+Math.min(.6,rain/3)+')';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<120;i++){const x=(i*97+time*60)%cw,y=(i*53+time*700)%ch;cx.moveTo(x,y);cx.lineTo(x-4,y+14)}cx.stroke()}
 }
 
 /* ===== src/main.js ===== */
 function start(data){
+  G=newGame(DATA,startingJunk);
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
-  if(!backup||!validSave(backup.save))backup=null;
+  if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
-  if(!S.seen)$('intro').classList.add('on');
-  window.claude?.hot?.snapshot?.(()=>backup?{state:pack(),backup}:{state:pack()});
+  if(!G.save.seen)$('intro').classList.add('on');
+  window.claude?.hot?.snapshot?.(()=>backup?{state:packSave(G),backup}:{state:packSave(G)});
   requestAnimationFrame(loop);
 }
 
 let last=0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(cw)update(dt),draw();requestAnimationFrame(loop)}
-addEventListener('visibilitychange',()=>{if(document.hidden&&S)save()});
+addEventListener('visibilitychange',()=>{if(document.hidden&&G)save()});
 
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }

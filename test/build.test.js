@@ -33,6 +33,24 @@ test('npm run build writes the same game to index.html and dist/index.html', () 
   }
 });
 
+test('the build refuses code that would break when all files share one script', () => {
+  const buildWith = (file, change) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-build-'));
+    try {
+      for (const name of ['src', 'data']) fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
+      const target = path.join(dir, 'src', file);
+      fs.writeFileSync(target, change(fs.existsSync(target) ? fs.readFileSync(target, 'utf8') : ''));
+      return buildGame(dir);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  assert.throws(() => buildWith('game.js', code => `${code}\nfunction addHelpers() {}\n`), /both have something called addHelpers/);
+  assert.throws(() => buildWith('logic/random.js', code => `import { newGame } from './game.js';\n${code}`), /must come before/);
+  assert.throws(() => buildWith('logic/random.js', code => `import * as zones from './zones.js';\n${code}`), /can't read/);
+  assert.throws(() => buildWith('logic/extra.js', () => 'export const a = 1;\n'), /Add to SCRIPTS.*logic\/extra\.js/);
+});
+
 test('the built game is one file: no other scripts, styles or data to load', () => {
   const html = buildGame(ROOT);
   assert.doesNotMatch(html, /<script[^>]*\bsrc=|@import|\{\{|\bfetch\(/);

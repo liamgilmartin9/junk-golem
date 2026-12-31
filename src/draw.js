@@ -28,6 +28,7 @@ function drawBot(x,y,a,s,main){
 }
 
 function draw(){
+  const {save:S,golem:p,helpers:hs,junk,cleared,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560));
   const vw=cw/zm,vh=ch/zm;
@@ -81,7 +82,7 @@ function draw(){
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }
 
-  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,FEEL.joystickRadius,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.dx*FEEL.joystickRadius,joy.oy+joy.dy*FEEL.joystickRadius,20,0,6.28);cx.fill()}
+  if(joy){cx.strokeStyle='#ffffff55';cx.lineWidth=3;cx.beginPath();cx.arc(joy.ox,joy.oy,FEEL.joystickRadius,0,6.28);cx.stroke();cx.fillStyle='#ffffff66';cx.beginPath();cx.arc(joy.ox+joy.move.x*FEEL.joystickRadius,joy.oy+joy.move.y*FEEL.joystickRadius,20,0,6.28);cx.fill()}
 
   if(rain>0){cx.strokeStyle='rgba(170,210,255,'+Math.min(.6,rain/3)+')';cx.lineWidth=1.5;cx.beginPath();for(let i=0;i<120;i++){const x=(i*97+time*60)%cw,y=(i*53+time*700)%ch;cx.moveTo(x,y);cx.lineTo(x-4,y+14)}cx.stroke()}
 }
