@@ -7,7 +7,7 @@ const first = type => LAYOUT.findIndex(j => j.type === type);
 
 test(`Wheels drive at ${UPGRADES.wheels.speed.join(', ')}`, () => {
   UPGRADES.wheels.speed.forEach((speed, wheels) => {
-    const game = loadGame({ save: makeSave({ left: [], wheels }) });
+    const game = loadGame({ address: '?2d', save: makeSave({ left: [], wheels }) });
     game.key('d', true);
     game.run(1);
     game.key('d', false);
@@ -16,9 +16,9 @@ test(`Wheels drive at ${UPGRADES.wheels.speed.join(', ')}`, () => {
   });
 });
 
-test('dragging drives the same as the keys, and holding still stops', () => {
+test('view from above: dragging drives the same as the keys, and holding still stops', () => {
   const end = start => {
-    const game = loadGame({ save: makeSave({ left: [] }) });
+    const game = loadGame({ address: '?2d', save: makeSave({ left: [] }) });
     start(game);
     game.run(1);
     const { px, py } = game.save();

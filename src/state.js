@@ -1,5 +1,7 @@
 const $=id=>document.getElementById(id);
 const cv=$('cv'),cx=cv.getContext('2d');
+/* The game is in 3D. Add ?2d to the address for the old view from above, and ?stats to see the 3D view's speed. */
+let view3d=!/[?&]2d\b/.test(location.search);
 /* the running game (see src/logic/game.js), or null until it starts */
 let G=null;
 

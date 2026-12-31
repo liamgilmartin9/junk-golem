@@ -189,6 +189,7 @@ test('if nothing can be stored, importing says the backup will not last', () => 
 test('typing in the save box does not drive the golem', () => {
   const game = loadGame({ save: makeSave({ left: [] }) });
   game.key('d', true, 'TEXTAREA');
+  game.key('w', true, 'TEXTAREA');
   game.run(1);
-  assert.equal(game.save().px, MIDDLE.px);
+  assert.deepEqual([game.save().px, game.save().py], [MIDDLE.px, MIDDLE.py]);
 });

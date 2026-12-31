@@ -2,7 +2,7 @@
 const parts=[],texts=[];let toastT=0,rain=0;const hintT={};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=FEEL.messageSeconds}
 function hint(msg){const now=performance.now();if(hintT[msg]&&now-hintT[msg]<FEEL.repeatHintAfterSeconds*1000)return;hintT[msg]=now;toast(msg)}
-function pop(x,y,txt,c){texts.push({x,y,txt,c:c||'#fff',life:1})}
+function pop(x,y,txt,c){texts.push({x,y,startY:y,txt,c:c||'#fff',life:1})}
 function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+Math.random()*.5,c,s:3+Math.random()*4})}}
 
 function hud(){
@@ -18,7 +18,7 @@ function mix(f){const a=[138,106,74],b=[100,178,76];return'rgb('+a.map((v,i)=>Ma
 const SHOW={
   enteredZone:e=>toast(ZONES[e.zone].name),
   collected(e){pop(e.x,e.y-10,'+'+e.value,'#ffe08a');burst(e.x,e.y,'#c9b79a',5);hud()},
-  scoopTooSmall:e=>hint('Need a bigger scoop for '+TIERNAME[e.tier]),
+  scoopTooSmall:e=>view3d?blockedHint():hint('Need a bigger scoop for '+TIERNAME[e.tier]),
   bellyFull:()=>hint('Belly full! Drive home to squish'),
   zoneCleaned(e){
     toast(ZONES[e.zone].name+' is clean!');

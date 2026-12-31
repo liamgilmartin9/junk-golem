@@ -1,0 +1,17 @@
+{
+  "eyeHeight": 30,
+  "startPitch": -0.14,
+  "maxPitchDegrees": 80,
+  "mouseRadiansPerPixel": 0.0025,
+  "touchRadiansPerPixel": 0.006,
+  "aimReach": 60,
+  "aimForgiveness": 10,
+  "collectEverySeconds": 0.25,
+  "interactRadius": 120,
+  "junkHeight": { "can": 16, "box": 24, "tire": 14, "bike": 30, "car": 42, "chunk": 120 },
+  "upDownView": 70,
+  "narrowestSidewaysView": 56,
+  "fogStartsAt": 350,
+  "fogEndsAt": 2400,
+  "sharpestPixels": 2
+}

@@ -8,9 +8,10 @@ export const RUSTY = read('rusty');
 export const UPGRADES = read('upgrades');
 export const BOTS = read('bots');
 export const FEEL = read('feel');
+export const VIEW = read('view3d');
 
 /** The same bundle of data the game gives to its rules. */
-export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL };
+export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL, view3d: VIEW };
 
 export const BASE = RUSTY.base;
 export const HEIGHT = RUSTY.height;
