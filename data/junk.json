@@ -1,0 +1,11 @@
+{
+  "types": {
+    "can": { "tier": 0, "value": 1, "space": 1, "radius": 9, "metal": true },
+    "box": { "tier": 1, "value": 3, "space": 1, "radius": 14, "metal": false },
+    "tire": { "tier": 2, "value": 8, "space": 2, "radius": 15, "metal": true },
+    "bike": { "tier": 2, "value": 8, "space": 2, "radius": 18, "metal": true },
+    "car": { "tier": 3, "value": 25, "space": 4, "radius": 30, "metal": true },
+    "chunk": { "tier": 4, "value": 80, "space": 8, "radius": 42, "metal": false }
+  },
+  "tierNames": ["cans", "boxes", "bikes and tires", "cars", "Big Heap chunks"]
+}

@@ -3,6 +3,7 @@
 // only the copy in memory gets one extra line so tests can see the junk list.
 import fs from 'node:fs';
 import vm from 'node:vm';
+import { BASE, BOTS, RUSTY, WIDTH } from './data.js';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
@@ -47,7 +48,7 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   if (backup !== undefined) storage.set(BACKUP_KEY, typeof backup === 'string' ? backup : JSON.stringify(backup));
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
-  els.map.children = Array.from({ length: 5 }, () => fakeElement());
+  els.map.children = RUSTY.zones.map(() => fakeElement());
   // Drawing commands do nothing.
   els.cv.getContext = () => new Proxy({}, { get: () => () => {}, set: () => true });
 
@@ -145,6 +146,11 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   };
 }
 
+/** Where the golem starts a new game, as saved. */
+export const START = { px: BASE.x + BOTS.golem.startRightOfBase, py: BASE.y };
+/** The middle of the map, where makeSave puts the golem. */
+export const MIDDLE = { px: WIDTH / 2, py: BASE.y };
+
 const layout = loadGame().junk.map(({ type, zone, x, y }) => ({ type, zone, x, y }));
 /** Every junk piece at the start of the game, in save-file order. */
 export const LAYOUT = layout;
@@ -155,6 +161,6 @@ export function makeSave({ left = layout.keys(), ...changes } = {}) {
   return {
     cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0,
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
-    px: 1500, py: 450, done: 0, seen: 1, ...changes,
+    ...MIDDLE, done: 0, seen: 1, ...changes,
   };
 }

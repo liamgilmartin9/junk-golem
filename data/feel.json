@@ -1,0 +1,9 @@
+{
+  "joystickRadius": 55,
+  "messageSeconds": 2.4,
+  "repeatHintAfterSeconds": 2.2,
+  "startOverConfirmSeconds": 3,
+  "rainSeconds": 7,
+  "winMessageDelaySeconds": 2.5,
+  "autosaveSeconds": 2
+}

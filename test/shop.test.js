@@ -1,19 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, makeSave } from './helpers/load-game.js';
+import { UPGRADES } from './helpers/data.js';
 
-// Shop button name, name in the save file, and the cost of each level.
-const UPGRADES = [
-  ['scoop', 'scoop', [15, 50, 200, 800]],
-  ['belly', 'belly', [10, 30, 90, 270, 800]],
-  ['wheels', 'wheels', [8, 25, 75, 225]],
-  ['squish', 'squish', [20, 60, 180, 540]],
-  ['helper', 'helpers', [100, 200, 400, 800, 1600, 3200]],
-  ['wind', 'wind', [40, 120, 360]],
-  ['magnet', 'magnet', [100]],
-];
+// What each upgrade is called in the save file, when that is not its name in the Shop.
+const SAVED_AS = { helper: 'helpers' };
 
-for (const [id, field, costs] of UPGRADES) {
+for (const [id, { costs }] of Object.entries(UPGRADES)) {
+  const field = SAVED_AS[id] ?? id;
   test(`${id}: costs ${costs.join(', ')} cubes`, () => {
     costs.forEach((cost, level) => {
       const game = loadGame({ save: makeSave({ cubes: cost, [field]: level }) });

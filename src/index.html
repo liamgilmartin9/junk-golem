@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Junk Golem</title>
+<meta name="claude:search" content="A small top-down browser game prototype where you drive a little cleanup robot around a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with the keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Junk Golem</h1>
+    <span class="stat"><b id="cubes">0</b> cubes</span>
+    <span class="stat">Belly <span id="belly">0/5</span></span>
+    <span class="stat">Rusty <span id="pct">0%</span> green</span>
+  </header>
+  <div id="map"><div></div><div></div><div></div><div></div><div></div><span id="dot"></span></div>
+  <div id="wrap"><canvas id="cv"></canvas><div id="toast"></div></div>
+  <footer>
+    <div id="hint">Drag anywhere to drive. Scoop junk, then bring it home to squish.</div>
+    <button id="shopBtn" type="button">Shop</button>
+  </footer>
+</div>
+
+<div class="over" id="shop">
+  <div class="sheet" role="dialog" aria-label="Shop">
+    <div class="top"><h2>Shop</h2><span class="stat"><b id="cubes2">0</b> cubes</span><button class="ghost" id="closeShop" type="button">Close</button></div>
+    <div id="rows"></div>
+    <div class="btns" style="margin-top:16px"><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+  </div>
+</div>
+
+<div class="over" id="saves">
+  <div class="sheet" role="dialog" aria-label="Save and backup">
+    <div class="top"><h2>Save and backup</h2><button class="ghost" id="closeSaves" type="button">Close</button></div>
+    <p id="saveMsg" role="status"></p>
+    <h3>Take your progress with you</h3>
+    <div class="btns"><button id="exportFile" type="button">Save to file</button><button id="copyText" type="button">Copy as text</button></div>
+    <h3>Load a save</h3>
+    <p>This replaces your current game. Your current game goes into the backup first.</p>
+    <textarea id="saveText" aria-label="Save text" placeholder="Paste save text here" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+    <div class="btns"><button id="importText" type="button">Load pasted text</button><button id="pickFile" type="button">Load from file</button></div>
+    <input id="saveFile" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+    <h3>Backup</h3>
+    <p id="backupInfo"></p>
+    <div class="btns"><button id="restore" type="button">Restore backup</button></div>
+  </div>
+</div>
+
+<div class="over" id="intro">
+  <div class="sheet card">
+    <h2>Planet Rusty</h2>
+    <p>You're the last little cleanup bot on Rusty. Drag anywhere to drive. Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Clean all 5 zones to turn Rusty green again.</p>
+    <button id="go" type="button">Start cleaning</button>
+  </div>
+</div>
+
+<div class="over" id="win">
+  <div class="sheet card">
+    <h2>Rusty is green again!</h2>
+    <p>Rain falls, the trees are back, and your ship is ready. Planet Bog comes next, in a later version.</p>
+    <button id="keep" type="button">Keep playing</button>
+  </div>
+</div>
+
+<script>
+{{script}}
+</script>
+</body>
+</html>

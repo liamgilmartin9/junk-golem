@@ -1,0 +1,17 @@
+function start(data){
+  let d=data&&data.state;
+  if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
+  backup=data&&data.backup;
+  if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
+  if(!backup||!validSave(backup.save))backup=null;
+  applySave(d);
+  if(!S.seen)$('intro').classList.add('on');
+  window.claude?.hot?.snapshot?.(()=>backup?{state:pack(),backup}:{state:pack()});
+  requestAnimationFrame(loop);
+}
+
+let last=0;
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(cw)update(dt),draw();requestAnimationFrame(loop)}
+addEventListener('visibilitychange',()=>{if(document.hidden&&S)save()});
+
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

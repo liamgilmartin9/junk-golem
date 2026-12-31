@@ -38,3 +38,16 @@ Open Shop, then Save and backup:
 ## Run it
 
 It's one file. Open `index.html` in a web browser. Progress saves in the browser.
+
+## Change it
+
+`index.html` is made from the files in `src/` and `data/`, so don't edit it directly. Change those, then run `npm run build`. It needs only Node, nothing to install.
+
+- `data/upgrades.json`: upgrade names, costs, and what each level gives. The number of costs is the number of levels.
+- `data/junk.json`: junk types: Scoop tier, cube value, Belly space, size, metal.
+- `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens.
+- `data/bots.json`: how the golem and helper bots move and reach.
+- `data/feel.json`: joystick size and timings.
+- `src/`: the game's code, page and style.
+
+`npm test` checks the game, including that `index.html` is up to date. `npm run test:break` checks the tests.
