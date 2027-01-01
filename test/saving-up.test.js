@@ -36,7 +36,7 @@ test('saving rule: junk behind junk that is too big does not count', () => {
 test('saving rule: the Shop never sells what would leave you stuck, and says what to save up for', () => {
   const g = game(j => j.region > 0, { cubes: firstScoop });
   assert.equal(saveUpFor(DATA, g, 'belly'), 'scoop');
-  assert.equal(buyUpgrade(DATA, g, 'belly'), null);
+  assert.ok(buyUpgrade(DATA, g, 'belly') === null, 'not sold'); // comparing whole games when this fails takes very long
   assert.equal(saveUpFor(DATA, g, 'scoop'), null);
   assert.equal(buyUpgrade(DATA, g, 'scoop').save.scoop, 1);
   const spare = game(j => j.region > 0, { cubes: firstScoop + UPGRADES.belly.costs[0] });

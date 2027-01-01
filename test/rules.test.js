@@ -326,6 +326,7 @@ test('rule: starting over puts all junk back and keeps nothing bought', () => {
   const g = startOver(TINY, game({ cubes: 9, scoop: 2, golemTier: 2, golemPieces: 1, golemCargo: 2, made: 1, alive: '01', done: 1, look: { ...DATA.looks.astronaut.start, species: 'tinkerkin', visor: 'pink' } }));
   assert.deepEqual(g.save, { ...newGame(TINY, []).save, seen: 1, look: { ...DATA.looks.astronaut.start, visor: 'pink' } }, 'the look stays, except a species that is locked again');
   assert.deepEqual([g.junk.map(j => j.alive), g.cleared, distanceBetween(TINY, g.player.at, P(150)) < 100], [[1, 1], [0, 0], true]);
+  assert.ok(distanceBetween(TINY, g.companion.at, g.player.at) < 100, 'the golem comes along');
 });
 
 test('rule: seeded randomness repeats, and stays from 0 up to 1', () => {

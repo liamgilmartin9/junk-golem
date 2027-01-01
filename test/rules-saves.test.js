@@ -8,7 +8,7 @@ import { canChoose, speciesOpen } from '../src/logic/looks.js';
 import { layoutJunk } from '../src/logic/layout.js';
 import { seededRandom } from '../src/logic/random.js';
 import { SAVE_VERSION, addZoom, describeSave, exportSave, freshSave, hasProgress, migrateSave, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
-import { distanceBetween, readPlace } from '../src/logic/planet.js';
+import { moveFrame, distanceBetween, readPlace } from '../src/logic/planet.js';
 import { freeze } from './helpers/freeze.js';
 import { isOldRusty } from '../src/logic/old-rusty.js';
 import { cubesMissing } from '../src/logic/saving-up.js';
@@ -37,7 +37,8 @@ test('save rule: missing fields and missing saves get starting values', () => {
 });
 
 test('save rule: loading replaces the golem and clean regions, and starts nothing twice', () => {
-  const before = { ...loadSave(DATA, NEW, { ...REAL, golemTier: 2, golemPieces: 2 }), time: 50, windmillCubes: 0.5, region: 2 };
+  const far = loadSave(DATA, NEW, { ...REAL, golemTier: 2, golemPieces: 2 });
+  const before = { ...far, companion: { ...far.companion, ...moveFrame(DATA, far.player, 3000, 0), target: 5 }, time: 50, windmillCubes: 0.5, region: 2 };
   const alive = NEW.junk.map(j => j.region === 1 ? '0' : '1').join('');
   const g = loadSave(DATA, before, { ...REAL, golemTier: 1, alive });
   assert.deepEqual([g.save.golemTier, g.save.golemPieces, g.companion.target], [1, 0, null]);
