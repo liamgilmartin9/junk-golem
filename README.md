@@ -80,6 +80,7 @@ Good to know:
 
 - **Your progress doesn't move by itself.** Each link keeps its own save, and so does each pull request link. To bring your progress along, use Shop, Save and backup, Copy as text, then Load pasted text on the new link.
 - New pushes to a pull request get their link in a comment from Cloudflare.
+- **The game didn't update after a merge?** In Cloudflare, open the project, then Settings, then Builds. If it says the project is disconnected from your Git account, tap Disconnect, then Connect, and pick the repo again. The next merge to `main` starts a new build.
 - `wrangler.jsonc` tells Cloudflare what to put online: only `dist/`, which the build makes. It holds the game and everything in `public/`.
 
 ## Change it
