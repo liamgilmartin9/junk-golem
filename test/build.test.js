@@ -18,7 +18,7 @@ test('the built index.html matches a fresh build', () => {
 test('npm run build writes the same game to index.html and dist/index.html', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'junk-golem-build-'));
   try {
-    for (const name of ['src', 'data', 'scripts', 'vendor', 'package.json']) {
+    for (const name of ['src', 'data', 'public', 'scripts', 'vendor', 'package.json']) {
       fs.cpSync(path.join(ROOT, name), path.join(dir, name), { recursive: true });
     }
     const { build } = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8')).scripts;
@@ -27,6 +27,11 @@ test('npm run build writes the same game to index.html and dist/index.html', () 
     assert.equal(run.status, 0, run.stderr);
     for (const file of ['index.html', 'dist/index.html']) {
       assert.ok(fs.readFileSync(path.join(dir, file), 'utf8') === buildGame(ROOT), file);
+    }
+    // The icon and manifest have to go online with the game.
+    for (const file of ['manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png']) {
+      assert.ok(fs.existsSync(path.join(dir, 'dist', file)), `dist/${file} is missing`);
+      assert.ok(fs.readFileSync(path.join(dir, 'dist', file)).equals(fs.readFileSync(path.join(ROOT, 'public', file))), file);
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });

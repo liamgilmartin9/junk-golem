@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const COPIED = ['index.html', 'package.json', 'test', 'src', 'data', 'scripts', 'vendor'];
+const COPIED = ['index.html', 'package.json', 'test', 'src', 'data', 'scripts', 'vendor', 'public'];
 
 // [the bug in plain words, code to find, broken code, start of the test that must fail,
 //  file to plant it in (index.html if left out)]
@@ -185,6 +185,12 @@ const BUGS = [
   ['A data file was changed without rebuilding', '[15, 50,', '[15, 60,', 'the built index.html matches', 'data/upgrades.json'],
   ['A source file was changed without rebuilding', 'Math.floor(made)', 'Math.round(made)', 'the built index.html matches', 'src/logic/windmills.js'],
   ['The build forgets the copy in dist/', "['index.html', 'dist/index.html']", "['index.html']", 'npm run build writes', 'scripts/build.js'],
+  ['The build forgets the icon and manifest', "fs.cpSync(path.join(ROOT, 'public'), path.join(ROOT, 'dist'), { recursive: true });", '', 'npm run build writes', 'scripts/build.js'],
+  ['The home screen app keeps the browser bars', '"display": "fullscreen"', '"display": "browser"', 'home screen: the manifest', 'public/manifest.webmanifest'],
+  ['iPhones open the home screen app inside Safari', '<meta name="apple-mobile-web-app-capable" content="yes">', '', 'home screen: the page tells', 'src/index.html'],
+  ['The manifest asks for an icon that is not there', 'icons/icon-192.png', 'icons/icon-193.png', 'home screen: every icon', 'public/manifest.webmanifest'],
+  ['The icon drawing was changed without saving new icons', "BODY = hex('#d9a93f')", "BODY = hex('#d9a93e')", 'home screen: the saved icons', 'scripts/make-icons.js'],
+  ['Menu buttons sit under the iPhone home bar', 'calc(env(safe-area-inset-bottom) + 22px)', '22px', 'home screen: the HUD', 'src/style.css'],
   ['The build leaves the style in a separate file', '<style>\n{{style}}\n</style>', '<link href="style.css" rel="stylesheet">', 'the built game is one file', 'src/index.html'],
   // Typos in the data files.
   ['An upgrade costs less than the level before', '[10, 30, 90, 270, 800]', '[10, 30, 90, 27, 800]', 'every upgrade has', 'data/upgrades.json'],

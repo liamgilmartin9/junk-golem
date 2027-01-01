@@ -65,13 +65,22 @@ In your phone's browser, sign in at dash.cloudflare.com, then:
    - Deploy command: `npx wrangler deploy`
 4. Deploy, and wait for it to finish.
 5. Open the project and find its `workers.dev` route, on the **Domains** tab under **Worker URL** (some screens show it under Settings, Domains & Routes). Turn **Production** on for the game's link, and **Preview** on for a link per pull request.
-6. Open the `workers.dev` link. To keep it handy, use Share, then Add to Home Screen.
+6. Open the `workers.dev` link, then put it on your home screen (next part).
+
+### Put it on your iPhone home screen
+
+1. Open the link in Safari, then tap **Share**, then **Add to Home Screen**. If you see **Open as Web App**, leave it on.
+2. Open Junk Golem from its new icon. It fills the screen, with no Safari bars.
+
+- **The icon may start a new game.** iPhones keep a home screen app's save apart from Safari's. Before you switch, in Safari use Shop, Save and backup, Copy as text. Then use Load pasted text in the home screen app.
+- **Already added it before?** Copy your save out of it first, because deleting the old icon can delete its save. Then delete the old icon and add the game again.
+- It still needs the internet to open.
 
 Good to know:
 
 - **Your progress doesn't move by itself.** Each link keeps its own save, and so does each pull request link. To bring your progress along, use Shop, Save and backup, Copy as text, then Load pasted text on the new link.
 - New pushes to a pull request get their link in a comment from Cloudflare.
-- `wrangler.jsonc` tells Cloudflare what to put online: only `dist/`, which the build makes.
+- `wrangler.jsonc` tells Cloudflare what to put online: only `dist/`, which the build makes. It holds the game and everything in `public/`.
 
 ## Change it
 
@@ -85,6 +94,8 @@ Good to know:
 - `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog.
 - `src/logic/`: the rules of the game, in small files. They get the game, the time and any randomness handed to them, and give back the new game.
 - `src/`: the page, style, drawing, controls, messages and saving. These use the rules but don't contain any. The 3D view is in the files ending in `3d.js`.
+- `public/`: the home screen icons and `manifest.webmanifest`, which holds the app's name, colors and full screen setting.
+- `scripts/make-icons.js`: draws the icons. Change it, then run `npm run icons`.
 - `vendor/three/`: Three.js, which draws the 3D. The build puts it inside `index.html`.
 
 `npm test` checks the game, including that `index.html` is up to date. `npm run test:purity` (part of `npm test`) checks that the rule files don't touch the page, storage, timers, the clock or `Math.random`. `npm run test:break` checks the tests.
