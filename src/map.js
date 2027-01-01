@@ -28,7 +28,7 @@ function drawMap(open){
   c.globalAlpha=1;
 }
 function moveMapDot(){
-  const {golem}=G,one=mapSpot(golem.at),two=mapSpot(placeFrom(DATA,golem,Math.cos(golem.a)*60,Math.sin(golem.a)*60)),s=$('dot').style;
+  const {player}=G,one=mapSpot(player.at),two=mapSpot(placeFrom(DATA,player,Math.cos(player.a)*60,Math.sin(player.a)*60)),s=$('dot').style;
   s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
 }
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}

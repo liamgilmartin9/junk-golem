@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { canScoop, collectJunk } from '../src/logic/collecting.js';
 import { bellyCapacity, fitsInBelly } from '../src/logic/belly.js';
-import { driveGolem } from '../src/logic/driving.js';
+import { drivePlayer } from '../src/logic/driving.js';
 import { STEPS, loadSave, newGame, startOver } from '../src/logic/game.js';
 import { chooseTarget, runHelpers } from '../src/logic/helpers.js';
 import { layoutJunk, layoutPlants } from '../src/logic/layout.js';
@@ -22,7 +22,7 @@ import { DATA } from './helpers/data.js';
 
 const TINY = freeze({
   bots: {
-    golem: { reach: 20, bodyRadius: 10, turnSpeed: 5, startRightOfBase: 50 },
+    player: { reach: 20, bodyRadius: 10, turnSpeed: 5, startRightOfBase: 50 },
     helper: { speed: 100, maxTier: 1, reach: 5, dropOffRadius: 30, waitingCircle: 40 },
   },
   junk: {
@@ -62,10 +62,10 @@ const P = (x, y = 500) => placeFrom(TINY, BASE_FRAME, x - 100, y - 500);
 const X = ({ at }) => localSpot(TINY, BASE_FRAME, at).x + 100;
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} is not ${b}`);
 const piece = (type, x, y = 500) => ({ type, at: P(x, y), region: x < 1000 ? 0 : 1, r: 10, rot: 0, alive: 1 });
-/** A game with this junk and these changes to the save, and the golem at x, y. Any rule that changes it instead of returning a new one throws an error. */
+/** A game with this junk and these changes to the save, and the player at x, y. Any rule that changes it instead of returning a new one throws an error. */
 function game({ junk = [piece('cup', 900), piece('sofa', 1900)], x = 500, rocks = [], helpers, ...save } = {}) {
   const g = loadSave(TINY, newGame(TINY, junk, rocks), { ...save, helpers: helpers?.length ?? 0 });
-  return freeze({ ...g, golem: { ...moveFrame(TINY, BASE_FRAME, x - 100, 0), a: 0 }, region: regionAt(TINY, P(x)), helpers: helpers?.map(({ x: hx = 100, ...h }) => ({ ...moveFrame(TINY, BASE_FRAME, hx - 100, 0), a: 0, target: null, carry: 0, ...h })) ?? [] });
+  return freeze({ ...g, player: { ...moveFrame(TINY, BASE_FRAME, x - 100, 0), a: 0 }, region: regionAt(TINY, P(x)), helpers: helpers?.map(({ x: hx = 100, ...h }) => ({ ...moveFrame(TINY, BASE_FRAME, hx - 100, 0), a: 0, target: null, carry: 0, ...h })) ?? [] });
 }
 const STILL = { x: 0, y: 0 };
 const types = events => events.map(e => e.type);
@@ -83,42 +83,42 @@ test('rule: keys and drags give the same moves', () => {
 });
 
 test('rule: driving uses the Wheels speed and time', () => {
-  const drive = (g, x, dt = 0.1) => X(driveGolem(TINY, g, { move: { x, y: 0 }, dt }).game.golem);
+  const drive = (g, x, dt = 0.1) => X(drivePlayer(TINY, g, { move: { x, y: 0 }, dt }).game.player);
   near(drive(game(), 1), 510);
   near(drive(game({ wheels: 1 }), -0.5), 490);
 });
 
-test('rule: a closed region stops the golem, which slides along the border, and the right Scoop opens it', () => {
-  const go = (g, move) => driveGolem(TINY, g, { move, dt: 0.1 });
+test('rule: a closed region stops the player, which slides along the border, and the right Scoop opens it', () => {
+  const go = (g, move) => drivePlayer(TINY, g, { move, dt: 0.1 });
   const closed = go(game({ x: 995 }), { x: 1, y: 0 });
   assert.deepEqual(closed.events, [{ type: 'regionClosed', region: 1 }]);
   assert.equal(closed.game.region, 0);
-  assert.ok(X(closed.game.golem) < 1000);
-  const slid = go(game({ x: 999.9 }), { x: Math.SQRT1_2, y: Math.SQRT1_2 }).game.golem;
+  assert.ok(X(closed.game.player) < 1000);
+  const slid = go(game({ x: 999.9 }), { x: Math.SQRT1_2, y: Math.SQRT1_2 }).game.player;
   const { x, y } = localSpot(TINY, moveFrame(TINY, BASE_FRAME, 899.9, 0), slid.at);
   assert.ok(x <= 0.1 && y > 3, `slid ${x}, ${y}`);
   assert.deepEqual(go(game({ x: 995, scoop: 1 }), { x: 1, y: 0 }).events, [{ type: 'enteredRegion', region: 1 }]);
-  near(X(go(game({ x: 1500 }), { x: 1, y: 0 }).game.golem), 1510); // already inside, it is not stuck
+  near(X(go(game({ x: 1500 }), { x: 1, y: 0 }).game.player), 1510); // already inside, it is not stuck
 });
 
-test('rule: the golem walks around the big things that stay', () => {
-  const rock = { at: P(540), r: 20 }, go = y => driveGolem(TINY, game({ rocks: [rock] }), { move: { x: 1, y }, dt: 0.2 }).game.golem;
+test('rule: the player walks around the big things that stay', () => {
+  const rock = { at: P(540), r: 20 }, go = y => drivePlayer(TINY, game({ rocks: [rock] }), { move: { x: 1, y }, dt: 0.2 }).game.player;
   near(distanceBetween(TINY, go(0).at, rock.at), 30);
   assert.ok(distanceBetween(TINY, go(0.5).at, rock.at) >= 30 - 1e-3);
 });
 
-test('rule: the golem turns the short way round', () => {
+test('rule: the player turns the short way round', () => {
   const g = game();
-  const { a } = driveGolem(TINY, { ...g, golem: { ...g.golem, a: 3 } }, { move: { x: -1, y: -0.1 }, dt: 0.1 }).game.golem;
+  const { a } = drivePlayer(TINY, { ...g, player: { ...g.player, a: 3 } }, { move: { x: -1, y: -0.1 }, dt: 0.1 }).game.player;
   assert.ok(a > 3 && a < 3.3, `turned to ${a}`);
 });
 
 test('rule: driving into another region is noticed once, and not on the first step', () => {
   const g = game({ x: 995, scoop: 1 }), input = { move: { x: 1, y: 0 }, dt: 0.1 };
-  const crossed = driveGolem(TINY, g, input);
+  const crossed = drivePlayer(TINY, g, input);
   assert.deepEqual(crossed.events, [{ type: 'enteredRegion', region: 1 }]);
-  assert.deepEqual(driveGolem(TINY, crossed.game, input).events, []);
-  assert.deepEqual(driveGolem(TINY, { ...g, region: -1 }, input).events, []);
+  assert.deepEqual(drivePlayer(TINY, crossed.game, input).events, []);
+  assert.deepEqual(drivePlayer(TINY, { ...g, region: -1 }, input).events, []);
 });
 
 test('rule: each Scoop level opens one more tier of junk', () => {
@@ -145,12 +145,12 @@ test('rule: junk that is too big blocks the way, junk that does not fit does not
   const at = x => [piece('sofa', x)];
   const small = collectJunk(TINY, game({ junk: at(515) }), { dt: 0.1 });
   assert.deepEqual(small.events, [{ type: 'scoopTooSmall', tier: 1 }]);
-  near(X(small.game.golem), 495); // pushed back until they just touch
+  near(X(small.game.player), 495); // pushed back until they just touch
   const full = collectJunk(TINY, game({ junk: at(515), scoop: 1, slots: 4 }), { dt: 0.1 });
   assert.deepEqual(full.events, [{ type: 'bellyFull' }]);
   assert.equal(full.game.save.slots, 4);
-  near(X(full.game.golem), 500); // with a full Belly the golem can walk through it, or it could be stuck in close junk for good
-  near(X(collectJunk(TINY, game({ junk: at(525) }), { dt: 0.1 }).game.golem), 500); // near but not touching
+  near(X(full.game.player), 500); // with a full Belly the player can walk through it, or it could be stuck in close junk for good
+  near(X(collectJunk(TINY, game({ junk: at(525) }), { dt: 0.1 }).game.player), 500); // near but not touching
 });
 
 test('rule: the Magnet Arm pulls metal junk that can be carried, and reaches a little further', () => {
@@ -276,7 +276,7 @@ test('rule: one frame runs every step, using only the time and moves it is given
 test('rule: starting over puts all junk back and keeps nothing bought', () => {
   const g = startOver(TINY, game({ cubes: 9, scoop: 2, helpers: [{}], alive: '01', done: 1 }));
   assert.deepEqual(g.save, { ...newGame(TINY, []).save, seen: 1 });
-  assert.deepEqual([g.junk.map(j => j.alive), g.helpers, g.cleared, distanceBetween(TINY, g.golem.at, P(150)) < 100], [[1, 1], [], [0, 0], true]);
+  assert.deepEqual([g.junk.map(j => j.alive), g.helpers, g.cleared, distanceBetween(TINY, g.player.at, P(150)) < 100], [[1, 1], [], [0, 0], true]);
 });
 
 test('rule: seeded randomness repeats, and stays from 0 up to 1', () => {

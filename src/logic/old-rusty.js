@@ -13,7 +13,7 @@ export const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.l
 /** The same progress on today's Rusty. Leaves any other save as it is.
     Each region keeps the same share of each kind of junk cleared, rounded down, so only a clean region stays clean.
     Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
-    The golem starts at its base, because there may be junk where it stood. */
+    The player starts at its base, because there may be junk where it stood. */
 export function updateOldRusty(data, d, start) {
   if (!isOldRusty(data, d)) return d;
   let at = 0;

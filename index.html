@@ -211,7 +211,7 @@ const{Matrix3:e,Vector2:t,Color:n,Vector3:i,mergeUniforms:r,CubeUVReflectionMapp
 {
 /* from data/ */
 const DATA={
-"bots":{"golem":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"helper":{"speed":110,"maxTier":2,"reach":8,"dropOffRadius":40,"waitingCircle":60}},
+"bots":{"player":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"helper":{"speed":110,"maxTier":2,"reach":8,"dropOffRadius":40,"waitingCircle":60}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
 "junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":8,"space":2,"radius":14,"metal":false},"tire":{"tier":2,"value":30,"space":7,"radius":15,"metal":true},"bike":{"tier":2,"value":36,"space":7,"radius":18,"metal":true},"car":{"tier":3,"value":180,"space":11,"radius":30,"metal":true},"chunk":{"tier":4,"value":800,"space":20,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
 "oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"helpers":6,"wind":3,"magnet":1}},
@@ -424,7 +424,7 @@ function layoutJunk(data, random) {
   return junk;
 }
 
-/** Big things that stay: {at, region, shape, size, turn, r, height}. The golem walks around them. They keep clear of each other, the base, the piles and the borders. */
+/** Big things that stay: {at, region, shape, size, turn, r, height}. The player walks around them. They keep clear of each other, the base, the piles and the borders. */
 function layoutRocks(data, random) {
   const { landmark, layout, radius, regions } = data.rusty, rocks = [], taken = [];
   const take = (at, around) => taken.push({ at, cos: Math.cos(around / radius), sin: Math.sin(around / radius) });
@@ -513,23 +513,23 @@ function moveFromDrag(dx, dy, radius) {
 }
 
 /* ===== src/logic/driving.js ===== */
-/* golem: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
+/* player: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
 
 /** One move over the ground, in map units. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
 function stepOver(data, game, x, y) {
-  const here = regionAt(data, game.golem.at);
+  const here = regionAt(data, game.player.at);
   let closed = null;
   for (const degrees of [0, 20, -20, 40, -40, 60, -60, 80, -80]) {
-    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, game.golem, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
+    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, game.player, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
     if (region === here || regionOpen(data, game.save, region)) return { frame, region, closed };
     closed ??= region;
   }
-  return { frame: game.golem, region: here, closed };
+  return { frame: game.player, region: here, closed };
 }
 
-/** Pushes the golem out of the big things that stay. */
+/** Pushes the player out of the big things that stay. */
 function aroundRocks(data, game, frame) {
-  const { bodyRadius } = data.bots.golem;
+  const { bodyRadius } = data.bots.player;
   for (const rock of game.rocks) {
     const touching = rock.r + bodyRadius;
     if (!isNear(frame.at, rock.at, nearnessOf(data, touching))) continue;
@@ -539,25 +539,25 @@ function aroundRocks(data, game, frame) {
   return frame;
 }
 
-/** Step: moves and turns the golem, and notices a new or a closed region. */
-function driveGolem(data, game, { move, dt }) {
-  const { turnSpeed } = data.bots.golem, speed = data.upgrades.wheels.speed[game.save.wheels];
+/** Step: moves and turns the player, and notices a new or a closed region. */
+function drivePlayer(data, game, { move, dt }) {
+  const { turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
   const events = [];
-  let { golem, region } = game;
+  let { player, region } = game;
   if (move.x || move.y) {
     const went = stepOver(data, game, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame);
-    let turn = Math.atan2(move.y, move.x) - golem.a;
+    let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
-    golem = { at, east, a: golem.a + turn * Math.min(1, dt * turnSpeed) };
+    player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };
     region = went.region;
     if (went.closed !== null) events.push({ type: 'regionClosed', region: went.closed });
-  } else if (region < 0) region = regionAt(data, golem.at);
+  } else if (region < 0) region = regionAt(data, player.at);
   if (region !== game.region && game.region >= 0) events.push({ type: 'enteredRegion', region });
-  return { game: { ...game, golem, region }, events };
+  return { game: { ...game, player, region }, events };
 }
 
 /* ===== src/logic/belly.js ===== */
-/* The Belly: how much junk the golem can carry. */
+/* The Belly: how much junk the player can carry. */
 
 const bellyCapacity = (data, save) => data.upgrades.belly.capacity[save.belly];
 const fitsInBelly = (data, save, type) => save.slots + data.junk.types[type].space <= bellyCapacity(data, save);
@@ -571,20 +571,20 @@ function addToBelly(data, save, type) {
 /* ===== src/logic/magnet.js ===== */
 /* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
 
-/** How far the golem reaches, from its middle to the edge of the junk. */
-const golemReach = (data, save) => data.bots.golem.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
+/** How far the player reaches, from its middle to the edge of the junk. */
+const playerReach = (data, save) => data.bots.player.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
 
-/** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the golem's middle to the junk's. */
+/** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the player's middle to the junk's. */
 function magnetPulls(data, save, junk, distance) {
   return Boolean(save.magnet && data.junk.types[junk.type].metal
-    && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + golemReach(data, save) - 2);
+    && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + playerReach(data, save) - 2);
 }
 
-/** The junk, moved closer to the golem. */
-function pullJunk(data, junk, golem, dt) {
+/** The junk, moved closer to the player. */
+function pullJunk(data, junk, player, dt) {
   const { pullSpeed } = data.upgrades.magnet;
-  const { x, y } = localSpot(data, golem, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
-  return { ...junk, at: placeFrom(data, golem, x * left, y * left) };
+  const { x, y } = localSpot(data, player, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
+  return { ...junk, at: placeFrom(data, player, x * left, y * left) };
 }
 
 /* ===== src/logic/collecting.js ===== */
@@ -596,20 +596,20 @@ const widestJunk = data => Math.max(...Object.values(data.junk.types).map(type =
 
 /** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that is too big. */
 function collectJunk(data, game, { dt }) {
-  const { bodyRadius } = data.bots.golem;
-  const reach = golemReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
+  const { bodyRadius } = data.bots.player;
+  const reach = playerReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
   const nearby = nearnessOf(data, near + widestJunk(data)), events = [];
   for (let i = 0; i < game.junk.length; i++) {
     let j = game.junk[i];
-    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) continue; // most junk is far away, so that is checked first
-    let { x: dx, y: dy } = localSpot(data, game.golem, j.at), d = Math.hypot(dx, dy) || 1;
+    if (!j.alive || !isNear(j.at, game.player.at, nearby)) continue; // most junk is far away, so that is checked first
+    let { x: dx, y: dy } = localSpot(data, game.player, j.at), d = Math.hypot(dx, dy) || 1;
     if (d > j.r + near) continue;
     const can = canScoop(data, game.save, j.type), fits = fitsInBelly(data, game.save, j.type);
     if (can && fits && magnetPulls(data, game.save, j, d)) {
-      j = pullJunk(data, j, game.golem, dt);
+      j = pullJunk(data, j, game.player, dt);
       const junk = game.junk.slice(); junk[i] = j;
       game = { ...game, junk };
-      ({ x: dx, y: dy } = localSpot(data, game.golem, j.at)); d = Math.hypot(dx, dy) || 1;
+      ({ x: dx, y: dy } = localSpot(data, game.player, j.at)); d = Math.hypot(dx, dy) || 1;
     }
     if (!(d < j.r + reach)) continue;
     if (can && fits) {
@@ -619,9 +619,9 @@ function collectJunk(data, game, { dt }) {
       events.push(...taken.events);
     } else {
       events.push(can ? { type: 'bellyFull' } : { type: 'scoopTooSmall', tier: data.junk.types[j.type].tier });
-      // Only junk that is too big blocks the way. With a full Belly the golem can always walk home.
+      // Only junk that is too big blocks the way. With a full Belly the player can always walk home.
       const touching = j.r + bodyRadius;
-      if (!can && d < touching) game = { ...game, golem: { ...game.golem, ...moveFrame(data, game.golem, dx - dx / d * touching, dy - dy / d * touching) } };
+      if (!can && d < touching) game = { ...game, player: { ...game.player, ...moveFrame(data, game.player, dx - dx / d * touching, dy - dy / d * touching) } };
     }
   }
   return { game, events };
@@ -638,13 +638,13 @@ function aimedJunk(data, game, look) {
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
   const nearby = nearnessOf(data, aimReach + widestJunk(data));
   game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) return;
-    const { x: dx, y: dy } = localSpot(data, game.golem, j.at);
+    if (!j.alive || !isNear(j.at, game.player.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, game.player, j.at);
     if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
     // The line of sight passes over the junk between these two distances.
     const half = aside < j.r ? Math.sqrt(j.r * j.r - aside * aside) : 0;
-    if (ahead + half <= 0) return; // behind the golem
+    if (ahead + half <= 0) return; // behind the player
     const a = eyeHeight + Math.max(0, ahead - half) * slope, b = eyeHeight + (ahead + half) * slope;
     // How far the crosshair is from touching it. A little is forgiven, so small junk is easy to aim at.
     const miss = Math.hypot(Math.max(0, aside - j.r), Math.max(0, Math.min(a, b) - junkHeight[j.type], -Math.max(a, b)));
@@ -653,7 +653,7 @@ function aimedJunk(data, game, look) {
   return best;
 }
 
-/** What stops the golem from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
+/** What stops the player from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
 const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !fitsInBelly(data, save, type) ? 'bellyFull' : null;
 
 /** Collects the junk under the crosshair. Returns {game, events}, like the steps in game.js. */
@@ -667,21 +667,21 @@ function collectAimed(data, game, look) {
 }
 
 /* ===== src/logic/reaching.js ===== */
-/* Third person: collecting the junk in front of the golem. In first person the
+/* Third person: collecting the junk in front of the player. In first person the
    crosshair decides instead (aiming.js). The Scoop and Belly rules are the same. */
 
-/** The number of the junk Collect would take, or null. Junk in front of the golem comes first, then junk on the side the camera looks to (yaw). Junk that can be collected beats junk that can't, and then the nearest wins. */
+/** The number of the junk Collect would take, or null. Junk in front of the player comes first, then junk on the side the camera looks to (yaw). Junk that can be collected beats junk that can't, and then the nearest wins. */
 function junkInFront(data, game, yaw) {
-  const { aimReach, frontDegrees } = data.view3d, { golem, save } = game;
+  const { aimReach, frontDegrees } = data.view3d, { player, save } = game;
   const widest = Math.cos(frontDegrees * Math.PI / 180);
   const nearby = nearnessOf(data, aimReach + widestJunk(data));
   let best = null, bestRank = Infinity, bestGap = Infinity;
   game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, golem.at, nearby)) return;
-    const { x: dx, y: dy } = localSpot(data, golem, j.at), d = Math.hypot(dx, dy) || 1, gap = d - j.r;
+    if (!j.alive || !isNear(j.at, player.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, player, j.at), d = Math.hypot(dx, dy) || 1, gap = d - j.r;
     if (gap > aimReach) return;
     const faces = angle => (dx * Math.cos(angle) + dy * Math.sin(angle)) / d >= widest;
-    const side = faces(golem.a) ? 0 : faces(yaw) ? 1 : null;
+    const side = faces(player.a) ? 0 : faces(yaw) ? 1 : null;
     if (side === null) return;
     const rank = side + (whyNot(data, save, j.type) ? 2 : 0);
     if (rank < bestRank || rank === bestRank && gap < bestGap) { best = i; bestRank = rank; bestGap = gap; }
@@ -689,20 +689,20 @@ function junkInFront(data, game, yaw) {
   return best;
 }
 
-/** Collects that junk, and the golem turns to it. Returns {game, events}, like the steps in game.js. */
+/** Collects that junk, and the player turns to it. Returns {game, events}, like the steps in game.js. */
 function collectInFront(data, game, yaw) {
   const i = junkInFront(data, game, yaw);
   if (i === null) return { game, events: [] };
-  const { type, at } = game.junk[i], { x, y } = localSpot(data, game.golem, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
+  const { type, at } = game.junk[i], { x, y } = localSpot(data, game.player, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
-  const golem = { ...game.golem, a: Math.atan2(y, x) };
-  const taken = takeJunk(data, { ...game, golem, save: addToBelly(data, game.save, type) }, i);
+  const player = { ...game.player, a: Math.atan2(y, x) };
+  const taken = takeJunk(data, { ...game, player, save: addToBelly(data, game.save, type) }, i);
   return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
 }
 
 /* ===== src/logic/looking.js ===== */
-/* First person: which way things are from where the golem looks. Angles are in
-   radians. yaw 0 looks along `east` of the golem's frame (see planet.js) and grows to the right; pitch
+/* First person: which way things are from where the player looks. Angles are in
+   radians. yaw 0 looks along `east` of the player's frame (see planet.js) and grows to the right; pitch
    grows upwards. */
 
 /** The look {yaw, pitch} after turning right and up by these amounts. It stops before straight up or down. */
@@ -711,31 +711,31 @@ function turnLook(data, look, right, up) {
   return { yaw: look.yaw + right, pitch: Math.max(-most, Math.min(most, look.pitch + up)) };
 }
 
-/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the golem looks. */
+/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the player looks. */
 function moveWhereLooking(move, yaw) {
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
 }
 
-/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the golem is on the pad. */
+/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the player is on the pad. */
 function turnToHome(data, game, yaw) {
-  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.golem, BASE_FRAME.at);
+  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.player, BASE_FRAME.at);
   if (!(game.save.cargo > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
   const turn = Math.atan2(dy, dx) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
-/** Is the golem close enough to its base to use it? */
-const nearBase = (data, { golem }) => distanceBetween(data, golem.at, BASE_FRAME.at) < data.view3d.interactRadius;
+/** Is the player close enough to its base to use it? */
+const nearBase = (data, { player }) => distanceBetween(data, player.at, BASE_FRAME.at) < data.view3d.interactRadius;
 
 /* ===== src/logic/camera.js ===== */
 /* The third-person camera: where it stands, and how it gets there. Numbers are
-   in data/view3d.json under "camera". It works in the golem's frame (see planet.js),
-   as if the ground around the golem were flat: x is ahead, z is right, and y is up, away
-   from the middle of the planet. So up never flips, wherever the golem walks. Angles are as in looking.js.
+   in data/view3d.json under "camera". It works in the player's frame (see planet.js),
+   as if the ground around the player were flat: x is ahead, z is right, and y is up, away
+   from the middle of the planet. So up never flips, wherever the player walks. Angles are as in looking.js.
      zoom: whole steps from 0 (first person) to 100 (farthest), kept in the save
-     distance: how far the camera is from the golem's eyes, in map units
-     round: things that can hide the golem: junk, or {x, y, r, height}
+     distance: how far the camera is from the player's eyes, in map units
+     round: things that can hide the player: junk, or {x, y, r, height}
      boxes: walls and blocks that can hide it: {x0, x1, y0, y1, z0, z1} */
 
 const between = (low, high, n) => Math.max(low, Math.min(high, n));
@@ -762,21 +762,21 @@ function isPinch(a, b) {
   return one * two < 0 && Math.min(Math.abs(one), Math.abs(two)) > 6;
 }
 
-/** The camera for this distance: {at: {x, y, z}, yaw, pitch}. It stands behind and above the golem. lift: how much steeper than usual it looks down. */
-function orbitCamera(data, golem, look, distance, lift = 0) {
+/** The camera for this distance: {at: {x, y, z}, yaw, pitch}. It stands behind and above the player. lift: how much steeper than usual it looks down. */
+function orbitCamera(data, player, look, distance, lift = 0) {
   const { eyeHeight, camera: c } = data.view3d, { yaw } = look;
-  if (!(distance > 0)) return { at: { x: golem.x, y: eyeHeight, z: golem.y }, yaw, pitch: look.pitch };
+  if (!(distance > 0)) return { at: { x: player.x, y: eyeHeight, z: player.y }, yaw, pitch: look.pitch };
   const pitch = Math.max(-c.steepestDegrees * RADIANS, look.pitch - c.farTilt * distance / c.maxDistance - lift);
   const back = distance * Math.cos(pitch), cos = Math.cos(yaw), sin = Math.sin(yaw);
-  // Close up, it looks over the golem's right shoulder.
+  // Close up, it looks over the player's right shoulder.
   const aside = c.shoulder * Math.min(distance / c.minDistance, c.minDistance / distance);
   return {
-    at: { x: golem.x - back * cos - aside * sin, y: eyeHeight - distance * Math.sin(pitch) + c.height * distance, z: golem.y - back * sin + aside * cos },
+    at: { x: player.x - back * cos - aside * sin, y: eyeHeight - distance * Math.sin(pitch) + c.height * distance, z: player.y - back * sin + aside * cos },
     yaw, pitch,
   };
 }
 
-/** How much of the way from the golem's head to the camera is free, from 0 to 1. */
+/** How much of the way from the player's head to the camera is free, from 0 to 1. */
 function clearShare(data, head, at, round, boxes) {
   const { junkHeight, camera: { padding } } = data.view3d;
   const dx = at.x - head.x, dy = at.y - head.y, dz = at.z - head.z, flat = dx * dx + dz * dz;
@@ -786,7 +786,7 @@ function clearShare(data, head, at, round, boxes) {
     if (j.alive === 0 || !flat) continue;
     const x = head.x - j.x, z = head.z - j.y, r = j.r + padding;
     const half = x * dx + z * dz, inside = x * x + z * z - r * r, root = half * half - flat * inside;
-    if (inside <= 0 || half >= 0 || root <= 0) continue; // the golem stands in it, it is the other way, or the line misses it
+    if (inside <= 0 || half >= 0 || root <= 0) continue; // the player stands in it, it is the other way, or the line misses it
     const enter = (-half - Math.sqrt(root)) / flat, leave = (-half + Math.sqrt(root)) / flat;
     const roof = (j.height ?? junkHeight[j.type]) + padding, heightAt = t => head.y + dy * t;
     if (enter < free && heightAt(enter) < roof) free = enter;
@@ -804,15 +804,15 @@ function clearShare(data, head, at, round, boxes) {
   return free;
 }
 
-const headOf = (data, golem) => ({ x: golem.x, y: data.view3d.eyeHeight, z: golem.y });
+const headOf = (data, player) => ({ x: player.x, y: data.view3d.eyeHeight, z: player.y });
 
-/** The smallest lift that leaves the camera enough room, so it looks over high junk right behind the golem instead of ending up inside the golem. */
-function chooseLift(data, golem, look, distance, round, boxes) {
+/** The smallest lift that leaves the camera enough room, so it looks over high junk right behind the player instead of ending up inside the player. */
+function chooseLift(data, player, look, distance, round, boxes) {
   const { keepDistance, minDistance } = data.view3d.camera;
-  const enough = Math.min(1, Math.max(keepDistance, minDistance / distance)), head = headOf(data, golem);
+  const enough = Math.min(1, Math.max(keepDistance, minDistance / distance)), head = headOf(data, player);
   let best = 0, most = 0;
   for (let lift = 0; lift < Math.PI / 2; lift += 0.05) {
-    const free = clearShare(data, head, orbitCamera(data, golem, look, distance, lift).at, round, boxes);
+    const free = clearShare(data, head, orbitCamera(data, player, look, distance, lift).at, round, boxes);
     if (free >= enough) return lift;
     if (free > most + 0.01) { most = free; best = lift; }
   }
@@ -823,34 +823,34 @@ function chooseLift(data, golem, look, distance, round, boxes) {
 const ease = (from, to, speed, dt) => Math.abs(to - from) < 1e-3 ? to : to + (from - to) * Math.exp(-speed * dt);
 
 /** A camera that is already where it should be, for a new or loaded game.
-    scene: {golem, look, zoom, round, boxes} */
+    scene: {player, look, zoom, round, boxes} */
 function newCamera(data, scene) {
-  const { golem, look, zoom } = scene;
-  const still = { x: golem.x, y: golem.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
+  const { player, look, zoom } = scene;
+  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
   return moveCamera(data, still, scene, Infinity);
 }
 
 /** The camera dt seconds later. Besides its own numbers it has {at, yaw, pitch} to draw with, and lookPitch: how far up the player may look now. */
-function moveCamera(data, camera, { golem, look, zoom, round, boxes }, dt) {
+function moveCamera(data, camera, { player, look, zoom, round, boxes }, dt) {
   const c = data.view3d.camera, goal = zoomDistance(data, zoom);
   let distance = ease(camera.distance, goal, c.zoomSmoothing, dt);
   if (Math.abs(distance - goal) < 0.5) distance = goal;
-  const x = ease(camera.x, golem.x, c.followSmoothing, dt), y = ease(camera.y, golem.y, c.followSmoothing, dt);
+  const x = ease(camera.x, player.x, c.followSmoothing, dt), y = ease(camera.y, player.y, c.followSmoothing, dt);
   const highest = c.lookUpDegrees * RADIANS;
   const lookPitch = goal > 0 && look.pitch > highest ? ease(look.pitch, highest, c.zoomSmoothing, dt) : look.pitch;
   const aim = { yaw: look.yaw, pitch: lookPitch };
-  if (!distance) return { x, y, distance, lift: 0, liftGoal: 0, share: 1, lookPitch, ...orbitCamera(data, golem, aim, 0) };
+  if (!distance) return { x, y, distance, lift: 0, liftGoal: 0, share: 1, lookPitch, ...orbitCamera(data, player, aim, 0) };
 
-  // In first person the camera is fixed to the golem. Farther out it follows a little later.
+  // In first person the camera is fixed to the player. Farther out it follows a little later.
   const loose = Math.min(1, distance / c.minDistance);
-  const followed = { x: golem.x + (x - golem.x) * loose, y: golem.y + (y - golem.y) * loose };
+  const followed = { x: player.x + (x - player.x) * loose, y: player.y + (y - player.y) * loose };
   // Eased twice, so tilting starts as gently as it ends. Coming back down is slower, or the camera would bob between two pieces of junk.
-  const wanted = chooseLift(data, golem, aim, distance, round, boxes);
-  // Squeezed close to the golem, it goes up faster, so the golem doesn't fade for long.
+  const wanted = chooseLift(data, player, aim, distance, round, boxes);
+  // Squeezed close to the player, it goes up faster, so the player doesn't fade for long.
   const speed = c.liftSmoothing * (wanted > camera.lift && camera.share * distance < c.minDistance ? c.squeezedLift : 1);
   const liftGoal = ease(camera.liftGoal, wanted, wanted > camera.liftGoal ? speed : speed / 4, dt);
   const lift = ease(camera.lift, liftGoal, speed, dt);
-  const orbit = orbitCamera(data, followed, aim, distance, lift), head = headOf(data, golem);
+  const orbit = orbitCamera(data, followed, aim, distance, lift), head = headOf(data, player);
   const free = clearShare(data, head, orbit.at, round, boxes);
   const share = ease(camera.share, free, free < camera.share ? c.pullInSmoothing : c.letOutSmoothing, dt);
   const part = k => head[k] + (orbit.at[k] - head[k]) * share;
@@ -865,8 +865,8 @@ const squishPayout = (data, save, value) => Math.max(1, Math.round(value * data.
 
 /** Step: standing on the SQUISH pad turns everything in the Belly into cubes. */
 function squishAtBase(data, game) {
-  const { base } = data.rusty, { golem, save } = game;
-  const onPad = distanceBetween(data, golem.at, BASE_FRAME.at) < base.squishRadius;
+  const { base } = data.rusty, { player, save } = game;
+  const onPad = distanceBetween(data, player.at, BASE_FRAME.at) < base.squishRadius;
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {
@@ -1019,7 +1019,7 @@ const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.length =
 /** The same progress on today's Rusty. Leaves any other save as it is.
     Each region keeps the same share of each kind of junk cleared, rounded down, so only a clean region stays clean.
     Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
-    The golem starts at its base, because there may be junk where it stood. */
+    The player starts at its base, because there may be junk where it stood. */
 function updateOldRusty(data, d, start) {
   if (!isOldRusty(data, d)) return d;
   let at = 0;
@@ -1064,7 +1064,7 @@ const movedToPlanet = (d, start) => isFlatRusty(d) ? { ...d, ...start } : d;
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
 const SAVE_VERSION = 4; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions
 
-const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.golem.startRightOfBase, 0));
+const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
 /** The save of a new game. */
 const freshSave = data => ({
@@ -1085,7 +1085,7 @@ const migrateSave = (data, saved) => Object.assign(freshSave(data), updateSave(d
 /** The running game as a save. */
 function packSave(game) {
   return JSON.parse(JSON.stringify({
-    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.golem.at),
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.player.at),
   }));
 }
 
@@ -1133,10 +1133,10 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
 /* ===== src/logic/game.js ===== */
 /* The running game is one object. Rules never change it: they return a new one.
      save: cubes, upgrade levels and Belly load, as in a save file
-     golem {at, east, a} (see driving.js), helpers, junk
+     player {at, east, a} (see driving.js), helpers, junk
      rocks: big things that stay, from layoutRocks
      regionTotal, regionLeft, cleared: one number per region
-     region: the region the golem is in, or -1 before the first step
+     region: the region the player is in, or -1 before the first step
      windmillCubes: part of a cube still being made
      time: seconds played since the page opened */
 
@@ -1144,13 +1144,13 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
 function newGame(data, junk, rocks = []) {
   const save = freshSave(data), regionTotal = countByRegion(data, junk);
   return {
-    save, golem: golemAt(data, save), helpers: [], junk, rocks,
+    save, player: playerAt(data, save), helpers: [], junk, rocks,
     regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0,
   };
 }
-/** The golem where the save says, in the frame it has after walking there from the base in a straight line.
+/** The player where the save says, in the frame it has after walking there from the base in a straight line.
     Saved places are rounded, so right at a border it could end up in a closed region. Then it stands a few steps back. */
-function golemAt(data, save) {
+function playerAt(data, save) {
   const { x, y } = localSpot(data, BASE_FRAME, readPlace(save)), frame = moveFrame(data, BASE_FRAME, x, y);
   const open = ({ at }) => regionOpen(data, save, regionAt(data, at));
   const back = open(frame) ? null : [0, 1, 2, 3, 4, 5, 6, 7].map(i => moveFrame(data, frame, 5 * Math.cos(i * Math.PI / 4), 5 * Math.sin(i * Math.PI / 4))).find(open);
@@ -1163,13 +1163,13 @@ function loadSave(data, game, saved) {
   const junk = save.alive && save.alive.length === game.junk.length
     ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
   const regionLeft = countLeft(data, junk), cleared = regionLeft.map(n => n === 0 ? 1 : 0);
-  return addHelpers(data, { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft, cleared, region: -1 });
+  return addHelpers(data, { ...game, save, player: playerAt(data, save), helpers: [], junk, regionLeft, cleared, region: -1 });
 }
 
 /** Starts over on the same planet. The intro is not shown again. */
 function startOver(data, game) {
   const save = { ...freshSave(data), seen: 1 }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
-  return { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+  return { ...game, save, player: playerAt(data, save), helpers: [], junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
@@ -1177,14 +1177,14 @@ const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + d
 /* One frame of play is all of these, in this order. Each takes (data, game,
    {move, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-const STEPS = [passTime, driveGolem, collectJunk, squishAtBase, runHelpers, runWindmills];
+const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runHelpers, runWindmills];
 
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
 const {bots:BOTS,feel:FEEL,junk:JUNK,rusty:RUSTY,upgrades:UP,view3d:VIEW}=DATA;
 const REGIONS=RUSTY.regions, BASE=RUSTY.base, LANDMARK=RUSTY.landmark;
-/* places in short: how far apart, and where something is from the golem */
-const apart=(a,b)=>distanceBetween(DATA,a,b), fromGolem=at=>localSpot(DATA,G.golem,at);
+/* places in short: how far apart, and where something is from the player */
+const apart=(a,b)=>distanceBetween(DATA,a,b), fromPlayer=at=>localSpot(DATA,G.player,at);
 const MILLS=RUSTY.windmillSpots.map(({x,y})=>placeFrom(DATA,BASE_FRAME,x,y));
 const TIERNAME=JUNK.tierNames;
 
@@ -1250,7 +1250,7 @@ function drawMap(open){
   c.globalAlpha=1;
 }
 function moveMapDot(){
-  const {golem}=G,one=mapSpot(golem.at),two=mapSpot(placeFrom(DATA,golem,Math.cos(golem.a)*60,Math.sin(golem.a)*60)),s=$('dot').style;
+  const {player}=G,one=mapSpot(player.at),two=mapSpot(placeFrom(DATA,player,Math.cos(player.a)*60,Math.sin(player.a)*60)),s=$('dot').style;
   s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
 }
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}
@@ -1281,7 +1281,7 @@ const SHOW={
   bellyFull:()=>hint('Belly full! Drive home to squish'),
   regionCleaned(e){
     toast(REGIONS[e.region].name+' is clean!');
-    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.golem,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
+    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.player,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
   },
   planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
@@ -1406,7 +1406,7 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 /* put a save into the running game */
 function applySave(d){
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.golem.at)};hud();renderShop();
+  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();renderShop();
 }
 
 /* ===== src/game.js ===== */
@@ -1416,7 +1416,7 @@ function play(result){G=result.game;for(const e of result.events)SHOW[e.type](e)
 function update(dt){
   if(view3d){
     holdZoom(dt);
-    if(firstPerson())G={...G,golem:{...G.golem,a:look.yaw}}; // so zooming out shows it facing the same way
+    if(firstPerson())G={...G,player:{...G.player,a:look.yaw}}; // so zooming out shows it facing the same way
     if(wantsCollect(dt))play(firstPerson()?collectAimed(DATA,G,look):collectInFront(DATA,G,look.yaw));
   }
   const input={move:view3d?readMove3d():readMove(),dt};
@@ -1457,21 +1457,21 @@ function drawBot(x,y,a,s,main){
 }
 
 let groundMark=null; // a spot the squares of ground are lined up with
-/* how far something's frame is turned from the golem's, when it is near */
-const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+/* how far something's frame is turned from the player's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.east,G.player.east));
 
-/* The view from above: the ground around the golem, laid out flat. */
+/* The view from above: the ground around the player, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,time}=G;
+  const {save:S,player:p,helpers:hs,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
-  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
+  const near=at=>isNear(at,p.at,nearby)?fromPlayer(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
   cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
   if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
-  // The ground is painted in squares that stay in place while the golem moves over them.
-  const square=40,home=fromGolem(groundMark.at);
+  // The ground is painted in squares that stay in place while the player moves over them.
+  const square=40,home=fromPlayer(groundMark.at);
   const shift=n=>((n%square)+square)%square-square;
   for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
     const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
@@ -1489,7 +1489,7 @@ function draw(){
   // the big things that stay, and the ridges around closed regions
   const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
   for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
-  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
+  for(const r of rocks){const at=fromPlayer(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
   const base=near(BASE_FRAME.at);
   if(base){
@@ -1518,7 +1518,7 @@ function draw(){
   cx.globalAlpha=1;
   cx.restore();
 
-  const way=fromGolem(BASE_FRAME.at);
+  const way=fromPlayer(BASE_FRAME.at);
   if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
@@ -1624,7 +1624,7 @@ function shipShape(){
   const mound=[[700,520,0,0],[520,760,-330,210],[460,600,300,-320],[430,460,380,330],[380,680,-250,-380]].map(([r,h,x,z],i)=>[new THREE.ConeGeometry(r,h,6),i%2?'#37302f':'#433a37',[x,h/2-30,z],[0,i,0]]);
   return joinShapes([hull,join(mound),join([[boxShape(80,80,80),LAMP_GLOW,SHIP_LAMP]])]);
 }
-const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the golem's eyes
+const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the player's eyes
 const SHIP_TURN=1.2; // so it leans sideways as seen from the base
 const SHIP_LAMP=new THREE.Vector3(0,3100,0).applyEuler(new THREE.Euler(0,0,-.42)).applyAxisAngle(new THREE.Vector3(0,1,0),SHIP_TURN).toArray(); // on top of the mast
 /* several joined shapes as one */
@@ -1662,7 +1662,7 @@ function baseShape(){
   ];
 }
 
-/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
 const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];
 
 /* ===== src/scene3d.js ===== */
@@ -1677,7 +1677,7 @@ function start3d(){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(VIEW.upDownView,1,2,16000);
   camera.rotation.order='YXZ';
   scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,VIEW.fogStartsAt,VIEW.fogEndsAt);
-  /* Everything near the golem hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
+  /* Everything near the player hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
   const here=new THREE.Group();here.matrixAutoUpdate=false;scene.add(here);here.add(camera);
   const sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);
   sky.position.set(0,1,0);sun.position.set(-.5,.8,.45);here.add(sky,sun,sun.target);
@@ -1716,7 +1716,7 @@ function start3d(){
 
   view.helpers=copies(helperShape(),topLevel(DATA,'helper'));
   view.loads=copies(join([[boxShape(12,9,12),'#a08562',[0,34,0]]]),topLevel(DATA,'helper'));
-  makeGolem();makeShip();
+  makePlayer();makeShip();
   view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
@@ -1775,12 +1775,12 @@ function nearby(list,meshOf,matrixOf,{shows=()=>true,within,tall,color}){
   list.forEach((one,i)=>matrixOf(one).toArray(matrices,16*i));
   return{list,meshOf,matrixOf,matrices,meshes,shows,within,tall,color,stale:true};
 }
-function fillNear(set,golem,eyeHigh){
+function fillNear(set,player,eyeHigh){
   const overHorizon=high=>RUSTY.radius*Math.acos(RUSTY.radius/(RUSTY.radius+high)),range=set.within??Math.min(VIEW.farthestThings,overHorizon(eyeHigh)+overHorizon(set.tall))+300;
   const nearness=nearnessOf(DATA,range);
   for(const m of set.meshes)m.count=0;
   set.list.forEach((one,i)=>{
-    if(!isNear(one.at,golem.at,nearness)||!set.shows(one,i))return;
+    if(!isNear(one.at,player.at,nearness)||!set.shows(one,i))return;
     const m=set.meshOf(one),{array}=m.instanceMatrix;if(16*m.count>=array.length)return;
     if(set.color)m.setColorAt(m.count,set.color(one));
     for(let k=0;k<16;k++)array[16*m.count+k]=set.matrices[16*i+k];
@@ -1791,10 +1791,10 @@ function fillNear(set,golem,eyeHigh){
 }
 /* Looks again what is near after moving or zooming a bit, or when a list changed. */
 let filledAt=null,filledHigh=0;
-function fillAllNear(golem,eyeHigh){
-  const moved=!filledAt||apart(filledAt,golem.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
-  if(moved){filledAt=golem.at;filledHigh=eyeHigh}
-  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],golem,eyeHigh);
+function fillAllNear(player,eyeHigh){
+  const moved=!filledAt||apart(filledAt,player.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
+  if(moved){filledAt=player.at;filledHigh=eyeHigh}
+  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],player,eyeHigh);
 }
 
 /* collected and pulled junk */
@@ -1814,8 +1814,8 @@ function makeShip(){
   view.lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,fog:false,opacity:.9}));
   view.lamp.position.set(...SHIP_LAMP);view.lamp.scale.setScalar(700);view.ship.add(view.lamp);
 }
-function drawShip(golem){
-  const seems=landmarkSpot(DATA,golem),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,golem.at);
+function drawShip(player){
+  const seems=landmarkSpot(DATA,player),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,player.at);
   view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
 }
 
@@ -1878,16 +1878,16 @@ function drawRegions(){
   });
 }
 
-/* ===== src/golem3d.js ===== */
-/* the golem's body: plain boxes, drawn together as copies of one box. It faces +x, and its middle is at 0,0. */
-const GOLEM_COLORS={body:'#c9a75a',head:'#d4b56c',metal:'#5f6360',hands:'#8f9a96',glass:'#3a342e',fill:'#f2b632',wheel:'#4a4541',hub:'#77716a'};
+/* ===== src/player3d.js ===== */
+/* the player's body: plain boxes, drawn together as copies of one box. It faces +x, and its middle is at 0,0. */
+const PLAYER_COLORS={body:'#c9a75a',head:'#d4b56c',metal:'#5f6360',hands:'#8f9a96',glass:'#3a342e',fill:'#f2b632',wheel:'#4a4541',hub:'#77716a'};
 const EYE_GLOW=[3,2.8,1.9]; // brighter than white, so the light can't dim it
 const WHEELS=[[-9,-14],[9,-14],[-9,14],[9,14]],WHEEL_HIGH=6.5;
-let golemTurn=0,golemRoll=0,golemWas=null;
+let playerTurn=0,playerRoll=0,playerWas=null;
 
 /* Each part: [width, height, depth, x, y, z, color, turn of the wheel]. full: how full the Belly is, 0 to 1. */
-function golemParts(full,roll){
-  const c=GOLEM_COLORS,fat=1+.18*full,level=14*full; // the Belly swells, and its four windows fill up
+function playerParts(full,roll){
+  const c=PLAYER_COLORS,fat=1+.18*full,level=14*full; // the Belly swells, and its four windows fill up
   return[
     [28,5,20,0,9,0,c.metal],[24*fat,22,26*fat,0,22.5,0,c.body],
     [24*fat+1,16,15,0,22,0,c.glass],[13,16,26*fat+1,0,22,0,c.glass],
@@ -1898,19 +1898,19 @@ function golemParts(full,roll){
     ...WHEELS.flatMap(([x,z])=>[[10.5,10.5,5,x,WHEEL_HIGH,z,c.wheel,roll],[10.5,10.5,5.6,x,WHEEL_HIGH,z,c.hub,roll+Math.PI/4]]),
   ];
 }
-function makeGolem(){
-  const count=golemParts(0,0).length,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),count),color=new THREE.Color();
-  golemParts(0,0).forEach((p,i)=>mesh.setColorAt(i,Array.isArray(p[6])?color.setRGB(...p[6]):color.set(p[6])));
-  mesh.frustumCulled=false;view.here.add(mesh);view.golem=mesh;
+function makePlayer(){
+  const count=playerParts(0,0).length,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),count),color=new THREE.Color();
+  playerParts(0,0).forEach((p,i)=>mesh.setColorAt(i,Array.isArray(p[6])?color.setRGB(...p[6]):color.set(p[6])));
+  mesh.frustumCulled=false;view.here.add(mesh);view.player=mesh;
 }
 
-const golemPlace=new THREE.Matrix4(),golemPart=new THREE.Matrix4(),ROLL_AXIS=new THREE.Vector3(0,0,1);
-function drawGolem(dt){
-  const {at:place,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
-  const moved=golemWas?apart(place,golemWas):0;golemWas=place;
-  if(moved<60)golemRoll-=moved/WHEEL_HIGH; // more than that is a loaded game, not driving
-  const turn=Math.atan2(Math.sin(a-golemTurn),Math.cos(a-golemTurn));
-  golemTurn=Math.abs(turn)<.001?a:golemTurn+turn*(1-Math.exp(-dt*18));
+const playerPlace=new THREE.Matrix4(),playerPart=new THREE.Matrix4(),ROLL_AXIS=new THREE.Vector3(0,0,1);
+function drawPlayer(dt){
+  const {at:place,a}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
+  const moved=playerWas?apart(place,playerWas):0;playerWas=place;
+  if(moved<60)playerRoll-=moved/WHEEL_HIGH; // more than that is a loaded game, not driving
+  const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
+  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
 
   // Close to the camera it fades away, and in first person it is gone.
   const away=Math.hypot(at.x,at.y-VIEW.eyeHeight,at.z),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
@@ -1918,11 +1918,11 @@ function drawGolem(dt){
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
 
-  view.golemFill=Math.min(1,G.save.slots/cap());
-  golemPlace.copy(spot(0,0,0,-golemTurn));
-  golemParts(view.golemFill,golemRoll).forEach(([w,h,d,px,py,pz,,roll=0],i)=>{
-    golemPart.compose(spotAt.set(px,py,pz),spotTurn.setFromAxisAngle(ROLL_AXIS,roll),spotSize.set(w,Math.max(.01,h),d));
-    mesh.setMatrixAt(i,golemPart.premultiply(golemPlace));
+  view.playerFill=Math.min(1,G.save.slots/cap());
+  playerPlace.copy(spot(0,0,0,-playerTurn));
+  playerParts(view.playerFill,playerRoll).forEach(([w,h,d,px,py,pz,,roll=0],i)=>{
+    playerPart.compose(spotAt.set(px,py,pz),spotTurn.setFromAxisAngle(ROLL_AXIS,roll),spotSize.set(w,Math.max(.01,h),d));
+    mesh.setMatrixAt(i,playerPart.premultiply(playerPlace));
   });
   mesh.instanceMatrix.needsUpdate=true;
 }
@@ -1939,8 +1939,8 @@ let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; //
 const MENUS=['intro','shop','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
-/* Look towards the crashed ship on the far side. The golem faces that way, with the camera right behind it. */
-function lookAhead(){const ship=landmarkSpot(DATA,G.golem);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
+/* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
+function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null}
 function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
 const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
 
@@ -2099,46 +2099,46 @@ function blockedHint(){blockedFor=1}
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function setClass(id,name,on){if($(id).classList.contains(name)!==Boolean(on))$(id).classList[on?'add':'remove'](name)}
 
-/* Everything that can hide the golem from the camera, as seen from the golem. Farther away the ground is lower, and so are the things on it. */
-function inTheWay(golem,distance){
+/* Everything that can hide the player from the camera, as seen from the player. Farther away the ground is lower, and so are the things on it. */
+function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
-  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,golem,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
-  for(const j of G.junk)if(j.alive&&isNear(j.at,golem.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
-  for(const r of rocks)if(isNear(r.at,golem.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
-  for(const r of ridges)if(isNear(r.at,golem.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
-  for(const d of treeSpots)if(isNear(d.at,golem.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
+  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
+  for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
+  for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
 /* The roof and press of the base. Turned blocks count as the box around them. */
-function roofs(golem){
-  const {x,y}=fromGolem(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
-  const c=Math.abs(dot(BASE_FRAME.east,golem.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(golem)));
+function roofs(player){
+  const {x,y}=fromPlayer(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(BASE_FRAME.east,player.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(player)));
   return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
 }
 
 const treeSpots=deco.filter(d=>d.k===2);
-const HERE={x:0,y:0}; // the golem, in its own frame
+const HERE={x:0,y:0}; // the player, in its own frame
 let followAt=null,shownOpen=-1;
 function draw3d(dt){
-  const {camera,here,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
+  const {camera,here,renderer,scene}=view,{player:p,helpers,junk,save:S,time}=G;
   freeMouseForMenus();
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
   here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
 
-  // The camera follows a spot that trails behind the golem. That spot stays on the planet while the golem's frame moves.
+  // The camera follows a spot that trails behind the player. That spot stays on the planet while the player's frame moves.
   const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
-  const sight={golem:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
-  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromGolem(followAt)},sight,dt):newCamera(DATA,sight);
+  const sight={player:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromPlayer(followAt)},sight,dt):newCamera(DATA,sight);
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
   camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);
   scene.updateMatrixWorld();
-  // The haze starts behind the golem, so zooming out doesn't hide it.
+  // The haze starts behind the player, so zooming out doesn't hide it.
   scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
-  drawGolem(dt);drawShip(p);
+  drawPlayer(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   fillAllNear(p,cam.at.y);
@@ -2172,11 +2172,11 @@ const onScreen=v=>v.applyMatrix4(view.here.matrix).project(view.camera);
 
 /* rising numbers, only for things close enough to see */
 function drawPops(){
-  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.golem.at)<260).slice(-spans.length);
+  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.player.at)<260).slice(-spans.length);
   for(let i=0;i<spans.length;i++){
     const t=near[i],s=spans[i];
     if(!t){if(s.style.display!=='none')s.style.display='none';continue}
-    const {x:tx,y:ty}=fromGolem(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
+    const {x:tx,y:ty}=fromPlayer(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
     // Out of view, such as the pad behind you, it shows just above the crosshair instead.
     const seen=popAt.z<1&&Math.abs(popAt.x)<.9&&Math.abs(popAt.y)<.9;
     const x=seen?popAt.x:0,y=seen?popAt.y:.12+(1-t.life)*.1;
@@ -2185,14 +2185,14 @@ function drawPops(){
   }
 }
 
-/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the golem. */
+/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the player. */
 const firstPerson=()=>G.save.zoom===0;
 const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
 
-/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the golem. */
+/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the player. */
 const aimSpot=new THREE.Vector3(),aimGoal=new THREE.Vector3(),aimShown=new THREE.Vector3();
 function placeAim(i,dt){
-  const {distance}=view.cam,{a}=G.golem,j=i===null?null:fromGolem(G.junk[i].at),ahead=VIEW.aimReach*.8;
+  const {distance}=view.cam,{a}=G.player,j=i===null?null:fromPlayer(G.junk[i].at),ahead=VIEW.aimReach*.8;
   if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[G.junk[i].type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(Math.cos(a)*ahead,12,Math.sin(a)*ahead);
   if(aimSpot.distanceTo(aimGoal)>300)aimSpot.copy(aimGoal);
   aimSpot.lerp(aimGoal,1-Math.exp(-dt*20));

@@ -6,7 +6,7 @@ import { BASE_FRAME, SAVED_LENGTH, placeFrom, savedPlace } from './planet.js';
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
 export const SAVE_VERSION = 4; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions
 
-const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.golem.startRightOfBase, 0));
+const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
 /** The save of a new game. */
 export const freshSave = data => ({
@@ -27,7 +27,7 @@ export const migrateSave = (data, saved) => Object.assign(freshSave(data), updat
 /** The running game as a save. */
 export function packSave(game) {
   return JSON.parse(JSON.stringify({
-    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.golem.at),
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.player.at),
   }));
 }
 

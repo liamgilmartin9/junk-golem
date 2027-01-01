@@ -6,46 +6,46 @@ function blockedHint(){blockedFor=1}
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function setClass(id,name,on){if($(id).classList.contains(name)!==Boolean(on))$(id).classList[on?'add':'remove'](name)}
 
-/* Everything that can hide the golem from the camera, as seen from the golem. Farther away the ground is lower, and so are the things on it. */
-function inTheWay(golem,distance){
+/* Everything that can hide the player from the camera, as seen from the player. Farther away the ground is lower, and so are the things on it. */
+function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
-  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,golem,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
-  for(const j of G.junk)if(j.alive&&isNear(j.at,golem.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
-  for(const r of rocks)if(isNear(r.at,golem.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
-  for(const r of ridges)if(isNear(r.at,golem.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
-  for(const d of treeSpots)if(isNear(d.at,golem.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
+  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
+  for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
+  for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
 /* The roof and press of the base. Turned blocks count as the box around them. */
-function roofs(golem){
-  const {x,y}=fromGolem(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
-  const c=Math.abs(dot(BASE_FRAME.east,golem.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(golem)));
+function roofs(player){
+  const {x,y}=fromPlayer(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(BASE_FRAME.east,player.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(player)));
   return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
 }
 
 const treeSpots=deco.filter(d=>d.k===2);
-const HERE={x:0,y:0}; // the golem, in its own frame
+const HERE={x:0,y:0}; // the player, in its own frame
 let followAt=null,shownOpen=-1;
 function draw3d(dt){
-  const {camera,here,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
+  const {camera,here,renderer,scene}=view,{player:p,helpers,junk,save:S,time}=G;
   freeMouseForMenus();
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
   here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
 
-  // The camera follows a spot that trails behind the golem. That spot stays on the planet while the golem's frame moves.
+  // The camera follows a spot that trails behind the player. That spot stays on the planet while the player's frame moves.
   const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
-  const sight={golem:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
-  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromGolem(followAt)},sight,dt):newCamera(DATA,sight);
+  const sight={player:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromPlayer(followAt)},sight,dt):newCamera(DATA,sight);
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
   camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);
   scene.updateMatrixWorld();
-  // The haze starts behind the golem, so zooming out doesn't hide it.
+  // The haze starts behind the player, so zooming out doesn't hide it.
   scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
-  drawGolem(dt);drawShip(p);
+  drawPlayer(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   fillAllNear(p,cam.at.y);
@@ -79,11 +79,11 @@ const onScreen=v=>v.applyMatrix4(view.here.matrix).project(view.camera);
 
 /* rising numbers, only for things close enough to see */
 function drawPops(){
-  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.golem.at)<260).slice(-spans.length);
+  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.player.at)<260).slice(-spans.length);
   for(let i=0;i<spans.length;i++){
     const t=near[i],s=spans[i];
     if(!t){if(s.style.display!=='none')s.style.display='none';continue}
-    const {x:tx,y:ty}=fromGolem(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
+    const {x:tx,y:ty}=fromPlayer(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
     // Out of view, such as the pad behind you, it shows just above the crosshair instead.
     const seen=popAt.z<1&&Math.abs(popAt.x)<.9&&Math.abs(popAt.y)<.9;
     const x=seen?popAt.x:0,y=seen?popAt.y:.12+(1-t.life)*.1;
@@ -92,14 +92,14 @@ function drawPops(){
   }
 }
 
-/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the golem. */
+/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the player. */
 const firstPerson=()=>G.save.zoom===0;
 const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
 
-/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the golem. */
+/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the player. */
 const aimSpot=new THREE.Vector3(),aimGoal=new THREE.Vector3(),aimShown=new THREE.Vector3();
 function placeAim(i,dt){
-  const {distance}=view.cam,{a}=G.golem,j=i===null?null:fromGolem(G.junk[i].at),ahead=VIEW.aimReach*.8;
+  const {distance}=view.cam,{a}=G.player,j=i===null?null:fromPlayer(G.junk[i].at),ahead=VIEW.aimReach*.8;
   if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[G.junk[i].type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(Math.cos(a)*ahead,12,Math.sin(a)*ahead);
   if(aimSpot.distanceTo(aimGoal)>300)aimSpot.copy(aimGoal);
   aimSpot.lerp(aimGoal,1-Math.exp(-dt*20));

@@ -41,7 +41,7 @@ test(`Windmills make ${UPGRADES.wind.cubesPerSecond} cubes per second per level`
 
 test(`Helper bots collect up to your Scoop level, never past ${JUNK.tierNames[BOTS.helper.maxTier]}, and haul it home`, () => {
   const earned = (type, scoop, squish = 0) => {
-    // The golem waits far away with a full Belly, so only the helper can work.
+    // The player waits far away with a full Belly, so only the helper can work.
     const game = loadGame({ save: makeSave({ left: [first(type)], helpers: 1, scoop, squish, slots: UPGRADES.belly.capacity[0], }) });
     game.run(90);
     return game.save().cubes;
@@ -57,7 +57,7 @@ test(`Helper bots collect up to your Scoop level, never past ${JUNK.tierNames[BO
 
 test('Magnet Arm pulls in metal junk you can carry, and nothing else', () => {
   const away = 100;
-  assert.ok(away > BOTS.golem.reach + UPGRADES.magnet.extraReach + JUNK.types.car.radius, 'out of normal reach');
+  assert.ok(away > BOTS.player.reach + UPGRADES.magnet.extraReach + JUNK.types.car.radius, 'out of normal reach');
   assert.ok(away < UPGRADES.magnet.range, 'inside the magnet range');
   const pickedUp = (type, changes) => {
     const i = first(type);

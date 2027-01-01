@@ -92,7 +92,7 @@ function shipShape(){
   const mound=[[700,520,0,0],[520,760,-330,210],[460,600,300,-320],[430,460,380,330],[380,680,-250,-380]].map(([r,h,x,z],i)=>[new THREE.ConeGeometry(r,h,6),i%2?'#37302f':'#433a37',[x,h/2-30,z],[0,i,0]]);
   return joinShapes([hull,join(mound),join([[boxShape(80,80,80),LAMP_GLOW,SHIP_LAMP]])]);
 }
-const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the golem's eyes
+const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the player's eyes
 const SHIP_TURN=1.2; // so it leans sideways as seen from the base
 const SHIP_LAMP=new THREE.Vector3(0,3100,0).applyEuler(new THREE.Euler(0,0,-.42)).applyAxisAngle(new THREE.Vector3(0,1,0),SHIP_TURN).toArray(); // on top of the mast
 /* several joined shapes as one */
@@ -130,5 +130,5 @@ function baseShape(){
   ];
 }
 
-/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
 const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];

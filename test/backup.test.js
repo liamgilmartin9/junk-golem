@@ -188,7 +188,7 @@ test('if nothing can be stored, importing says the backup will not last', () => 
   assert.equal(game.text('cubes'), '50');
 });
 
-test('typing in the save box does not drive the golem', () => {
+test('typing in the save box does not drive the player', () => {
   const game = loadGame({ save: makeSave({ left: [] }) });
   game.key('d', true, 'TEXTAREA');
   game.key('w', true, 'TEXTAREA');

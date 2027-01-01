@@ -1,7 +1,7 @@
 // Runs the real script from index.html inside Node, with a pretend web page
 // around it. No game rules are copied here: index.html is read as it is, and
 // only the copy in memory gets extra lines so tests can see the junk list and
-// where the golem looks. Three.js is the real one from index.html. Only the
+// where the player looks. Three.js is the real one from index.html. Only the
 // part that needs a graphics card is replaced.
 import fs from 'node:fs';
 import vm from 'node:vm';
@@ -211,14 +211,14 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   };
 }
 
-/** Where the golem starts a new game, as saved. */
-export const START = savedPlace(placeFrom(DATA, BASE_FRAME, BOTS.golem.startRightOfBase, 0));
+/** Where the player starts a new game, as saved. */
+export const START = savedPlace(placeFrom(DATA, BASE_FRAME, BOTS.player.startRightOfBase, 0));
 
 const layout = loadGame().junk.map(({ type, region, at }) => ({ type, region, at }));
 /** Every junk piece at the start of the game, in save-file order. */
 export const LAYOUT = layout;
 
-/** An open spot in Rust Flats with nothing near, where makeSave puts the golem. */
+/** An open spot in Rust Flats with nothing near, where makeSave puts the player. */
 const { rocks } = loadGame().see().game;
 export const MIDDLE = (() => {
   for (let bearing = 0; bearing < 360; bearing += 5) for (const away of [7, 9, 11, 13]) {
@@ -227,13 +227,13 @@ export const MIDDLE = (() => {
   }
   throw new Error('No open spot in Rust Flats');
 })();
-/** The golem's frame right after loading a save with this place. */
+/** The player's frame right after loading a save with this place. */
 export const loadedFrame = place => { const { x, y } = localSpot(DATA, BASE_FRAME, readPlace(place)); return moveFrame(DATA, BASE_FRAME, x, y); };
-/** How far a save's golem is from where another one started: [ahead, right] in whole map units, as that one sees it. */
+/** How far a save's player is from where another one started: [ahead, right] in whole map units, as that one sees it. */
 export function movedFrom(place, save) { const { x, y } = localSpot(DATA, loadedFrame(place), readPlace(save)); return [x, y]; }
 /** Checks a move, to within the rounding of saves. */
 export const closeTo = (a, b, room = 1.5) => a.length === b.length && a.every((n, i) => Math.abs(n - b[i]) <= room);
-/** The place this far from another one, on the side away from the crashed ship. A loaded golem looks at the ship, so it looks at that place too. */
+/** The place this far from another one, on the side away from the crashed ship. A loaded player looks at the ship, so it looks at that place too. */
 export function before(at, distance) {
   const frame = frameAt(at), ship = localSpot(DATA, frame, frameTowards(DATA, BASE_FRAME, RUSTY.landmark).at), d = Math.hypot(ship.x, ship.y);
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));

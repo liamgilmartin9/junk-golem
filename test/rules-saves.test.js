@@ -24,7 +24,7 @@ const valid = changes => validSave(DATA, { ...REAL, ...changes }, COUNT);
 test('save rule: a real old save loads into the game and packs back the same', () => {
   const g = loadSave(DATA, NEW, OLD);
   assert.deepEqual(packSave(g), REAL);
-  for (const place of [REAL, { px: 6000, py: 0, pz: -8000 }, { px: 0, py: -10000, pz: 0 }]) assert.ok(distanceBetween(DATA, loadSave(DATA, NEW, { ...REAL, px: place.px, py: place.py, pz: place.pz }).golem.at, readPlace(place)) < 1e-4);
+  for (const place of [REAL, { px: 6000, py: 0, pz: -8000 }, { px: 0, py: -10000, pz: 0 }]) assert.ok(distanceBetween(DATA, loadSave(DATA, NEW, { ...REAL, px: place.px, py: place.py, pz: place.pz }).player.at, readPlace(place)) < 1e-4);
   assert.equal(g.regionLeft.reduce((a, b) => a + b), REAL.alive.replaceAll('0', '').length);
 });
 

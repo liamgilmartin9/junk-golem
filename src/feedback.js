@@ -23,7 +23,7 @@ const SHOW={
   bellyFull:()=>hint('Belly full! Drive home to squish'),
   regionCleaned(e){
     toast(REGIONS[e.region].name+' is clean!');
-    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.golem,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
+    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.player,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
   },
   planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},

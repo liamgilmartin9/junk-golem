@@ -66,12 +66,12 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       }
     };
     collectWait -= PERSON.dt;
-    if (collect && collectWait <= 0) { show(collectInFront(data, game, game.golem.a)); collectWait = data.view3d.collectEverySeconds; }
+    if (collect && collectWait <= 0) { show(collectInFront(data, game, game.player.a)); collectWait = data.view3d.collectEverySeconds; }
     for (const rule of STEPS) show(rule(data, game, input));
   }
   const wait = seconds => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, false); };
-  const gap = to => distanceBetween(data, game.golem.at, to.at);
-  const towards = to => { const { x, y } = localSpot(data, game.golem, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
+  const gap = to => distanceBetween(data, game.player.at, to.at);
+  const towards = to => { const { x, y } = localSpot(data, game.player, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
   const speed = () => data.upgrades.wheels.speed[game.save.wheels];
 
   /** Walks there, collecting on the way if asked. Goes around a little when something is in the way. */

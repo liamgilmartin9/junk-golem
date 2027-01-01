@@ -13,13 +13,13 @@ export function aimedJunk(data, game, look) {
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
   const nearby = nearnessOf(data, aimReach + widestJunk(data));
   game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) return;
-    const { x: dx, y: dy } = localSpot(data, game.golem, j.at);
+    if (!j.alive || !isNear(j.at, game.player.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, game.player, j.at);
     if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
     // The line of sight passes over the junk between these two distances.
     const half = aside < j.r ? Math.sqrt(j.r * j.r - aside * aside) : 0;
-    if (ahead + half <= 0) return; // behind the golem
+    if (ahead + half <= 0) return; // behind the player
     const a = eyeHeight + Math.max(0, ahead - half) * slope, b = eyeHeight + (ahead + half) * slope;
     // How far the crosshair is from touching it. A little is forgiven, so small junk is easy to aim at.
     const miss = Math.hypot(Math.max(0, aside - j.r), Math.max(0, Math.min(a, b) - junkHeight[j.type], -Math.max(a, b)));
@@ -28,7 +28,7 @@ export function aimedJunk(data, game, look) {
   return best;
 }
 
-/** What stops the golem from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
+/** What stops the player from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
 export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !fitsInBelly(data, save, type) ? 'bellyFull' : null;
 
 /** Collects the junk under the crosshair. Returns {game, events}, like the steps in game.js. */

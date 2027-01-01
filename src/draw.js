@@ -28,21 +28,21 @@ function drawBot(x,y,a,s,main){
 }
 
 let groundMark=null; // a spot the squares of ground are lined up with
-/* how far something's frame is turned from the golem's, when it is near */
-const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+/* how far something's frame is turned from the player's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.east,G.player.east));
 
-/* The view from above: the ground around the golem, laid out flat. */
+/* The view from above: the ground around the player, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,time}=G;
+  const {save:S,player:p,helpers:hs,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
-  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
+  const near=at=>isNear(at,p.at,nearby)?fromPlayer(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
   cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
   if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
-  // The ground is painted in squares that stay in place while the golem moves over them.
-  const square=40,home=fromGolem(groundMark.at);
+  // The ground is painted in squares that stay in place while the player moves over them.
+  const square=40,home=fromPlayer(groundMark.at);
   const shift=n=>((n%square)+square)%square-square;
   for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
     const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
@@ -60,7 +60,7 @@ function draw(){
   // the big things that stay, and the ridges around closed regions
   const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
   for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
-  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
+  for(const r of rocks){const at=fromPlayer(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
   const base=near(BASE_FRAME.at);
   if(base){
@@ -89,7 +89,7 @@ function draw(){
   cx.globalAlpha=1;
   cx.restore();
 
-  const way=fromGolem(BASE_FRAME.at);
+  const way=fromPlayer(BASE_FRAME.at);
   if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();

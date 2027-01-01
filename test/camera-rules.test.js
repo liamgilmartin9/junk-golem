@@ -7,16 +7,16 @@ import { DATA, JUNK, VIEW } from './helpers/data.js';
 
 freeze(DATA);
 const C = VIEW.camera, { eyeHeight, junkHeight } = VIEW;
-const GOLEM = freeze({ x: 1000, y: 400, a: 0 }), EAST = freeze({ yaw: 0, pitch: VIEW.startPitch });
+const PLAYER = freeze({ x: 1000, y: 400, a: 0 }), EAST = freeze({ yaw: 0, pitch: VIEW.startPitch });
 const near = (a, b, room = 1e-9) => assert.ok(Math.abs(a - b) <= room, `${a} is not ${b}`);
-const piece = (type, ahead, right = 0) => ({ type, x: GOLEM.x + ahead, y: GOLEM.y + right, r: JUNK.types[type].radius, alive: 1 });
+const piece = (type, ahead, right = 0) => ({ type, x: PLAYER.x + ahead, y: PLAYER.y + right, r: JUNK.types[type].radius, alive: 1 });
 const box = (x0, x1, y0, y1, z0, z1) => ({ x0, x1, y0, y1, z0, z1 });
 const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-const HEAD = { x: GOLEM.x, y: eyeHeight, z: GOLEM.y };
+const HEAD = { x: PLAYER.x, y: eyeHeight, z: PLAYER.y };
 
 /** Lets the camera run for some seconds. Returns the last one; `each` sees every frame. */
 function run(seconds, changes = {}, camera, each = () => {}) {
-  const scene = { golem: GOLEM, look: EAST, zoom: C.defaultZoom, round: [], boxes: [], ...changes };
+  const scene = { player: PLAYER, look: EAST, zoom: C.defaultZoom, round: [], boxes: [], ...changes };
   camera ??= newCamera(DATA, scene);
   for (let i = 0; i < seconds * 60; i++) { const next = moveCamera(DATA, camera, scene, 1 / 60); each(next, camera); camera = next; scene.look = { ...scene.look, pitch: camera.lookPitch }; }
   return camera;
@@ -46,20 +46,20 @@ test('camera rule: two fingers moving apart or together are a pinch, walking whi
   assert.equal(isPinch(still, f(300, 400, 380, 400)), false, 'only one moves');
 });
 
-test('camera rule: fully zoomed in, the camera is at the golem\'s eyes and looks where the player looks', () => {
-  const look = { yaw: 1, pitch: 0.7 }, { at, yaw, pitch } = orbitCamera(DATA, GOLEM, look, 0);
+test('camera rule: fully zoomed in, the camera is at the player\'s eyes and looks where the player looks', () => {
+  const look = { yaw: 1, pitch: 0.7 }, { at, yaw, pitch } = orbitCamera(DATA, PLAYER, look, 0);
   assert.deepEqual(at, HEAD);
   assert.deepEqual([yaw, pitch], [1, 0.7]);
 });
 
-test('camera rule: zoomed out, it is behind and above the golem, whichever way it looks', () => {
+test('camera rule: zoomed out, it is behind and above the player, whichever way it looks', () => {
   for (const yaw of [0, 1, Math.PI, -2]) {
-    const { at, pitch } = orbitCamera(DATA, GOLEM, { yaw, pitch: VIEW.startPitch }, 200);
-    assert.ok((at.x - GOLEM.x) * Math.cos(yaw) + (at.z - GOLEM.y) * Math.sin(yaw) < -150, 'behind');
+    const { at, pitch } = orbitCamera(DATA, PLAYER, { yaw, pitch: VIEW.startPitch }, 200);
+    assert.ok((at.x - PLAYER.x) * Math.cos(yaw) + (at.z - PLAYER.y) * Math.sin(yaw) < -150, 'behind');
     assert.ok(at.y > eyeHeight + 40, 'above');
     assert.ok(pitch < VIEW.startPitch, 'looks down a little more');
   }
-  const down = orbitCamera(DATA, GOLEM, { yaw: 0, pitch: -VIEW.maxPitchDegrees * Math.PI / 180 }, C.maxDistance);
+  const down = orbitCamera(DATA, PLAYER, { yaw: 0, pitch: -VIEW.maxPitchDegrees * Math.PI / 180 }, C.maxDistance);
   near(down.pitch, -C.steepestDegrees * Math.PI / 180);
 });
 
@@ -81,7 +81,7 @@ test('camera rule: big junk, walls and the ground are in the way; low, cleared o
   near(share([piece('chunk', -100)]), (100 - r) / 200);
   near(share([piece('chunk', -150), piece('chunk', -100)]), (100 - r) / 200, 1e-9);
   assert.equal(share([{ ...piece('chunk', -100), alive: 0 }]), 1, 'cleared');
-  assert.equal(share([piece('chunk', 100)]), 1, 'ahead of the golem');
+  assert.equal(share([piece('chunk', 100)]), 1, 'ahead of the player');
   assert.equal(share([piece('chunk', -100, r + 1)]), 1, 'beside');
   assert.equal(share([piece('chunk', -200 - r - 1)]), 1, 'behind the camera');
   assert.ok(junkHeight.can + C.padding < eyeHeight);
@@ -94,10 +94,10 @@ test('camera rule: big junk, walls and the ground are in the way; low, cleared o
   assert.ok(share([], [], { ...at, y: -30 }) < 0.5, 'the ground');
 });
 
-test('camera rule: with junk or a wall behind the golem, the camera comes in and keeps the golem in view', () => {
+test('camera rule: with junk or a wall behind the player, the camera comes in and keeps the player in view', () => {
   for (const zoom of [5, C.defaultZoom, 70, 100]) for (const [round, boxes] of [[[piece('chunk', -110)], []], [[piece('chunk', -60)], []], [[piece('car', -48)], []], [[], [box(800, 980, -10, 43, 0, 900)]]]) {
     const cam = run(3, { zoom, round, boxes }), name = `zoom ${zoom}, ${JSON.stringify(round[0] ?? boxes[0])}`;
-    assert.ok(clearShare(DATA, HEAD, cam.at, round, boxes) > 0.99, `golem hidden at ${name}`);
+    assert.ok(clearShare(DATA, HEAD, cam.at, round, boxes) > 0.99, `player hidden at ${name}`);
     assert.ok(gap(cam.at, HEAD) > C.fadeBodyFrom, `too close at ${name}: ${gap(cam.at, HEAD)}`);
   }
   const pulled = run(3, { round: [piece('chunk', -140)] });
@@ -114,7 +114,7 @@ test('camera rule: looking over high junk starts and ends gently, without a jerk
   assert.ok(most > 0 && most < 5, `turned ${most} degrees in one picture`);
 });
 
-test('camera rule: with high junk suddenly right behind it, the golem is not faded out for long', () => {
+test('camera rule: with high junk suddenly right behind it, the player is not faded out for long', () => {
   for (const zoom of [10, C.defaultZoom, 70]) {
     let gone = 0;
     run(3, { zoom, round: [piece('chunk', -60)] }, run(1, { zoom }), now => { if (gap(now.at, HEAD) < C.hideBodyUnder) gone++; });
@@ -135,9 +135,9 @@ test('camera rule: zooming is smooth, never overshoots, and ends where asked', (
   assert.ok(steps.filter(d => d > 0).length > 20, 'not a sudden jump');
 });
 
-test('camera rule: following is smooth at any frame rate, and stuck to the golem in first person', () => {
+test('camera rule: following is smooth at any frame rate, and stuck to the player in first person', () => {
   const walk = (zoom, fps) => {
-    const at = x => ({ golem: { ...GOLEM, x }, look: EAST, zoom, round: [], boxes: [] });
+    const at = x => ({ player: { ...PLAYER, x }, look: EAST, zoom, round: [], boxes: [] });
     let camera = newCamera(DATA, at(1000));
     for (let i = 1; i <= fps; i++) camera = moveCamera(DATA, camera, at(1000 + 300 * i / fps), 1 / fps);
     return camera.at.x;
