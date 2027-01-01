@@ -8,7 +8,7 @@ function join(parts){
   for(const [shape,hex,at=[0,0,0],turn=[0,0,0],stretch=[1,1,1]] of parts){
     const g=shape.index?shape.toNonIndexed():shape.clone(),p=g.attributes.position;
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at),new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),new THREE.Vector3(...stretch)));
-    c.set(hex);
+    Array.isArray(hex)?c.setRGB(...hex):c.set(hex);
     for(let i=0;i<p.count;i++){position.push(p.getX(i),p.getY(i),p.getZ(i));color.push(c.r,c.g,c.b)}
   }
   const whole=new THREE.BufferGeometry();
@@ -52,9 +52,76 @@ const millBlades=()=>join([[tube(5,5,6,8),'#7d6a58',[0,0,0],[0,0,FLAT]],...[0,1,
 const sproutShape=()=>join([[new THREE.ConeGeometry(3,11,4),'#5f8f4a',[0,5.5,0],[0,0,.15]],[new THREE.ConeGeometry(2.5,8,4),'#6fae4f',[4,4,2],[0,0,-.3]]]);
 const treeShape=()=>join([[tube(3,4,22,6),'#7d6a58',[0,11,0]],[new THREE.ConeGeometry(18,34,7),'#4f8a44',[0,36,0]],[new THREE.ConeGeometry(13,26,7),'#5f9a4c',[0,54,0]]]);
 
-/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by */
+/* The big things that stay in each region, at size 1. Their radius and height are in data/rusty.json. */
+const PAINTS=['#b9a98f','#8fa39a','#b08c84','#a59c72','#8c97a3'];
+const ROCK_SHAPES={
+  // Rust Flats: low tables of rust, and a leaning power pylon
+  mesa:()=>join([[tube(95,125,70,7),'#8e4f2e',[0,33,0]],[tube(70,90,45,6),'#a86238',[12,88,-8],[0,.5,0]]]),
+  pylon:()=>join([
+    ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(7,300,7),'#6b3d27',[x*13,148,z*13],[-z*.06,0,x*.06]]),
+    [boxShape(150,8,8),'#6b3d27',[6,285,0],[0,0,.14]],[boxShape(100,8,8),'#6b3d27',[-6,235,0],[0,0,-.1]],[boxShape(20,60,20),'#7d4a30',[0,312,0],[0,0,.1]],
+  ]),
+  // Tire Swamp: crooked towers of giant tires, and tires half sunk in the mud
+  tireStack:()=>join([0,1,2,3,4,5].map(i=>[ring(50-i*2,24,9,5),i%2?'#35352a':'#3f4030',[Math.sin(i*1.7)*14,20+i*47,Math.cos(i*2.3)*14],[FLAT+Math.sin(i)*.14,0,0]])),
+  tireArch:()=>join([[ring(95,34,12,5),'#3a3b2c',[0,42,0],[.12,0,.1]],[new THREE.SphereGeometry(120,8,4),'#57572f',[0,-6,0],[0,0,0],[1,.16,.8]]]),
+  // Scrap Canyon: tall cold steel cliffs in layers, and leaning plates
+  cliff:()=>join([[boxShape(230,190,170),'#4f6173',[0,90,0],[0,.1,.03]],[boxShape(200,120,150),'#5f7386',[14,240,-6],[0,-.12,-.03]],[boxShape(150,130,120),'#566a7d',[-16,355,8],[0,.2,.05]],[boxShape(240,14,180),'#3f4d5b',[0,183,0],[0,.1,.03]]]),
+  slab:()=>join([[boxShape(130,230,22),'#74889a',[0,95,0],[.3,0,.12]],[boxShape(90,150,18),'#5a6d7f',[44,60,36],[-.35,.5,-.15]]]),
+  // Car Graveyard: cars piled up in faded colors, and cars stuck nose down
+  carTower:()=>join([0,1,2,3,4].flatMap(i=>{const y=28+i*64,turn=i*.9+(i%2)*.5,x=Math.sin(i*2.1)*12;return[[boxShape(128,36,66),PAINTS[i],[x,y,0],[0,turn,(i%2?-1:1)*.05]],[boxShape(66,26,58),'#5f6467',[x,y+29,0],[0,turn,0]]]})),
+  carNose:()=>join([[boxShape(40,136,70),PAINTS[1],[0,62,0],[0,0,.22]],[boxShape(28,64,60),'#5f6467',[30,74,0],[0,0,.22]],...[[40,-34],[40,34],[108,-34],[108,34]].map(([y,z])=>[tube(17,17,12,8),'#33302d',[-20-(y-62)*.2,y,z],[FLAT,0,0]])]),
+  // Junk Mountain: jagged dark iron peaks and bent girders
+  peak:()=>join([[new THREE.ConeGeometry(190,400,6),'#37302f',[0,195,0],[0,0,.05]],[new THREE.ConeGeometry(115,270,5),'#433a37',[105,125,50],[.1,.6,-.16]],[new THREE.ConeGeometry(95,210,5),'#2e2829',[-110,95,-55],[0,.3,.2]],[boxShape(26,150,26),'#54433b',[40,330,30],[.5,0,-.5]]]),
+  girders:()=>join([[boxShape(20,290,20),'#4a3c37',[0,125,0],[.14,0,.3]],[boxShape(18,230,18),'#3a3130',[14,100,20],[-.28,.3,-.25]],[boxShape(150,16,16),'#54433b',[-6,160,8],[0,.4,.35]]]),
+};
+/* one heap of the ridge around a closed region. Its color comes from the region. */
+const ridgeShape=()=>join([[boxShape(100,62,74),'#ffffff',[0,26,0],[.1,0,.14]],[boxShape(58,54,52),'#d8d8d8',[20,68,-6],[.3,.6,.3]],[boxShape(12,110,12),'#b9b9b9',[-34,52,12],[.3,0,.35]]]);
+
+/* The crashed colony ship, nose down in the mountain. Its foot is at 0,0,0. */
+function shipShape(){
+  const hull=join([
+    [boxShape(560,2300,440),'#5d5956',[0,900,0]],[boxShape(640,620,520),'#4f4b49',[0,1560,0]],[boxShape(420,420,340),'#6a6561',[0,2200,0]],
+    // the big living ring, broken open
+    [new THREE.TorusGeometry(900,115,5,16,4.5),'#6f6963',[0,1180,0],[FLAT,0,.5]],[boxShape(1700,90,110),'#4f4b49',[0,1180,0],[0,.35,0]],
+    // engines up in the air, and two fins
+    ...[[-150,-110],[150,-110],[0,150]].map(([x,z])=>[tube(190,110,330,8),'#4c4745',[x,2540,z]]),
+    [boxShape(1250,520,70),'#57524f',[0,2020,0],[0,0,.1]],[boxShape(70,420,980),'#4a4644',[0,1960,0]],
+    [boxShape(34,560,34),'#4c4745',[0,2800,0]],
+  ]);
+  hull.rotateZ(-.42);hull.rotateY(SHIP_TURN);
+  const mound=[[700,520,0,0],[520,760,-330,210],[460,600,300,-320],[430,460,380,330],[380,680,-250,-380]].map(([r,h,x,z],i)=>[new THREE.ConeGeometry(r,h,6),i%2?'#37302f':'#433a37',[x,h/2-30,z],[0,i,0]]);
+  return joinShapes([hull,join(mound),join([[boxShape(80,80,80),LAMP_GLOW,SHIP_LAMP]])]);
+}
+const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the golem's eyes
+const SHIP_TURN=1.2; // so it leans sideways as seen from the base
+const SHIP_LAMP=new THREE.Vector3(0,3100,0).applyEuler(new THREE.Euler(0,0,-.42)).applyAxisAngle(new THREE.Vector3(0,1,0),SHIP_TURN).toArray(); // on top of the mast
+/* several joined shapes as one */
+function joinShapes(shapes){
+  const whole=new THREE.BufferGeometry();
+  for(const name of['position','color','normal'])whole.setAttribute(name,new THREE.Float32BufferAttribute(shapes.flatMap(s=>Array.from(s.attributes[name].array)),3));
+  return whole;
+}
+
+/* The ground: a round planet of squares, each split in two. Its corners are a little high, so its flat faces are on average where the ground is. */
+function planetShape(){
+  const n=VIEW.groundSquares,position=[],normal=[],index=[],places=[];
+  for(const [out,right] of[[[0,1,0],[1,0,0]],[[0,-1,0],[1,0,0]],[[1,0,0],[0,0,1]],[[-1,0,0],[0,0,1]],[[0,0,1],[0,1,0]],[[0,0,-1],[0,1,0]]]){
+    const down=cross(out,right),first=places.length;
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+      const u=Math.tan((i/n*2-1)*Math.PI/4),v=Math.tan((j/n*2-1)*Math.PI/4),at=unit(out.map((o,k)=>o+right[k]*u+down[k]*v));
+      places.push(at);normal.push(...at);position.push(...at.map(a=>a*(RUSTY.radius+.6)));
+      if(i<n&&j<n){const a=first+j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;index.push(a,b,d,a,d,c)}
+    }
+  }
+  const shape=new THREE.BufferGeometry();
+  shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+  shape.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(position.length),3));shape.setIndex(index);
+  return{shape,places};
+}
+
+/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by. The base is at 0,0,0. */
 function baseShape(){
-  const at=(x,y,z)=>[BASE.x+x,y,BASE.y+z],post=BASE.squishRadius*.72;
+  const at=(x,y,z)=>[x,y,z],post=BASE.squishRadius*.72;
   return[
     [tube(BASE.squishRadius,BASE.squishRadius+4,2.4,28),'#c9a24a',at(0,1.2,0)],[tube(BASE.squishRadius-7,BASE.squishRadius-7,2,28),'#7c7a70',at(0,2.2,0)],
     ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(8,120,8),'#5f6360',at(x*post,60,z*post)]),
@@ -63,28 +130,5 @@ function baseShape(){
   ];
 }
 
-/* everything that never changes: far ground, walls round the map, gates between zones, the base and small stones */
-const SOLIDS=[]; // the walls and blocks that can hide the golem from the camera (see clearShare in src/logic/camera.js)
-function worldShape(){
-  // turned blocks count as the box around them
-  const solid=(w,h,d,color,[x,y,z],turn=0)=>{
-    const c=Math.abs(Math.cos(turn)),s=Math.abs(Math.sin(turn)),wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;
-    SOLIDS.push({x0:x-wide,x1:x+wide,y0:y-h/2,y1:y+h/2,z0:z-deep,z1:z+deep});
-    return[boxShape(w,h,d),color,[x,y,z],[0,turn,0]];
-  };
-  const post=BASE.squishRadius*.72;solid(post*2+16,12,post*2+16,'',[BASE.x,122,BASE.y]);solid(56,12,56,'',[BASE.x,90,BASE.y]); // the roof and press of the base, drawn by baseShape
-  const gateHalf=95,edge='#6e5744',parts=[
-    [boxShape(W+6000,4,H+6000),'#7a6350',[W/2,-6,H/2]],
-    solid(W+120,46,50,edge,[W/2,20,-27]),solid(W+120,46,50,edge,[W/2,20,H+27]),solid(50,46,H,edge,[-27,20,H/2]),solid(50,46,H,edge,[W+27,20,H/2]),
-    ...baseShape(),
-  ];
-  for(let z=1;z<ZONES.length;z++)for(const side of[-1,1])parts.push([boxShape(12,150,12),'#5f5348',[z*ZW,75,H/2+side*gateHalf]]);
-  // Bigger blocks beyond the walls and small stones on the ground, so you can feel yourself moving.
-  const random=seededRandom(RUSTY.layout.seed);
-  for(let i=0;i<26;i++){
-    const h=80+random()*200,x=-300+(W+600)*i/25;
-    parts.push(solid(90+random()*160,h,120,i%2?'#8a7461':'#7d6858',[x,h/2-6,i%2?-230-random()*200:H+230+random()*200],random()*.6-.3));
-  }
-  for(let i=0;i<260;i++)parts.push([boxShape(3+random()*6,2+random()*2,3+random()*5),i%3?'#7b6650':'#8f7a62',[random()*W,1,random()*H],[0,random()*3,0]]);
-  return join(parts);
-}
+/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];

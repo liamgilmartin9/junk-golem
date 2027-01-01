@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Junk Golem">
-<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -29,7 +29,8 @@
     <span class="stat">Belly <span id="belly">0/5</span></span>
     <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
-  <div id="map"><div></div><div></div><div></div><div></div><div></div><span id="dot"></span></div>
+  <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
+  <div id="where"></div>
   <div id="wrap"><canvas id="cv"></canvas><canvas id="cv3"></canvas>
     <div id="hud3">
       <div id="pops"></div>
@@ -41,6 +42,7 @@
       <button id="collectBtn" type="button">Collect</button>
       <div id="stats"></div>
     </div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -76,7 +78,7 @@
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Clean all 5 zones to turn Rusty green again.</p>
+    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>

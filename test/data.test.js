@@ -22,8 +22,8 @@ test('Belly, Wheels and Squisher have a value for every level, each better than 
   }
 });
 
-test('zones use junk types that exist, and every type has a tier with a name and a Scoop level', () => {
-  for (const { name, junk } of RUSTY.zones) {
+test('regions use junk types that exist, and every type has a tier with a name and a Scoop level', () => {
+  for (const { name, junk } of RUSTY.regions) {
     for (const { type, count } of junk) {
       assert.ok(JUNK.types[type], `${name} uses "${type}"`);
       assert.ok(Number.isInteger(count) && count > 0, `${name} has ${count} of ${type}`);

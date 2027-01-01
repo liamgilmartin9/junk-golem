@@ -4,16 +4,19 @@ import assert from 'node:assert/strict';
 import { aimedJunk, collectAimed, whyNot } from '../src/logic/aiming.js';
 import { loadSave, newGame } from '../src/logic/game.js';
 import { moveWhereLooking, nearBase, turnLook, turnToHome } from '../src/logic/looking.js';
+import { BASE_FRAME, frameTowards, placeFrom } from '../src/logic/planet.js';
 import { freeze } from './helpers/freeze.js';
 import { DATA, JUNK, VIEW } from './helpers/data.js';
 
 const { aimForgiveness, aimReach, eyeHeight, junkHeight } = VIEW;
 const { base } = DATA.rusty;
-const AT = { x: 1000, y: 400 };
+/* The golem's frame, on the side of the planet. */
+const AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 });
 /** A piece of junk this far ahead (east) of the golem and this far to its right. */
-const piece = (type, ahead, right = 0) => ({ type, zone: 1, x: AT.x + ahead, y: AT.y + right, r: JUNK.types[type].radius, rot: 0, alive: 1 });
-function game(junk, { x = AT.x, y = AT.y, ...save } = {}) {
-  return freeze(loadSave(DATA, newGame(DATA, junk), { px: x, py: y, ...save }));
+const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
+function game(junk, { frame = AT, ...save } = {}) {
+  const g = loadSave(DATA, newGame(DATA, junk), save);
+  return freeze({ ...g, golem: { ...g.golem, ...frame } });
 }
 /** Looking east, straight at a point this far ahead and this high. */
 const lookAt = (ahead, height, yaw = 0) => ({ yaw, pitch: Math.atan2(height - eyeHeight, ahead) });
@@ -39,18 +42,19 @@ test('rule: forward goes where the golem looks, and right goes to its right', ()
 });
 
 test('rule: the arrow points home only with junk in the Belly and away from the pad', () => {
-  const at = { x: base.x + 500, y: base.y, cargo: 5, slots: 5 };
-  near(Math.abs(turnToHome(DATA, game([], at), 0)), Math.PI); // behind
-  near(turnToHome(DATA, game([], at), Math.PI), 0); // ahead
-  near(turnToHome(DATA, game([], at), Math.PI / 2), Math.PI / 2); // to the right
-  near(turnToHome(DATA, game([], at), Math.PI / 2 + 8 * Math.PI), Math.PI / 2); // after many turns
+  const beside = d => ({ ...BASE_FRAME, at: placeFrom(DATA, BASE_FRAME, 0, d) }); // to the right of the base, so home is to the left
+  const at = { frame: beside(500), cargo: 5, slots: 5 };
+  near(Math.abs(turnToHome(DATA, game([], at), Math.PI / 2)), Math.PI); // behind
+  near(turnToHome(DATA, game([], at), -Math.PI / 2), 0); // ahead
+  near(turnToHome(DATA, game([], at), Math.PI), Math.PI / 2); // to the right
+  near(turnToHome(DATA, game([], at), Math.PI + 8 * Math.PI), Math.PI / 2); // after many turns
   assert.equal(turnToHome(DATA, game([], { ...at, cargo: 0, slots: 0 }), 0), null);
-  assert.equal(turnToHome(DATA, game([], { ...at, x: base.x + base.squishRadius - 1 }), 0), null);
+  assert.equal(turnToHome(DATA, game([], { ...at, frame: beside(base.squishRadius - 1) }), 0), null);
 });
 
 test('rule: the base can be used from close by', () => {
-  assert.equal(nearBase(DATA, game([], { x: base.x + VIEW.interactRadius - 1, y: base.y })), true);
-  assert.equal(nearBase(DATA, game([], { x: base.x + VIEW.interactRadius + 1, y: base.y })), false);
+  assert.equal(nearBase(DATA, game([], { frame: { ...BASE_FRAME, at: placeFrom(DATA, BASE_FRAME, VIEW.interactRadius - 1, 0) } })), true);
+  assert.equal(nearBase(DATA, game([], { frame: { ...BASE_FRAME, at: placeFrom(DATA, BASE_FRAME, VIEW.interactRadius + 1, 0) } })), false);
   assert.ok(VIEW.interactRadius > base.squishRadius, 'all of the pad counts');
 });
 
@@ -79,7 +83,7 @@ test('rule: collecting by aiming follows the Scoop and Belly rules', () => {
   const car = JUNK.types.car, look = lookAt(60, 25), top = DATA.upgrades.belly.capacity.length - 1;
   const g = game([piece('car', 60), piece('can', 900)], { scoop: car.tier, belly: top });
   const got = collectAimed(DATA, g, look);
-  assert.deepEqual(got.events, [{ type: 'collected', x: AT.x + 60, y: AT.y, value: car.value }]);
+  assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 60, 0), value: car.value }]);
   assert.deepEqual([got.game.save.cargo, got.game.save.slots, got.game.junk[0].alive, got.game.junk[1].alive], [car.value, car.space, 0, 1]);
 
   const small = game([piece('car', 60)], { scoop: car.tier - 1, belly: top });
@@ -95,7 +99,7 @@ test('rule: collecting by aiming follows the Scoop and Belly rules', () => {
 
 test('rule: aiming at the last piece finishes the planet too', () => {
   const { events, game: done } = collectAimed(DATA, { ...game([piece('can', 50)]), cleared: [1, 0, 1, 1, 1] }, lookAt(50, 8));
-  assert.deepEqual(events.map(e => e.type), ['collected', 'zoneCleaned', 'planetCleaned']);
+  assert.deepEqual(events.map(e => e.type), ['collected', 'regionCleaned', 'planetCleaned']);
   assert.equal(done.save.done, 1);
 });
 

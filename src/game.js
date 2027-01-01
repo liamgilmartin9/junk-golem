@@ -11,5 +11,5 @@ function update(dt){
   for(const step of STEPS)play(step(DATA,G,input));
   updateFeedback(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
-  $('dot').style.left=(G.golem.x/W*100)+'%';
+  moveMapDot();
 }

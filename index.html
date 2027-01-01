@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Junk Golem">
-<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -30,7 +30,13 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800;color:var(--acc);fle
 .stat b{color:var(--acc)}
 #map{display:flex;gap:4px;margin:0 12px 8px;position:relative}
 #map div{flex:1;height:10px;border-radius:5px;background:#8a6a4a}
-#dot{position:absolute;top:-3px;width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid #16231d;transform:translateX(-50%);flex:none!important}
+#map .here{outline:2px solid var(--ink)}
+#map .closed{opacity:.5}
+#where{margin:-5px 12px 6px;font-weight:700;font-size:14px;line-height:18px;min-height:18px}
+#mapBox{position:absolute;left:10px;bottom:10px;width:84px;height:84px;border-radius:50%;overflow:hidden;background:#16231d;box-shadow:0 0 0 3px #16231dcc;pointer-events:none;z-index:1}
+#globe{position:static}
+#dot{position:absolute;width:16px;height:16px;fill:var(--acc);stroke:#16231d;stroke-width:1.5}
+#shipDot{position:absolute;width:8px;height:8px;margin:-4px;background:var(--ink);border:2px solid #16231d;transform:rotate(45deg)}
 #wrap{flex:1;position:relative;border-radius:14px;overflow:hidden;margin:0 8px;background:#3a2c20}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#16231dee;color:var(--ink);padding:6px 14px;border-radius:12px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
@@ -68,17 +74,19 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 
 /* the 3D view fills the screen, with everything else on top of it */
 #cv3,#hud3,.v3 #cv{display:none}
-.v3{--hud:calc(env(safe-area-inset-top) + 96px)} /* where the counters and zone bar end */
+.v3{--hud:calc(env(safe-area-inset-top) + 115px)} /* where the counters and region bar end */
+.v3 #mapBox{left:calc(env(safe-area-inset-left) + 12px);top:calc(var(--hud) + 2px);bottom:auto}
 .v3 #cv3,.v3 #hud3{display:block}
 .v3 #wrap{position:fixed;inset:0;margin:0;border-radius:0}
-.v3 header,.v3 #map,.v3 footer{position:relative;z-index:1;pointer-events:none}
+.v3 header,.v3 #map,.v3 #where,.v3 footer{position:relative;z-index:1;pointer-events:none}
 .v3 footer{margin-top:auto}
 .v3 footer button{pointer-events:auto;touch-action:manipulation}
 .v3 .stat{background:#233629e6}
 .v3 h1{text-shadow:0 1px 3px #000a}
 .v3 #map div{box-shadow:0 0 0 1px #0006}
+.v3 #where{text-shadow:0 1px 3px #000,0 0 6px #000a}
 .v3 #hint{color:var(--ink);text-shadow:0 1px 3px #000,0 0 6px #000a}
-.v3 #toast{top:calc(var(--hud) + 60px);z-index:1}
+.v3 #toast{top:calc(var(--hud) + 94px);z-index:2}
 #hud3{position:absolute;inset:0;pointer-events:none;overflow:hidden;font-weight:700}
 #aimAt{position:absolute;inset:0}
 #aim{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px;border-radius:50%;border:2px solid #fff9;box-shadow:0 0 0 1px #0006}
@@ -103,9 +111,9 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #zoomBtns button{width:48px;height:48px;padding:0;border-radius:50%;font-size:28px;line-height:1;color:var(--ink);background:#233629d9;border:2px solid #fff6;pointer-events:auto;touch-action:none}
 #zoomBtns button:active{background:var(--panel);transform:scale(.94)}
 .touch #zoomBtns{right:calc(env(safe-area-inset-right) + 46px);bottom:calc(env(safe-area-inset-bottom) + 210px)}
-#stats{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 150px);font:12px/1.4 ui-monospace,monospace;white-space:pre;background:#000a;padding:4px 8px;border-radius:6px}
+#stats{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 215px);font:12px/1.4 ui-monospace,monospace;white-space:pre;background:#000a;padding:4px 8px;border-radius:6px}
 #stats:empty{display:none}
-@media(min-width:600px){.v3{--hud:calc(env(safe-area-inset-top) + 60px)}}
+@media(min-width:600px){.v3{--hud:calc(env(safe-area-inset-top) + 79px)}}
 @media(max-height:480px){
   .touch #stick{top:calc(100% - env(safe-area-inset-bottom) - 130px)}.touch #collectBtn{bottom:calc(env(safe-area-inset-bottom) + 76px)}
   .touch #zoomBtns{right:calc(env(safe-area-inset-right) + 132px);bottom:calc(env(safe-area-inset-bottom) + 70px)}
@@ -120,7 +128,8 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
     <span class="stat">Belly <span id="belly">0/5</span></span>
     <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
-  <div id="map"><div></div><div></div><div></div><div></div><div></div><span id="dot"></span></div>
+  <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
+  <div id="where"></div>
   <div id="wrap"><canvas id="cv"></canvas><canvas id="cv3"></canvas>
     <div id="hud3">
       <div id="pops"></div>
@@ -132,6 +141,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <button id="collectBtn" type="button">Collect</button>
       <div id="stats"></div>
     </div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -167,7 +177,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Clean all 5 zones to turn Rusty green again.</p>
+    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>
@@ -205,9 +215,9 @@ const DATA={
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
 "junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":8,"space":2,"radius":14,"metal":false},"tire":{"tier":2,"value":30,"space":7,"radius":15,"metal":true},"bike":{"tier":2,"value":36,"space":7,"radius":18,"metal":true},"car":{"tier":3,"value":180,"space":11,"radius":30,"metal":true},"chunk":{"tier":4,"value":800,"space":20,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
 "oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"helpers":6,"wind":3,"magnet":1}},
-"rusty":{"height":900,"zoneWidth":600,"base":{"x":110,"y":450,"squishRadius":78},"zones":[{"name":"Can Pile","junk":[{"type":"can","count":800}]},{"name":"Old Street","junk":[{"type":"box","count":640},{"type":"can","count":600}]},{"name":"Scrap Fields","junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}]},{"name":"Car Dump","junk":[{"type":"car","count":270},{"type":"tire","count":400}]},{"name":"The Big Heap","junk":[{"type":"chunk","count":105,"pile":{"x":2690,"y":450,"radius":280}},{"type":"car","count":150},{"type":"tire","count":285}]}],"windmillSpots":[{"x":55,"y":250},{"x":55,"y":650},{"x":240,"y":110}],"layout":{"seed":7,"triesPerPiece":400,"sideMargin":50,"topMargin":70,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"plantsPerZone":80}},
+"rusty":{"radius":5586,"base":{"squishRadius":78},"borderBend":3,"regions":[{"name":"Rust Flats","needsScoop":0,"ground":"#9c6a48","land":{"away":0,"bearing":0,"radius":20},"junk":[{"type":"can","count":800}],"piles":[{"away":2.6,"bearing":0,"radius":300,"share":50},{"away":7.5,"bearing":40,"radius":170,"share":10},{"away":7.5,"bearing":120,"radius":170,"share":10},{"away":7.5,"bearing":240,"radius":170,"share":10},{"away":7.5,"bearing":320,"radius":170,"share":10}],"rocks":[{"shape":"mesa","count":9,"size":[0.8,1.7],"radius":120,"height":110},{"shape":"pylon","count":7,"size":[0.9,1.4],"radius":22,"height":330}]},{"name":"Tire Swamp","needsScoop":1,"ground":"#6b6a3c","land":{"from":60,"to":180},"junk":[{"type":"box","count":640},{"type":"can","count":600}],"piles":[{"away":28,"bearing":95,"radius":260,"share":30},{"away":28,"bearing":145,"radius":260,"share":30},{"away":33,"bearing":120,"radius":260,"share":30},{"away":48,"bearing":135,"radius":150,"share":10}],"rocks":[{"shape":"tireStack","count":60,"size":[0.8,1.9],"radius":75,"height":300},{"shape":"tireArch","count":50,"size":[0.8,2],"radius":110,"height":170}]},{"name":"Scrap Canyon","needsScoop":2,"ground":"#66788a","land":{"from":180,"to":300},"junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}],"piles":[{"away":28,"bearing":215,"radius":250,"share":30},{"away":28,"bearing":265,"radius":250,"share":30},{"away":33,"bearing":240,"radius":250,"share":30},{"away":48,"bearing":225,"radius":160,"share":10}],"rocks":[{"shape":"cliff","count":75,"size":[0.8,1.8],"radius":150,"height":420},{"shape":"slab","count":45,"size":[0.7,1.5],"radius":80,"height":210}]},{"name":"Car Graveyard","needsScoop":3,"ground":"#a99a88","land":{"from":300,"to":420},"junk":[{"type":"car","count":270},{"type":"tire","count":400}],"piles":[{"away":28,"bearing":335,"radius":260,"share":30},{"away":28,"bearing":25,"radius":260,"share":30},{"away":33,"bearing":0,"radius":260,"share":30},{"away":48,"bearing":345,"radius":160,"share":10}],"rocks":[{"shape":"carTower","count":60,"size":[0.8,1.6],"radius":75,"height":330},{"shape":"carNose","count":45,"size":[0.9,1.5],"radius":45,"height":150}]},{"name":"Junk Mountain","needsScoop":4,"ground":"#4d4441","land":{"away":150,"bearing":0,"radius":70},"junk":[{"type":"chunk","count":105},{"type":"car","count":150},{"type":"tire","count":285}],"piles":[{"away":88,"bearing":0,"radius":330,"share":35},{"away":91,"bearing":12,"radius":300,"share":25},{"away":91,"bearing":348,"radius":300,"share":25},{"away":112,"bearing":0,"radius":250,"share":10},{"away":134,"bearing":0,"radius":200,"share":5}],"rocks":[{"shape":"peak","count":130,"size":[0.7,2.2],"radius":190,"height":420},{"shape":"girders","count":70,"size":[0.8,1.6],"radius":50,"height":260}]}],"landmark":{"name":"Crashed colony ship","away":150,"bearing":0,"footRadius":760,"footHeight":1500,"realWithin":25,"leastCloser":0.1,"sinksAfter":160,"mostHaze":0.55},"ridge":{"every":75,"size":[0.8,1.5],"height":95,"inside":55,"signsEvery":800},"windmillSpots":[{"x":-55,"y":-200},{"x":-55,"y":200},{"x":-210,"y":0}],"layout":{"seed":7,"triesPerPiece":400,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"triesForRocks":60000,"gapAroundRocks":90,"gapAtBorders":160,"plants":12000,"stones":20000}},
 "upgrades":{"scoop":{"name":"Scoop","costs":[400,3400,9000,42000]},"belly":{"name":"Belly","costs":[40,110,260,1400,4200,5000,6500,32000,40000,54000,110000],"capacity":[6,8,10,12,14,16,18,20,22,24,27,30]},"wheels":{"name":"Wheels","costs":[80,2200,6000,20000,80000],"speed":[130,144,158,174,191,210]},"squish":{"name":"Squisher","costs":[160,1100,2500,4400,6000,9000,36000,44000,90000,120000,130000],"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7]},"helper":{"name":"Helper bot","costs":[9000,16000,28000,45000,70000,100000]},"wind":{"name":"Windmill","costs":[4000,15000,30000],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[11000],"range":130,"pullSpeed":180,"extraReach":6}},
-"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":350,"fogEndsAt":2400,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60}
+"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60}
 };
 
 /* ===== src/logic/random.js ===== */
@@ -221,63 +231,265 @@ function seededRandom(s) {
   };
 }
 
-/* ===== src/logic/layout.js ===== */
-/* Where the junk and plants go. Saves list junk by position in this order, so
-   changing how this uses `random` would break old saves. */
+/* ===== src/logic/planet.js ===== */
+/* Places and ways on a round planet. Its middle is at 0,0,0.
+     at: a place on the ground, as an arrow of length 1 from the middle of the planet, [x, y, z]
+     frame: {at, east}: a place, and an arrow along the ground there. Angle 0 is that way, and angles
+       grow to the right. A frame moves along with whoever walks, so a straight walk keeps its angle and there
+       are no poles where directions go wrong.
+     Close to a frame everything works as on a flat map: x along `east` and y to its right, in map units. */
 
-/** Every piece of junk on a new planet. */
+const RADIANS = Math.PI / 180;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** s of one arrow and t of another, added up. */
+const mix3 = (a, s, b, t) => [a[0] * s + b[0] * t, a[1] * s + b[1] * t, a[2] * s + b[2] * t];
+/** The same arrow, 1 long. */
+const unit = a => { const d = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / d, a[1] / d, a[2] / d]; };
+/** The arrow along the ground to the right of `east`. */
+const rightOf = ({ at, east }) => cross(east, at);
+
+/** A frame at this place, when it doesn't matter which way it faces. Always the same one for the same place. */
+function frameAt(at) {
+  const other = Math.abs(at[1]) < 0.9 ? [0, 1, 0] : [0, 0, 1];
+  return { at, east: unit(cross(other, at)) };
+}
+
+/** How far apart two places are, walking. */
+const distanceBetween = (data, a, b) => 2 * data.rusty.radius * Math.asin(Math.min(1, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) / 2));
+
+/** A quick check whether two places are closer than `range`. nearness: see nearnessOf. */
+const isNear = (a, b, nearness) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] > nearness;
+/** What isNear needs for this range in map units. */
+const nearnessOf = (data, range) => Math.cos(Math.min(Math.PI, range / data.rusty.radius));
+
+/** Where a place is from this frame: {x, y}, in map units along the ground. The distance and direction are right however far it is. */
+function localSpot(data, frame, place) {
+  const { at, east } = frame, right = rightOf(frame), x = dot(place, east), y = dot(place, right), side = Math.hypot(x, y), up = dot(place, at);
+  if (side < 1e-12) return { x: up < 0 ? Math.PI * data.rusty.radius : 0, y: 0 };
+  const stretch = data.rusty.radius * Math.atan2(side, up) / side;
+  return { x: x * stretch, y: y * stretch };
+}
+
+/** The frame after moving x along `east` and y to the right, in one straight line over the ground. */
+function moveFrame(data, frame, x, y) {
+  const d = Math.hypot(x, y);
+  if (!d) return frame;
+  const { at, east } = frame, right = rightOf(frame), cos = x / d, sin = y / d, angle = d / data.rusty.radius, c = Math.cos(angle), s = Math.sin(angle);
+  const ahead = mix3(east, cos, right, sin), side = mix3(right, cos, east, -sin);
+  const newAt = unit(mix3(at, c, ahead, s)), turned = mix3(mix3(ahead, c, at, -s), cos, side, -sin);
+  return { at: newAt, east: unit(mix3(turned, 1, newAt, -dot(turned, newAt))) }; // exact again, so small errors don't add up
+}
+const placeFrom = (data, frame, x, y) => moveFrame(data, frame, x, y).at;
+
+/** The base is on top of the planet. Bearing 0 is its `east`. */
+const BASE_FRAME = { at: [0, 1, 0], east: [1, 0, 0] };
+/** The frame at so many degrees away from a place, in the direction `bearing`, also in degrees. Used by the map in data/. */
+function frameTowards(data, from, { away, bearing }) {
+  const d = away * RADIANS * data.rusty.radius;
+  return moveFrame(data, from, d * Math.cos(bearing * RADIANS), d * Math.sin(bearing * RADIANS));
+}
+/** Where a place is from the base: {away, bearing from 0 to 360}, in degrees. */
+function fromBase(data, place, from = BASE_FRAME) {
+  const { x, y } = localSpot(data, from, place);
+  return { away: Math.hypot(x, y) / data.rusty.radius / RADIANS, bearing: (Math.atan2(y, x) / RADIANS + 360) % 360 };
+}
+
+/* Saves keep a place as three whole numbers from -10000 to 10000. */
+const SAVED_LENGTH = 10000;
+const savedPlace = at => ({ px: Math.round(at[0] * SAVED_LENGTH), py: Math.round(at[1] * SAVED_LENGTH), pz: Math.round(at[2] * SAVED_LENGTH) });
+const readPlace = ({ px, py, pz }) => unit([px, py, pz]);
+
+/* ===== src/logic/regions.js ===== */
+/* Regions: where they are, which are open, and how clean they are.
+   In data/rusty.json a region's `land` is a circle {away, bearing, radius}, or everything outside the
+   circles between two bearings from the base {from, to}. All in degrees. */
+
+/** Borders bend a little, so they don't look drawn with a ruler. In degrees, for a direction in degrees. */
+const borderBend = (data, degrees) => data.rusty.borderBend * (Math.sin(3 * degrees * RADIANS) + 0.5 * Math.sin(7 * degrees * RADIANS + 1));
+
+const centers = new WeakMap();
+/** The frame in the middle of a round region. Kept, because it is asked for all the time. */
+function regionCenter(data, land) {
+  if (!centers.has(land)) centers.set(land, land.away ? frameTowards(data, BASE_FRAME, land) : BASE_FRAME);
+  return centers.get(land);
+}
+
+/** The number of the region this place is in. */
+function regionAt(data, at) {
+  const { regions } = data.rusty, home = fromBase(data, at);
+  for (let i = 0; i < regions.length; i++) {
+    const { land } = regions[i];
+    if (!land.radius) continue;
+    const spot = land.away ? fromBase(data, at, regionCenter(data, land)) : home;
+    if (spot.away < land.radius + borderBend(data, spot.bearing)) return i;
+  }
+  const bearing = (home.bearing - borderBend(data, home.away) + 360) % 360;
+  return regions.findIndex(({ land }) => !land.radius && (bearing - land.from + 360) % 360 < land.to - land.from);
+}
+
+/** A region opens with the Scoop level its junk needs. */
+const regionOpen = (data, save, region) => save.scoop >= data.rusty.regions[region].needsScoop;
+
+/** How many of these pieces are in each region. */
+function countByRegion(data, junk) {
+  const counts = data.rusty.regions.map(() => 0);
+  junk.forEach(j => counts[j.region]++);
+  return counts;
+}
+const countLeft = (data, junk) => countByRegion(data, junk.filter(j => j.alive));
+
+/** How clean a region is, from 0 to 1. */
+const cleanFraction = (game, region) => game.regionTotal[region] ? 1 - game.regionLeft[region] / game.regionTotal[region] : 1;
+
+/** The planet's cleaned percent. Rounds down, so 100 means nothing is left. */
+function cleanedPercent(game) {
+  const left = game.regionLeft.reduce((a, b) => a + b, 0);
+  return Math.floor((1 - left / game.junk.length) * 100);
+}
+
+/** Where the landmark seems to stand from here: {x, y} in map units. It really stands at data.rusty.landmark. From far away it
+    seems closer than it is, or the planet would hide it. Only very close to the opposite side it sinks out of sight. */
+function landmarkSpot(data, frame) {
+  const { landmark, radius } = data.rusty, { realWithin, leastCloser, sinksAfter } = landmark;
+  const spot = localSpot(data, frame, frameTowards(data, BASE_FRAME, landmark).at), d = Math.hypot(spot.x, spot.y), away = d / radius / RADIANS;
+  if (away <= realWithin) return { ...spot, away };
+  const seems = realWithin + (Math.min(away, sinksAfter) - realWithin) * leastCloser + Math.max(0, away - sinksAfter);
+  return { x: spot.x * seems / away, y: spot.y * seems / away, away };
+}
+
+/** Takes junk piece number i off the ground. It counts as cleaned right away. */
+function takeJunk(data, game, i) {
+  const junk = game.junk.slice();
+  junk[i] = { ...junk[i], alive: 0 };
+  const region = junk[i].region, regionLeft = countLeft(data, junk);
+  const next = { ...game, junk, regionLeft };
+  if (game.cleared[region] || regionLeft[region] > 0) return { game: next, events: [] };
+
+  next.cleared = game.cleared.map((c, z) => z === region ? 1 : c);
+  const events = [{ type: 'regionCleaned', region }];
+  if (next.cleared.every(Boolean) && !game.save.done) {
+    next.save = { ...game.save, done: 1 };
+    events.push({ type: 'planetCleaned' });
+  }
+  return { game: next, events };
+}
+
+/* ===== src/logic/layout.js ===== */
+/* Where the junk, rocks, plants and borders go. Saves list junk by position in this order:
+   region by region, and type by type as in data/rusty.json. */
+
+/** A place anywhere on the planet, all equally likely. */
+function anyPlace(random) {
+  const up = random() * 2 - 1, turn = random() * 2 * Math.PI, side = Math.sqrt(1 - up * up);
+  return [side * Math.cos(turn), up, side * Math.sin(turn)];
+}
+
+/** Places near the base that stay free: [place, how far around it]. */
+const keptFree = (data, more = 0) => [[BASE_FRAME.at, data.rusty.layout.clearAroundBase + more],
+  ...data.rusty.windmillSpots.map(({ x, y }) => [placeFrom(data, BASE_FRAME, x, y), data.rusty.layout.clearAroundWindmills + more])];
+
+/** Every piece of junk on a new planet, heaped in the piles of its region. */
 function layoutJunk(data, random) {
-  const { base, height, layout, windmillSpots, zones, zoneWidth } = data.rusty;
-  const junk = [];
-  /* The pieces placed so far, by the square of the map they are in, so a new piece is only compared with the ones around it. */
-  const square = 2 * Math.max(...Object.values(data.junk.types).map(type => type.radius)) * layout.closeness, placed = new Map();
+  const { layout, regions } = data.rusty, junk = [], free = keptFree(data);
+  const heaps = regions.map(({ piles }) => piles.map(pile => ({ ...pile, frame: frameTowards(data, BASE_FRAME, pile), placed: new Map() })));
+  /* The pieces in each heap are kept by the square they are in, so a new piece is only compared with the ones around it. */
+  const square = 2 * Math.max(...Object.values(data.junk.types).map(type => type.radius)) * layout.closeness;
   const squareOf = (x, y) => `${Math.floor(x / square)},${Math.floor(y / square)}`;
-  const crowded = (x, y, radius) => {
+  const crowded = ({ placed }, x, y, radius) => {
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
       for (const j of placed.get(squareOf(x + a * square, y + b * square)) ?? []) if (Math.hypot(j.x - x, j.y - y) < (j.r + radius) * layout.closeness) return true;
     }
     return false;
   };
-  /* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
-  function place(type, zone, pile) {
-    const { radius } = data.junk.types[type];
+  function place(type, region) {
+    const { radius } = data.junk.types[type], total = heaps[region].reduce((sum, { share }) => sum + share, 0);
     for (let k = 0; k < layout.triesPerPiece; k++) {
-      let x, y;
-      if (pile) {
-        const a = random() * Math.PI * 2, d = Math.sqrt(random()) * pile.radius;
-        x = pile.x + Math.cos(a) * d; y = pile.y + Math.sin(a) * d;
-      } else {
-        x = zone * zoneWidth + layout.sideMargin + random() * (zoneWidth - 2 * layout.sideMargin);
-        y = layout.topMargin + random() * (height - 2 * layout.topMargin);
-      }
-      if (Math.hypot(x - base.x, y - base.y) < layout.clearAroundBase) continue;
-      if (windmillSpots.some(m => Math.hypot(m.x - x, m.y - y) < layout.clearAroundWindmills)) continue;
-      if (crowded(x, y, radius)) continue;
-      const piece = { type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 }, near = squareOf(x, y);
-      junk.push(piece); placed.set(near, [...placed.get(near) ?? [], piece]);
+      let pick = random() * total;
+      const heap = heaps[region].find(({ share }) => (pick -= share) < 0) ?? heaps[region][0];
+      const a = random() * Math.PI * 2, d = Math.sqrt(random()) * heap.radius, x = Math.cos(a) * d, y = Math.sin(a) * d;
+      if (crowded(heap, x, y, radius)) continue;
+      const at = placeFrom(data, heap.frame, x, y);
+      if (free.some(([spot, around]) => distanceBetween(data, spot, at) < around)) continue;
+      const near = squareOf(x, y);
+      heap.placed.set(near, [...heap.placed.get(near) ?? [], { x, y, r: radius }]);
+      junk.push({ type, region, at, r: radius, rot: random() * 6.28, alive: 1 });
       return;
     }
+    throw new Error(`No room for ${type} in ${regions[region].name}. Make a pile in data/rusty.json bigger.`);
   }
-  zones.forEach((zone, z) => zone.junk.forEach(({ type, count, pile }) => {
-    for (let i = 0; i < count; i++) place(type, z, pile);
+  regions.forEach((region, z) => region.junk.forEach(({ type, count }) => {
+    for (let i = 0; i < count; i++) place(type, z);
   }));
   return junk;
 }
 
-/** Plants, each with how clean its zone must be (`th`) before it shows. */
-function layoutPlants(data, random) {
-  const { height, layout, zones, zoneWidth } = data.rusty;
-  const plants = [];
-  for (let z = 0; z < zones.length; z++) {
-    for (let i = 0; i < layout.plantsPerZone; i++) {
-      const th = random();
-      plants.push({
-        z, x: z * zoneWidth + 15 + random() * (zoneWidth - 30), y: 25 + random() * (height - 50),
-        th, k: th > .8 ? 2 : th > .45 ? 1 : 0, c: ['#ffd84a', '#ff86b0', '#ffffff', '#9ad7ff'][i % 4], s: .7 + random() * .6,
-      });
-    }
+/** Big things that stay: {at, region, shape, size, turn, r, height}. The golem walks around them. They keep clear of each other, the base, the piles and the borders. */
+function layoutRocks(data, random) {
+  const { landmark, layout, radius, regions } = data.rusty, rocks = [], taken = [];
+  const take = (at, around) => taken.push({ at, cos: Math.cos(around / radius), sin: Math.sin(around / radius) });
+  const ship = frameTowards(data, BASE_FRAME, landmark);
+  rocks.push({ at: ship.at, region: regionAt(data, ship.at), shape: 'landmark', size: 1, turn: 0, r: landmark.footRadius, height: landmark.footHeight });
+  for (const [at, around] of keptFree(data, 120)) take(at, around);
+  for (const pile of regions.flatMap(({ piles }) => piles)) take(frameTowards(data, BASE_FRAME, pile).at, pile.radius + layout.gapAroundRocks);
+  take(ship.at, landmark.footRadius + layout.gapAroundRocks);
+  const wanted = regions.map(({ rocks: kinds }) => kinds.flatMap(kind => Array(kind.count).fill(kind)));
+  for (let k = 0; k < layout.triesForRocks && wanted.some(list => list.length); k++) {
+    const at = anyPlace(random), region = regionAt(data, at), [kind] = wanted[region], grow = random(), turn = random() * 6.28;
+    if (!kind) continue;
+    const size = kind.size[0] + (kind.size[1] - kind.size[0]) * grow, r = kind.radius * size;
+    const cos = Math.cos(r / radius), sin = Math.sin(r / radius);
+    if (taken.some(spot => isNear(at, spot.at, spot.cos * cos - spot.sin * sin))) continue; // the same as nearnessOf(around + r), but quicker
+    const frame = frameAt(at), edge = r + layout.gapAtBorders;
+    if (![0, 1, 2, 3, 4, 5, 6, 7].every(i => regionAt(data, placeFrom(data, frame, edge * Math.cos(i * Math.PI / 4), edge * Math.sin(i * Math.PI / 4))) === region)) continue;
+    wanted[region].shift();
+    rocks.push({ at, region, shape: kind.shape, size, turn, r, height: kind.height * size });
+    take(at, r + layout.gapAroundRocks);
   }
-  return plants;
+  return rocks;
+}
+/** Plants, each with how clean its region must be (`th`) before it shows. */
+function layoutPlants(data, random) {
+  return Array.from({ length: data.rusty.layout.plants }, (_, i) => {
+    const at = anyPlace(random), th = random();
+    return { at, region: regionAt(data, at), th, k: th > .8 ? 2 : th > .45 ? 1 : 0, c: ['#ffd84a', '#ff86b0', '#ffffff', '#9ad7ff'][i % 4], s: .7 + random() * .6 };
+  });
+}
+
+/** Small stones all over the planet, just to look at. */
+const layoutStones = (data, random) => Array.from({ length: data.rusty.layout.stones }, () => ({ at: anyPlace(random), turn: random() * 3, size: random() }));
+
+/** Every border, as spots along it: {at, east: along the border, sides: [the region on the left, the one on the right]}. */
+function layoutBorders(data, every) {
+  const { radius, regions } = data.rusty, spots = [], step = every / radius * 180 / Math.PI;
+  const add = (frame, next) => {
+    const along = localSpot(data, frame, next), d = Math.hypot(along.x, along.y), x = along.x / d, y = along.y / d;
+    const sides = [-1, 1].map(side => regionAt(data, placeFrom(data, frame, -y * 30 * side, x * 30 * side)));
+    if (sides[0] !== sides[1]) spots.push({ at: frame.at, next, sides });
+  };
+  const circle = land => { // all around a round region
+    const center = regionCenter(data, land), spot = bearing => frameTowards(data, center, { away: land.radius + borderBend(data, bearing), bearing });
+    const turn = step / Math.sin(land.radius * Math.PI / 180);
+    for (let bearing = 0; bearing < 360; bearing += turn) add(spot(bearing), spot(bearing + turn).at);
+  };
+  const line = land => { // from the base to the far side, where one part begins
+    const spot = away => frameTowards(data, BASE_FRAME, { away, bearing: land.from + borderBend(data, away) });
+    for (let away = step; away < 180 - step; away += step) add(spot(away), spot(away + step).at);
+  };
+  for (const { land } of regions) if (land.radius) circle(land); else line(land);
+  return spots;
+}
+
+/** The ridges of packed scrap that close off regions: {at, region: the closed one, turn, size, r, height}. Each goes away when its region opens. */
+function layoutRidges(data, random) {
+  const { regions, ridge } = data.rusty;
+  return layoutBorders(data, ridge.every).flatMap(({ at, next, sides }) => {
+    const [one, two] = sides.map(region => regions[region].needsScoop);
+    if (one === two) return [];
+    const inside = one > two ? -1 : 1, frame = frameAt(at), along = localSpot(data, frame, next), d = Math.hypot(along.x, along.y);
+    const grow = random(), size = ridge.size[0] + (ridge.size[1] - ridge.size[0]) * grow, back = ridge.inside + random() * 20;
+    return [{ at: placeFrom(data, frame, -along.y / d * back * inside, along.x / d * back * inside), region: sides[one > two ? 0 : 1], turn: random() * 6.28, size, r: 60 * size, height: ridge.height * size }];
+  });
 }
 
 /* ===== src/logic/moves.js ===== */
@@ -300,64 +512,48 @@ function moveFromDrag(dx, dy, radius) {
   return { x: dx / radius, y: dy / radius };
 }
 
-/* ===== src/logic/zones.js ===== */
-/* Zones, and how clean they are. */
-
-const zonesWide = data => data.rusty.zoneWidth * data.rusty.zones.length;
-const zoneAt = (data, x) => Math.min(data.rusty.zones.length - 1, Math.floor(x / data.rusty.zoneWidth));
-
-/** How many of these pieces are in each zone. */
-function countByZone(data, junk) {
-  const counts = data.rusty.zones.map(() => 0);
-  junk.forEach(j => counts[j.zone]++);
-  return counts;
-}
-const countLeft = (data, junk) => countByZone(data, junk.filter(j => j.alive));
-
-/** How clean a zone is, from 0 to 1. */
-const cleanFraction = (game, z) => game.zoneTotal[z] ? 1 - game.zoneLeft[z] / game.zoneTotal[z] : 1;
-
-/** The planet's cleaned percent. Rounds down, so 100 means nothing is left. */
-function cleanedPercent(game) {
-  const left = game.zoneLeft.reduce((a, b) => a + b, 0);
-  return Math.floor((1 - left / game.junk.length) * 100);
-}
-
-/** Takes junk piece number i off the ground. It counts as cleaned right away. */
-function takeJunk(data, game, i) {
-  const junk = game.junk.slice();
-  junk[i] = { ...junk[i], alive: 0 };
-  const zone = junk[i].zone, zoneLeft = countLeft(data, junk);
-  const next = { ...game, junk, zoneLeft };
-  if (game.cleared[zone] || zoneLeft[zone] > 0) return { game: next, events: [] };
-
-  next.cleared = game.cleared.map((c, z) => z === zone ? 1 : c);
-  const events = [{ type: 'zoneCleaned', zone }];
-  if (next.cleared.every(Boolean) && !game.save.done) {
-    next.save = { ...game.save, done: 1 };
-    events.push({ type: 'planetCleaned' });
-  }
-  return { game: next, events };
-}
-
 /* ===== src/logic/driving.js ===== */
-/** Step: moves and turns the golem, keeps it on the map, and notices a new zone. */
-function driveGolem(data, game, { move, dt }) {
-  const { bodyRadius, turnSpeed } = data.bots.golem;
-  const speed = data.upgrades.wheels.speed[game.save.wheels];
-  let { x, y, a } = game.golem;
-  if (move.x || move.y) {
-    x += move.x * speed * dt; y += move.y * speed * dt;
-    let turn = Math.atan2(move.y, move.x) - a;
-    turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
-    a += turn * Math.min(1, dt * turnSpeed);
-  }
-  x = Math.max(bodyRadius, Math.min(zonesWide(data) - bodyRadius, x));
-  y = Math.max(bodyRadius, Math.min(data.rusty.height - bodyRadius, y));
+/* golem: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
 
-  const zone = zoneAt(data, x);
-  const events = zone !== game.zone && game.zone >= 0 ? [{ type: 'enteredZone', zone }] : [];
-  return { game: { ...game, golem: { x, y, a }, zone }, events };
+/** One move over the ground, in map units. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
+function stepOver(data, game, x, y) {
+  const here = regionAt(data, game.golem.at);
+  let closed = null;
+  for (const degrees of [0, 20, -20, 40, -40, 60, -60, 80, -80]) {
+    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, game.golem, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
+    if (region === here || regionOpen(data, game.save, region)) return { frame, region, closed };
+    closed ??= region;
+  }
+  return { frame: game.golem, region: here, closed };
+}
+
+/** Pushes the golem out of the big things that stay. */
+function aroundRocks(data, game, frame) {
+  const { bodyRadius } = data.bots.golem;
+  for (const rock of game.rocks) {
+    const touching = rock.r + bodyRadius;
+    if (!isNear(frame.at, rock.at, nearnessOf(data, touching))) continue;
+    const { x, y } = localSpot(data, frame, rock.at), d = distanceBetween(data, frame.at, rock.at);
+    if (d < touching) frame = moveFrame(data, frame, d ? x - x / d * touching : touching, d ? y - y / d * touching : 0);
+  }
+  return frame;
+}
+
+/** Step: moves and turns the golem, and notices a new or a closed region. */
+function driveGolem(data, game, { move, dt }) {
+  const { turnSpeed } = data.bots.golem, speed = data.upgrades.wheels.speed[game.save.wheels];
+  const events = [];
+  let { golem, region } = game;
+  if (move.x || move.y) {
+    const went = stepOver(data, game, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame);
+    let turn = Math.atan2(move.y, move.x) - golem.a;
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
+    golem = { at, east, a: golem.a + turn * Math.min(1, dt * turnSpeed) };
+    region = went.region;
+    if (went.closed !== null) events.push({ type: 'regionClosed', region: went.closed });
+  } else if (region < 0) region = regionAt(data, golem.at);
+  if (region !== game.region && game.region >= 0) events.push({ type: 'enteredRegion', region });
+  return { game: { ...game, golem, region }, events };
 }
 
 /* ===== src/logic/belly.js ===== */
@@ -387,34 +583,37 @@ function magnetPulls(data, save, junk, distance) {
 /** The junk, moved closer to the golem. */
 function pullJunk(data, junk, golem, dt) {
   const { pullSpeed } = data.upgrades.magnet;
-  const dx = junk.x - golem.x, dy = junk.y - golem.y, d = Math.hypot(dx, dy) || 1;
-  return { ...junk, x: junk.x - dx / d * pullSpeed * dt, y: junk.y - dy / d * pullSpeed * dt };
+  const { x, y } = localSpot(data, golem, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
+  return { ...junk, at: placeFrom(data, golem, x * left, y * left) };
 }
 
 /* ===== src/logic/collecting.js ===== */
-/** Each Scoop level picks up one more tier of junk, which opens the next zone. */
+/** Each Scoop level picks up one more tier of junk, which opens the next region. */
 const canScoop = (data, save, type) => data.junk.types[type].tier <= save.scoop;
+
+/** The radius of the widest kind of junk. */
+const widestJunk = data => Math.max(...Object.values(data.junk.types).map(type => type.radius));
 
 /** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that is too big. */
 function collectJunk(data, game, { dt }) {
   const { bodyRadius } = data.bots.golem;
   const reach = golemReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
-  const events = [];
+  const nearby = nearnessOf(data, near + widestJunk(data)), events = [];
   for (let i = 0; i < game.junk.length; i++) {
     let j = game.junk[i];
-    if (!j.alive || Math.abs(j.x - game.golem.x) > j.r + near) continue; // most junk is far away, so that is checked first
-    let dx = j.x - game.golem.x, dy = j.y - game.golem.y, d = Math.hypot(dx, dy) || 1;
+    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) continue; // most junk is far away, so that is checked first
+    let { x: dx, y: dy } = localSpot(data, game.golem, j.at), d = Math.hypot(dx, dy) || 1;
     if (d > j.r + near) continue;
     const can = canScoop(data, game.save, j.type), fits = fitsInBelly(data, game.save, j.type);
     if (can && fits && magnetPulls(data, game.save, j, d)) {
       j = pullJunk(data, j, game.golem, dt);
       const junk = game.junk.slice(); junk[i] = j;
       game = { ...game, junk };
-      dx = j.x - game.golem.x; dy = j.y - game.golem.y; d = Math.hypot(dx, dy) || 1;
+      ({ x: dx, y: dy } = localSpot(data, game.golem, j.at)); d = Math.hypot(dx, dy) || 1;
     }
     if (!(d < j.r + reach)) continue;
     if (can && fits) {
-      events.push({ type: 'collected', x: j.x, y: j.y, value: data.junk.types[j.type].value });
+      events.push({ type: 'collected', at: j.at, value: data.junk.types[j.type].value });
       const taken = takeJunk(data, { ...game, save: addToBelly(data, game.save, j.type) }, i);
       game = taken.game;
       events.push(...taken.events);
@@ -422,7 +621,7 @@ function collectJunk(data, game, { dt }) {
       events.push(can ? { type: 'bellyFull' } : { type: 'scoopTooSmall', tier: data.junk.types[j.type].tier });
       // Only junk that is too big blocks the way. With a full Belly the golem can always walk home.
       const touching = j.r + bodyRadius;
-      if (!can && d < touching) game = { ...game, golem: { ...game.golem, x: j.x - dx / d * touching, y: j.y - dy / d * touching } };
+      if (!can && d < touching) game = { ...game, golem: { ...game.golem, ...moveFrame(data, game.golem, dx - dx / d * touching, dy - dy / d * touching) } };
     }
   }
   return { game, events };
@@ -437,9 +636,11 @@ function aimedJunk(data, game, look) {
   const { aimForgiveness, aimReach, eyeHeight, junkHeight } = data.view3d;
   const cos = Math.cos(look.yaw), sin = Math.sin(look.yaw), slope = Math.tan(look.pitch);
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
+  const nearby = nearnessOf(data, aimReach + widestJunk(data));
   game.junk.forEach((j, i) => {
-    const dx = j.x - game.golem.x, dy = j.y - game.golem.y;
-    if (!j.alive || Math.hypot(dx, dy) > j.r + aimReach) return;
+    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, game.golem, j.at);
+    if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
     // The line of sight passes over the junk between these two distances.
     const half = aside < j.r ? Math.sqrt(j.r * j.r - aside * aside) : 0;
@@ -459,10 +660,10 @@ const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmal
 function collectAimed(data, game, look) {
   const i = aimedJunk(data, game, look);
   if (i === null) return { game, events: [] };
-  const { type, x, y } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
+  const { type, at } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
   const taken = takeJunk(data, { ...game, save: addToBelly(data, game.save, type) }, i);
-  return { game: taken.game, events: [{ type: 'collected', x, y, value }, ...taken.events] };
+  return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
 }
 
 /* ===== src/logic/reaching.js ===== */
@@ -473,10 +674,11 @@ function collectAimed(data, game, look) {
 function junkInFront(data, game, yaw) {
   const { aimReach, frontDegrees } = data.view3d, { golem, save } = game;
   const widest = Math.cos(frontDegrees * Math.PI / 180);
+  const nearby = nearnessOf(data, aimReach + widestJunk(data));
   let best = null, bestRank = Infinity, bestGap = Infinity;
   game.junk.forEach((j, i) => {
-    if (!j.alive || Math.abs(j.x - golem.x) > j.r + aimReach) return;
-    const dx = j.x - golem.x, dy = j.y - golem.y, d = Math.hypot(dx, dy) || 1, gap = d - j.r;
+    if (!j.alive || !isNear(j.at, golem.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, golem, j.at), d = Math.hypot(dx, dy) || 1, gap = d - j.r;
     if (gap > aimReach) return;
     const faces = angle => (dx * Math.cos(angle) + dy * Math.sin(angle)) / d >= widest;
     const side = faces(golem.a) ? 0 : faces(yaw) ? 1 : null;
@@ -491,16 +693,16 @@ function junkInFront(data, game, yaw) {
 function collectInFront(data, game, yaw) {
   const i = junkInFront(data, game, yaw);
   if (i === null) return { game, events: [] };
-  const { type, x, y } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
+  const { type, at } = game.junk[i], { x, y } = localSpot(data, game.golem, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
-  const golem = { ...game.golem, a: Math.atan2(y - game.golem.y, x - game.golem.x) };
+  const golem = { ...game.golem, a: Math.atan2(y, x) };
   const taken = takeJunk(data, { ...game, golem, save: addToBelly(data, game.save, type) }, i);
-  return { game: taken.game, events: [{ type: 'collected', x, y, value }, ...taken.events] };
+  return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
 }
 
 /* ===== src/logic/looking.js ===== */
 /* First person: which way things are from where the golem looks. Angles are in
-   radians. yaw 0 looks along the zones (east) and grows to the right; pitch
+   radians. yaw 0 looks along `east` of the golem's frame (see planet.js) and grows to the right; pitch
    grows upwards. */
 
 /** The look {yaw, pitch} after turning right and up by these amounts. It stops before straight up or down. */
@@ -509,7 +711,7 @@ function turnLook(data, look, right, up) {
   return { yaw: look.yaw + right, pitch: Math.max(-most, Math.min(most, look.pitch + up)) };
 }
 
-/** Turns a move on the screen (x: right, y: back) into a move on the map, so forward is where the golem looks. */
+/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the golem looks. */
 function moveWhereLooking(move, yaw) {
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
@@ -517,25 +719,25 @@ function moveWhereLooking(move, yaw) {
 
 /** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the golem is on the pad. */
 function turnToHome(data, game, yaw) {
-  const { base } = data.rusty, dx = base.x - game.golem.x, dy = base.y - game.golem.y;
+  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.golem, BASE_FRAME.at);
   if (!(game.save.cargo > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
   const turn = Math.atan2(dy, dx) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
 /** Is the golem close enough to its base to use it? */
-const nearBase = (data, { golem }) => Math.hypot(golem.x - data.rusty.base.x, golem.y - data.rusty.base.y) < data.view3d.interactRadius;
+const nearBase = (data, { golem }) => distanceBetween(data, golem.at, BASE_FRAME.at) < data.view3d.interactRadius;
 
 /* ===== src/logic/camera.js ===== */
 /* The third-person camera: where it stands, and how it gets there. Numbers are
-   in data/view3d.json under "camera". In 3D, x and z are the map's x and y, and
-   y is up. Angles are as in looking.js.
+   in data/view3d.json under "camera". It works in the golem's frame (see planet.js),
+   as if the ground around the golem were flat: x is ahead, z is right, and y is up, away
+   from the middle of the planet. So up never flips, wherever the golem walks. Angles are as in looking.js.
      zoom: whole steps from 0 (first person) to 100 (farthest), kept in the save
      distance: how far the camera is from the golem's eyes, in map units
      round: things that can hide the golem: junk, or {x, y, r, height}
      boxes: walls and blocks that can hide it: {x0, x1, y0, y1, z0, z1} */
 
-const RADIANS = Math.PI / 180;
 const between = (low, high, n) => Math.max(low, Math.min(high, n));
 
 const limitZoom = zoom => between(0, 100, zoom || 0);
@@ -664,7 +866,7 @@ const squishPayout = (data, save, value) => Math.max(1, Math.round(value * data.
 /** Step: standing on the SQUISH pad turns everything in the Belly into cubes. */
 function squishAtBase(data, game) {
   const { base } = data.rusty, { golem, save } = game;
-  const onPad = Math.hypot(golem.x - base.x, golem.y - base.y) < base.squishRadius;
+  const onPad = distanceBetween(data, golem.at, BASE_FRAME.at) < base.squishRadius;
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {
@@ -674,49 +876,48 @@ function squishAtBase(data, game) {
 }
 
 /* ===== src/logic/helpers.js ===== */
-/* A helper bot: {x, y, a: direction, target: the number of the junk it is going to, or null, carry: value of its load} */
+/* A helper bot: {at, east: its frame on the planet, a: direction, target: the number of the junk it is going to, or null, carry: value of its load} */
 
 /** Adds helpers at the base until there are as many as were bought. */
 function addHelpers(data, game) {
-  const { x, y } = data.rusty.base, helpers = game.helpers.slice();
-  while (helpers.length < game.save.helpers) helpers.push({ x, y, target: null, carry: 0, a: 0 });
+  const helpers = game.helpers.slice();
+  while (helpers.length < game.save.helpers) helpers.push({ ...BASE_FRAME, target: null, carry: 0, a: 0 });
   return { ...game, helpers };
 }
 
-/** Which junk helper number `me` should go to: the nearest it can carry that no other helper is going to, or null. */
+/** Which junk helper number `me` should go to: the nearest it can carry, in an open region, that no other helper is going to. Or null. */
 function chooseTarget(data, game, me) {
-  const tier = Math.min(game.save.scoop, data.bots.helper.maxTier), { x, y } = game.helpers[me];
-  let best = null, bestDistance = Infinity;
+  const tier = Math.min(game.save.scoop, data.bots.helper.maxTier), { at } = game.helpers[me];
+  let best = null, nearest = -Infinity; // the bigger this is, the nearer
   game.junk.forEach((j, i) => {
-    if (!j.alive || data.junk.types[j.type].tier > tier) return;
+    if (!j.alive || data.junk.types[j.type].tier > tier || !regionOpen(data, game.save, j.region)) return;
     if (game.helpers.some((other, o) => o !== me && other.target === i)) return;
-    const distance = Math.hypot(j.x - x, j.y - y);
-    if (distance < bestDistance) { bestDistance = distance; best = i; }
+    const nearness = dot(j.at, at);
+    if (nearness > nearest) { nearest = nearness; best = i; }
   });
   return best;
 }
 
 /** Step: helpers fetch junk one piece at a time, bring it home, and wait near the base when there is nothing to do. */
 function runHelpers(data, game, { dt }) {
-  const { base } = data.rusty, { dropOffRadius, reach, speed, waitingCircle } = data.bots.helper;
+  const { dropOffRadius, reach, speed, waitingCircle } = data.bots.helper, home = BASE_FRAME.at;
   const events = [];
   for (let i = 0; i < game.helpers.length; i++) {
-    const h = { ...game.helpers[i] };
+    let h = { ...game.helpers[i] };
     if (!h.carry && !(h.target !== null && game.junk[h.target].alive)) h.target = chooseTarget(data, game, i);
     const target = h.carry || h.target === null ? null : game.junk[h.target];
-    const goal = h.carry ? base : target
-      ?? { x: base.x + Math.cos(game.time + i) * waitingCircle, y: base.y + Math.sin(game.time + i) * waitingCircle };
+    const goal = h.carry ? home : target?.at ?? placeFrom(data, BASE_FRAME, Math.cos(game.time + i) * waitingCircle, Math.sin(game.time + i) * waitingCircle);
 
-    const dx = goal.x - h.x, dy = goal.y - h.y, d = Math.hypot(dx, dy) || 1;
-    if (d > 4) { h.x += dx / d * speed * dt; h.y += dy / d * speed * dt; h.a = Math.atan2(dy, dx); }
+    const { x, y } = localSpot(data, h, goal), d = Math.hypot(x, y) || 1;
+    if (d > 4) h = { ...h, ...moveFrame(data, h, x / d * speed * dt, y / d * speed * dt), a: Math.atan2(y, x) };
 
     if (target && d < target.r + reach) {
-      events.push({ type: 'helperCollected', x: target.x, y: target.y });
+      events.push({ type: 'helperCollected', at: target.at });
       const taken = takeJunk(data, game, h.target);
       game = taken.game;
       events.push(...taken.events);
       h.carry = data.junk.types[target.type].value; h.target = null;
-    } else if (h.carry && Math.hypot(h.x - base.x, h.y - base.y) < dropOffRadius) {
+    } else if (h.carry && distanceBetween(data, h.at, home) < dropOffRadius) {
       const cubes = squishPayout(data, game.save, h.carry);
       game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes } };
       events.push({ type: 'helperDelivered', cubes });
@@ -760,11 +961,11 @@ function nextUnlock(data, save, junk) {
 }
 
 /** All the cubes the player can surely still get without another upgrade: owned, in the Belly, and lying around.
-    Junk that can't be collected blocks the way, so its zone and the ones after it don't count. */
+    To be on the safe side, a region with junk that can't be collected doesn't count, and neither do the ones after it. */
 function cubesInReach(data, save, junk) {
   const capacity = data.upgrades.belly.capacity[save.belly], { types } = data.junk, left = junk.filter(j => j.alive);
-  const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.zone));
-  const around = left.reduce((sum, { type, zone }) => sum + (zone < blocked ? types[type].value : 0), 0);
+  const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.region));
+  const around = left.reduce((sum, { type, region }) => sum + (region < blocked ? types[type].value : 0), 0);
   return save.cubes + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
 }
 
@@ -816,20 +1017,20 @@ const scaleUp = (level, oldTop, newTop) => oldTop > newTop ? Math.min(level, new
 const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.length === count(data.oldrusty.junk.flat()) && /^[01]+$/.test(d.alive);
 
 /** The same progress on today's Rusty. Leaves any other save as it is.
-    Each zone keeps the same share of each kind of junk cleared, rounded down, so only a clean zone stays clean.
+    Each region keeps the same share of each kind of junk cleared, rounded down, so only a clean region stays clean.
     Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
     The golem starts at its base, because there may be junk where it stood. */
 function updateOldRusty(data, d, start) {
   if (!isOldRusty(data, d)) return d;
   let at = 0;
-  const old = data.oldrusty.junk.map(zone => zone.map(({ type, count }) => {
+  const old = data.oldrusty.junk.map(region => region.map(({ type, count }) => {
     const left = d.alive.slice(at, at += count).replaceAll('0', '').length;
     return { type, count, cleared: count - left };
   }));
-  const junk = data.rusty.zones.flatMap((zone, z) => zone.junk.flatMap(({ type, count: pieces }) => {
+  const junk = data.rusty.regions.flatMap((region, z) => region.junk.flatMap(({ type, count: pieces }) => {
     const same = old[z].filter(entry => entry.type === type), from = same.length ? same : old[z];
     const cleared = Math.floor(pieces * from.reduce((sum, entry) => sum + entry.cleared, 0) / count(from));
-    return Array.from({ length: pieces }, (_, i) => ({ type, zone: z, alive: i < cleared ? 0 : 1 }));
+    return Array.from({ length: pieces }, (_, i) => ({ type, region: z, alive: i < cleared ? 0 : 1 }));
   }));
 
   const save = { ...d, ...start, alive: junk.map(j => j.alive).join('') };
@@ -846,11 +1047,24 @@ function updateOldRusty(data, d, start) {
   }
 }
 
+/* ===== src/logic/flat-rusty.js ===== */
+/* Rusty used to be a flat strip of five zones. Each zone became a region of the
+   round planet, in the same order and with the same pieces of junk in the same
+   order, so the list of cleared junk still fits:
+     Can Pile -> Rust Flats, Old Street -> Tire Swamp, Scrap Fields -> Scrap Canyon,
+     Car Dump -> Car Graveyard, The Big Heap -> Junk Mountain */
+
+/** Saves don't say how old they are, but a place on the flat map has two numbers, and one on the planet has three. */
+const isFlatRusty = d => Boolean(d) && typeof d === 'object' && d.px !== undefined && d.pz === undefined;
+
+/** The same progress on the round planet, starting at the base. Leaves any other save as it is. */
+const movedToPlanet = (d, start) => isFlatRusty(d) ? { ...d, ...start } : d;
+
 /* ===== src/logic/save-format.js ===== */
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-const SAVE_VERSION = 3; // 2 added zoom, 3 has today's Rusty with much more junk
+const SAVE_VERSION = 4; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions
 
-const startPlace = data => ({ px: data.rusty.base.x + data.bots.golem.startRightOfBase, py: data.rusty.base.y });
+const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.golem.startRightOfBase, 0));
 
 /** The save of a new game. */
 const freshSave = data => ({
@@ -862,16 +1076,16 @@ const freshSave = data => ({
 const addZoom = (data, d) => d && typeof d === 'object' && d.zoom === undefined ? { ...d, zoom: data.view3d.camera.defaultZoom } : d;
 
 /** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
-const updateSave = (data, d) => updateOldRusty(data, addZoom(data, d), startPlace(data));
+const updateSave = (data, d) => movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data));
 
 /** Turns any stored save, or nothing, into a complete save in today's format.
     Fields that are missing, such as zoom in a format 1 save, get starting values. */
-const migrateSave = (data, saved) => Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom }));
+const migrateSave = (data, saved) => Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom, pz: saved?.pz }));
 
 /** The running game as a save. */
 function packSave(game) {
   return JSON.parse(JSON.stringify({
-    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), px: Math.round(game.golem.x), py: Math.round(game.golem.y),
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.golem.at),
   }));
 }
 
@@ -882,10 +1096,11 @@ function validSave(data, d, junkCount) {
   const max = {
     cubes: Number.MAX_SAFE_INTEGER, cargo: Number.MAX_SAFE_INTEGER,
     scoop: highest('scoop'), belly: highest('belly'), wheels: highest('wheels'), squish: highest('squish'), helpers: highest('helper'), wind: highest('wind'), magnet: highest('magnet'),
-    px: zonesWide(data), py: data.rusty.height, done: 1, seen: 1, zoom: 100,
+    done: 1, seen: 1, zoom: 100,
   };
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   return Object.keys(max).every(k => whole(d[k], max[k])) && whole(d.slots, data.upgrades.belly.capacity[d.belly])
+    && ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2 // on the ground
     && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
 }
 
@@ -899,7 +1114,8 @@ function readImport(data, text, junkCount) {
   try { d = JSON.parse(text); } catch (e) { return { problem: 'That isn\'t a Junk Golem save, or part of it is missing. Copy all of it and try again.' }; }
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
-  if (d.version === 1 || d.version === 2) d = { ...d, version: SAVE_VERSION, save: d.version === 1 ? updateSave(data, d.save) : updateOldRusty(data, d.save, startPlace(data)) };
+  // Each older format is brought up to date. Only the first may lack a zoom.
+  if ([1, 2, 3].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.version === 1 || d.save?.zoom !== undefined ? updateSave(data, d.save) : null };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   const save = {};
   for (const k in freshSave(data)) save[k] = d.save[k];
@@ -909,7 +1125,7 @@ function readImport(data, text, junkCount) {
 /** Has anything been cleaned, earned or bought? */
 function hasProgress(data, d) {
   const fresh = freshSave(data);
-  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'seen', 'zoom'].includes(k) && d[k] !== fresh[k]);
+  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'pz', 'seen', 'zoom'].includes(k) && d[k] !== fresh[k]);
 }
 
 const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d.alive.length) * 100) + '% green, ' + d.cubes + ' cubes';
@@ -917,35 +1133,43 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
 /* ===== src/logic/game.js ===== */
 /* The running game is one object. Rules never change it: they return a new one.
      save: cubes, upgrade levels and Belly load, as in a save file
-     golem {x, y, a}, helpers, junk
-     zoneTotal, zoneLeft, cleared: one number per zone
-     zone: the zone the golem is in, or -1 before the first step
+     golem {at, east, a} (see driving.js), helpers, junk
+     rocks: big things that stay, from layoutRocks
+     regionTotal, regionLeft, cleared: one number per region
+     region: the region the golem is in, or -1 before the first step
      windmillCubes: part of a cube still being made
      time: seconds played since the page opened */
 
-/** A new game. junk: every piece on the planet, from layoutJunk. */
-function newGame(data, junk) {
-  const save = freshSave(data), zoneTotal = countByZone(data, junk);
+/** A new game. junk: every piece on the planet, from layoutJunk. rocks: from layoutRocks. */
+function newGame(data, junk, rocks = []) {
+  const save = freshSave(data), regionTotal = countByRegion(data, junk);
   return {
-    save, golem: golemAt(save), helpers: [], junk,
-    zoneTotal, zoneLeft: countLeft(data, junk), cleared: zoneTotal.map(() => 0), zone: -1, windmillCubes: 0, time: 0,
+    save, golem: golemAt(data, save), helpers: [], junk, rocks,
+    regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0,
   };
 }
-const golemAt = save => ({ x: save.px, y: save.py, a: 0 });
+/** The golem where the save says, in the frame it has after walking there from the base in a straight line.
+    Saved places are rounded, so right at a border it could end up in a closed region. Then it stands a few steps back. */
+function golemAt(data, save) {
+  const { x, y } = localSpot(data, BASE_FRAME, readPlace(save)), frame = moveFrame(data, BASE_FRAME, x, y);
+  const open = ({ at }) => regionOpen(data, save, regionAt(data, at));
+  const back = open(frame) ? null : [0, 1, 2, 3, 4, 5, 6, 7].map(i => moveFrame(data, frame, 5 * Math.cos(i * Math.PI / 4), 5 * Math.sin(i * Math.PI / 4))).find(open);
+  return { ...back ?? frame, a: 0 };
+}
 
 /** Puts a save into the running game. */
 function loadSave(data, game, saved) {
   const save = migrateSave(data, saved);
   const junk = save.alive && save.alive.length === game.junk.length
     ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
-  const zoneLeft = countLeft(data, junk), cleared = zoneLeft.map(n => n === 0 ? 1 : 0);
-  return addHelpers(data, { ...game, save, golem: golemAt(save), helpers: [], junk, zoneLeft, cleared, zone: -1 });
+  const regionLeft = countLeft(data, junk), cleared = regionLeft.map(n => n === 0 ? 1 : 0);
+  return addHelpers(data, { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft, cleared, region: -1 });
 }
 
 /** Starts over on the same planet. The intro is not shown again. */
 function startOver(data, game) {
   const save = { ...freshSave(data), seen: 1 }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
-  return { ...game, save, golem: golemAt(save), helpers: [], junk, zoneLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+  return { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
@@ -958,8 +1182,10 @@ const STEPS = [passTime, driveGolem, collectJunk, squishAtBase, runHelpers, runW
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
 const {bots:BOTS,feel:FEEL,junk:JUNK,rusty:RUSTY,upgrades:UP,view3d:VIEW}=DATA;
-const ZONES=RUSTY.zones, ZW=RUSTY.zoneWidth, W=ZW*ZONES.length, H=RUSTY.height;
-const BASE=RUSTY.base, MILLS=RUSTY.windmillSpots;
+const REGIONS=RUSTY.regions, BASE=RUSTY.base, LANDMARK=RUSTY.landmark;
+/* places in short: how far apart, and where something is from the golem */
+const apart=(a,b)=>distanceBetween(DATA,a,b), fromGolem=at=>localSpot(DATA,G.golem,at);
+const MILLS=RUSTY.windmillSpots.map(({x,y})=>placeFrom(DATA,BASE_FRAME,x,y));
 const TIERNAME=JUNK.tierNames;
 
 /* ===== src/state.js ===== */
@@ -971,9 +1197,11 @@ let view3d=!/[?&]2d\b/.test(location.search);
 let G=null;
 
 const planetRandom=seededRandom(RUSTY.layout.seed);
-const startingJunk=layoutJunk(DATA,planetRandom), deco=layoutPlants(DATA,planetRandom);
+const startingJunk=layoutJunk(DATA,planetRandom), rocks=layoutRocks(DATA,planetRandom), deco=layoutPlants(DATA,planetRandom);
+const stones=layoutStones(DATA,planetRandom), ridges=layoutRidges(DATA,planetRandom), signSpots=layoutBorders(DATA,RUSTY.ridge.signsEvery);
 
 const cap=()=>bellyCapacity(DATA,G.save), frac=z=>cleanFraction(G,z);
+const ridgeStands=ridge=>!regionOpen(DATA,G.save,ridge.region);
 
 /* ===== src/input.js ===== */
 /* input: keys and dragging both end up as one move, read by readMove */
@@ -991,37 +1219,74 @@ function showDragControls(){
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
 
+/* ===== src/map.js ===== */
+/* the restore meter at the top, and the small round map. The map shows the whole planet, flattened around the base:
+   the base in the middle, the far side all around the edge, and the crashed ship towards the top. */
+const MAP_CELLS=42;let mapRegions=null,mapShown='';
+/* the place on the map, from -1 to 1 */
+function mapSpot(at){const {away,bearing}=fromBase(DATA,at);return{x:away/180*Math.sin(bearing*RADIANS),y:-away/180*Math.cos(bearing*RADIANS)}}
+
+function regionMeter(){
+  const segs=$('map').children,open=REGIONS.map((_,z)=>regionOpen(DATA,G.save,z));
+  for(let z=0;z<REGIONS.length;z++){
+    const share=Math.floor(frac(z)*100);
+    segs[z].style.background='linear-gradient(to right,#74c650 '+share+'%,'+REGIONS[z].ground+' '+share+'%)';
+    segs[z].className=(open[z]?'':'closed')+(z===G.region?' here':'');
+  }
+  if(G.region>=0)$('where').textContent=REGIONS[G.region].name+' '+Math.floor(frac(G.region)*100)+'% green';
+  drawMap(open);
+}
+function drawMap(open){
+  const look=REGIONS.map((_,z)=>mix(Math.floor(frac(z)*20)/20,z)+(open[z]?'':'x')).join();
+  if(look===mapShown)return;mapShown=look;
+  const c=$('globe').getContext('2d'),n=MAP_CELLS,cell=$('globe').width/n||4;
+  const at=(i,j)=>{const x=(i+.5)/n*2-1,y=(j+.5)/n*2-1,d=Math.hypot(x,y);return d>1?null:frameTowards(DATA,BASE_FRAME,{away:d*180,bearing:Math.atan2(x,-y)/RADIANS}).at};
+  mapRegions??=Array.from({length:n*n},(_,k)=>{const place=at(k%n,Math.floor(k/n));return place?regionAt(DATA,place):-1});
+  mapRegions.forEach((z,k)=>{
+    if(z<0)return;
+    c.globalAlpha=1;c.fillStyle='#16231d';c.fillRect(k%n*cell,Math.floor(k/n)*cell,cell,cell);
+    c.globalAlpha=open[z]?1:.55;c.fillStyle=mix(frac(z),z);c.fillRect(k%n*cell,Math.floor(k/n)*cell,cell,cell);
+  });
+  c.globalAlpha=1;
+}
+function moveMapDot(){
+  const {golem}=G,one=mapSpot(golem.at),two=mapSpot(placeFrom(DATA,golem,Math.cos(golem.a)*60,Math.sin(golem.a)*60)),s=$('dot').style;
+  s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
+}
+{const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}
+
 /* ===== src/feedback.js ===== */
-/* feedback */
+/* feedback. Everything stays at its place on the planet; sparkles fly to x, y from there. */
 const parts=[],texts=[];let toastT=0,rain=0;const hintT={};
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');toastT=FEEL.messageSeconds}
 function hint(msg){const now=performance.now();if(hintT[msg]&&now-hintT[msg]<FEEL.repeatHintAfterSeconds*1000)return;hintT[msg]=now;toast(msg)}
-function pop(x,y,txt,c){texts.push({x,y,startY:y,txt,c:c||'#fff',life:1})}
-function burst(x,y,c,n){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+Math.random()*.5,c,s:3+Math.random()*4})}}
+function pop(at,txt,c){texts.push({at,txt,c:c||'#fff',life:1})}
+function burst(at,c,n){const frame=frameAt(at);for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;parts.push({frame,x:0,y:0,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.6+Math.random()*.5,c,s:3+Math.random()*4})}}
 
 function hud(){
   $('cubes').textContent=G.save.cubes;$('cubes2').textContent=G.save.cubes;
   $('belly').textContent=G.save.slots+'/'+cap();
   $('pct').textContent=cleanedPercent(G)+'%';
-  const segs=$('map').children;
-  for(let z=0;z<ZONES.length;z++){const f=frac(z);segs[z].style.background=mix(f)}
+  regionMeter();
 }
-function mix(f){const a=[138,106,74],b=[100,178,76];return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'}
+/* the ground color of region z when a share f of it is clean */
+function mix(f,z){const a=[1,3,5].map(i=>parseInt(REGIONS[z].ground.slice(i,i+2),16)),b=[100,178,76];return'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*f)).join(',')+')'}
 
 /* what each event from the game rules looks like */
 const SHOW={
-  enteredZone:e=>toast(ZONES[e.zone].name),
-  collected(e){pop(e.x,e.y-10,'+'+e.value,'#ffe08a');burst(e.x,e.y,'#c9b79a',5);hud()},
+  enteredRegion(e){toast(REGIONS[e.region].name);regionMeter()},
+  regionClosed:e=>hint(REGIONS[e.region].name+' needs Scoop level '+REGIONS[e.region].needsScoop),
+  collected(e){pop(e.at,'+'+e.value,'#ffe08a');burst(e.at,'#c9b79a',5);hud()},
   scoopTooSmall:e=>view3d?blockedHint():hint('Need a bigger scoop for '+TIERNAME[e.tier]),
   bellyFull:()=>hint('Belly full! Drive home to squish'),
-  zoneCleaned(e){
-    toast(ZONES[e.zone].name+' is clean!');
-    for(let i=0;i<6;i++)burst(e.zone*ZW+ZW/2+(Math.random()-.5)*300,H/2+(Math.random()-.5)*400,'#9be36a',10);
+  regionCleaned(e){
+    toast(REGIONS[e.region].name+' is clean!');
+    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.golem,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
   },
   planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
-  squished(e){pop(BASE.x,BASE.y-50,'+'+e.cubes+' cubes','#f2b632');burst(BASE.x,BASE.y,'#f2b632',16);hud();renderShop()},
-  helperCollected(e){burst(e.x,e.y,'#c9b79a',4);hud()},
-  helperDelivered(e){pop(BASE.x+20,BASE.y-30,'+'+e.cubes,'#f2b632');hud();renderShop()},
+  squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
+  helperCollected(e){burst(e.at,'#c9b79a',4);hud()},
+  helperDelivered(e){pop(BASE_FRAME.at,'+'+e.cubes,'#f2b632');hud();renderShop()},
   windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
 };
 
@@ -1029,7 +1294,7 @@ const SHOW={
 function updateFeedback(dt){
   for(const q of parts){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.92;q.vy*=.92;q.life-=dt}
   for(let i=parts.length-1;i>=0;i--)if(parts[i].life<=0)parts.splice(i,1);
-  for(const t of texts){t.y-=30*dt;t.life-=dt*.8}
+  for(const t of texts)t.life-=dt*.8;
   for(let i=texts.length-1;i>=0;i--)if(texts[i].life<=0)texts.splice(i,1);
   if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
   if(rain>0)rain-=dt;
@@ -1040,7 +1305,7 @@ function updateFeedback(dt){
 /* names and costs come from data/upgrades.json */
 const items=[
   {g:'Your bot (keeps upgrades on every planet)'},
-  {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]:'Picks up everything'},
+  {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]+(REGIONS.find(r=>r.needsScoop===l+1)?', and opens '+REGIONS.find(r=>r.needsScoop===l+1).name:''):'Picks up everything'},
   {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
   {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
   {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
@@ -1141,7 +1406,7 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 /* put a save into the running game */
 function applySave(d){
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;lookAhead();hud();renderShop();
+  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.golem.at)};hud();renderShop();
 }
 
 /* ===== src/game.js ===== */
@@ -1158,7 +1423,7 @@ function update(dt){
   for(const step of STEPS)play(step(DATA,G,input));
   updateFeedback(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
-  $('dot').style.left=(G.golem.x/W*100)+'%';
+  moveMapDot();
 }
 
 /* ===== src/draw.js ===== */
@@ -1191,58 +1456,71 @@ function drawBot(x,y,a,s,main){
   cx.restore();
 }
 
+let groundMark=null; // a spot the squares of ground are lined up with
+/* how far something's frame is turned from the golem's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+
+/* The view from above: the ground around the golem, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,cleared,time}=G;
+  const {save:S,golem:p,helpers:hs,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
-  const zm=Math.max(.7,Math.min(1.25,ch/560));
-  const vw=cw/zm,vh=ch/zm;
-  const camX=Math.max(0,Math.min(W-vw,p.x-vw/2)),camY=vh>=H?(H-vh)/2:Math.max(0,Math.min(H-vh,p.y-vh/2));
+  const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
+  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
-  cx.save();cx.scale(zm,zm);cx.translate(-camX,-camY);
+  cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
-  for(let z=0;z<ZONES.length;z++){cx.fillStyle=mix(frac(z));cx.fillRect(z*ZW,0,ZW,H)}
-  cx.strokeStyle='#00000030';cx.lineWidth=3;cx.setLineDash([10,10]);
-  for(let z=1;z<ZONES.length;z++){cx.beginPath();cx.moveTo(z*ZW,0);cx.lineTo(z*ZW,H);cx.stroke()}
-  cx.setLineDash([]);
-
-  for(const d of deco){
-    const f=frac(d.z);if(f<d.th)continue;
-    if(d.k===0){cx.strokeStyle='#3f8f36';cx.lineWidth=2;cx.beginPath();cx.moveTo(d.x-4,d.y);cx.lineTo(d.x-1,d.y-8);cx.moveTo(d.x,d.y);cx.lineTo(d.x+2,d.y-9);cx.moveTo(d.x+4,d.y);cx.lineTo(d.x+5,d.y-6);cx.stroke()}
-    else if(d.k===1){cx.fillStyle=d.c;for(let i=0;i<5;i++){const a=i*1.257;cx.beginPath();cx.arc(d.x+Math.cos(a)*3.5,d.y+Math.sin(a)*3.5,2.6,0,6.28);cx.fill()}cx.fillStyle='#f2b632';cx.beginPath();cx.arc(d.x,d.y,2,0,6.28);cx.fill()}
-    else{cx.fillStyle='#00000025';cx.beginPath();cx.ellipse(d.x+4,d.y+6,16*d.s,8*d.s,0,0,6.28);cx.fill();cx.fillStyle='#2f7a32';cx.beginPath();cx.arc(d.x,d.y,15*d.s,0,6.28);cx.fill();cx.fillStyle='#45a046';cx.beginPath();cx.arc(d.x-4*d.s,d.y-4*d.s,9*d.s,0,6.28);cx.fill()}
+  if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
+  // The ground is painted in squares that stay in place while the golem moves over them.
+  const square=40,home=fromGolem(groundMark.at);
+  const shift=n=>((n%square)+square)%square-square;
+  for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
+    const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
   }
 
-  cx.font='800 22px "Baloo 2",sans-serif';cx.textAlign='center';
-  for(let z=0;z<ZONES.length;z++){cx.fillStyle='#00000055';cx.fillText(ZONES[z].name+(cleared[z]?'  (clean)':''),z*ZW+ZW/2,34)}
+  for(const d of deco){
+    const at=near(d.at);if(!at)continue;
+    const f=frac(d.region);if(f<d.th||f===0)continue;
+    const {x,y}=at;
+    if(d.k===0){cx.strokeStyle='#3f8f36';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-4,y);cx.lineTo(x-1,y-8);cx.moveTo(x,y);cx.lineTo(x+2,y-9);cx.moveTo(x+4,y);cx.lineTo(x+5,y-6);cx.stroke()}
+    else if(d.k===1){cx.fillStyle=d.c;for(let i=0;i<5;i++){const a=i*1.257;cx.beginPath();cx.arc(x+Math.cos(a)*3.5,y+Math.sin(a)*3.5,2.6,0,6.28);cx.fill()}cx.fillStyle='#f2b632';cx.beginPath();cx.arc(x,y,2,0,6.28);cx.fill()}
+    else{cx.fillStyle='#00000025';cx.beginPath();cx.ellipse(x+4,y+6,16*d.s,8*d.s,0,0,6.28);cx.fill();cx.fillStyle='#2f7a32';cx.beginPath();cx.arc(x,y,15*d.s,0,6.28);cx.fill();cx.fillStyle='#45a046';cx.beginPath();cx.arc(x-4*d.s,y-4*d.s,9*d.s,0,6.28);cx.fill()}
+  }
 
-  cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(BASE.x,BASE.y,66,0,6.28);cx.fill();
-  cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.setLineDash([12,8]);cx.stroke();cx.setLineDash([]);
-  cx.fillStyle='#4d5a52';rr(BASE.x-26,BASE.y-30,52,44,8);cx.fill();
-  cx.fillStyle='#f2b632';for(let i=0;i<4;i++)cx.fillRect(BASE.x-22+i*12,BASE.y-26,6,8);
-  cx.fillStyle='#2a2f2b';cx.fillRect(BASE.x-16,BASE.y-12,32,18);
-  cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',BASE.x,BASE.y+32);
+  // the big things that stay, and the ridges around closed regions
+  const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
+  for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
+  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
-  for(let i=0;i<S.wind;i++){const m=MILLS[i];cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
+  const base=near(BASE_FRAME.at);
+  if(base){
+    cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(base.x,base.y,66,0,6.28);cx.fill();
+    cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.setLineDash([12,8]);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#4d5a52';rr(base.x-26,base.y-30,52,44,8);cx.fill();
+    cx.fillStyle='#f2b632';for(let i=0;i<4;i++)cx.fillRect(base.x-22+i*12,base.y-26,6,8);
+    cx.fillStyle='#2a2f2b';cx.fillRect(base.x-16,base.y-12,32,18);
+    cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',base.x,base.y+32);
+  }
 
-  const L=camX-60,Rr=camX+vw+60,Tt=camY-60,B=camY+vh+60;
-  for(const j of junk)if(j.alive&&j.x>L&&j.x<Rr&&j.y>Tt&&j.y<B)drawJunk(j);
+  for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
-  for(const h of hs){drawBot(h.x,h.y,h.a,.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(h.x-4,h.y-16,8,6)}}
+  for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
-  drawBot(p.x,p.y,p.a,1,1);
-  const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(p.x-18,p.y-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(p.x-18,p.y-30,36*Math.min(1,fill),6);
+  for(const h of hs){const at=near(h.at);if(!at)continue;drawBot(at.x,at.y,h.a+turnFrom(h),.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}
 
-  for(const q of parts){cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
+  if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
+  drawBot(0,0,p.a,1,1);
+  const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
+
+  for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}
   cx.globalAlpha=1;
-  cx.font='800 17px "Baloo 2",sans-serif';
-  for(const t of texts){cx.globalAlpha=Math.max(0,Math.min(1,t.life));cx.fillStyle='#000a';cx.fillText(t.txt,t.x+1,t.y+1);cx.fillStyle=t.c;cx.fillText(t.txt,t.x,t.y)}
+  cx.font='800 17px "Baloo 2",sans-serif';cx.textAlign='center';
+  for(const t of texts){const at=near(t.at);if(!at)continue;const y=at.y-10-38*(1-t.life);cx.globalAlpha=Math.max(0,Math.min(1,t.life));cx.fillStyle='#000a';cx.fillText(t.txt,at.x+1,y+1);cx.fillStyle=t.c;cx.fillText(t.txt,at.x,y)}
   cx.globalAlpha=1;
   cx.restore();
 
-  if(S.cargo>0&&Math.hypot(p.x-BASE.x,p.y-BASE.y)>vw*.5){
-    const a=Math.atan2(BASE.y-p.y,BASE.x-p.x),px=(p.x-camX)*zm,py=(p.y-camY)*zm;
-    const ax=Math.max(24,Math.min(cw-24,px+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,py+Math.sin(a)*90));
+  const way=fromGolem(BASE_FRAME.at);
+  if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
+    const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }
 
@@ -1262,7 +1540,7 @@ function join(parts){
   for(const [shape,hex,at=[0,0,0],turn=[0,0,0],stretch=[1,1,1]] of parts){
     const g=shape.index?shape.toNonIndexed():shape.clone(),p=g.attributes.position;
     g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...at),new THREE.Quaternion().setFromEuler(new THREE.Euler(...turn)),new THREE.Vector3(...stretch)));
-    c.set(hex);
+    Array.isArray(hex)?c.setRGB(...hex):c.set(hex);
     for(let i=0;i<p.count;i++){position.push(p.getX(i),p.getY(i),p.getZ(i));color.push(c.r,c.g,c.b)}
   }
   const whole=new THREE.BufferGeometry();
@@ -1306,9 +1584,76 @@ const millBlades=()=>join([[tube(5,5,6,8),'#7d6a58',[0,0,0],[0,0,FLAT]],...[0,1,
 const sproutShape=()=>join([[new THREE.ConeGeometry(3,11,4),'#5f8f4a',[0,5.5,0],[0,0,.15]],[new THREE.ConeGeometry(2.5,8,4),'#6fae4f',[4,4,2],[0,0,-.3]]]);
 const treeShape=()=>join([[tube(3,4,22,6),'#7d6a58',[0,11,0]],[new THREE.ConeGeometry(18,34,7),'#4f8a44',[0,36,0]],[new THREE.ConeGeometry(13,26,7),'#5f9a4c',[0,54,0]]]);
 
-/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by */
+/* The big things that stay in each region, at size 1. Their radius and height are in data/rusty.json. */
+const PAINTS=['#b9a98f','#8fa39a','#b08c84','#a59c72','#8c97a3'];
+const ROCK_SHAPES={
+  // Rust Flats: low tables of rust, and a leaning power pylon
+  mesa:()=>join([[tube(95,125,70,7),'#8e4f2e',[0,33,0]],[tube(70,90,45,6),'#a86238',[12,88,-8],[0,.5,0]]]),
+  pylon:()=>join([
+    ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(7,300,7),'#6b3d27',[x*13,148,z*13],[-z*.06,0,x*.06]]),
+    [boxShape(150,8,8),'#6b3d27',[6,285,0],[0,0,.14]],[boxShape(100,8,8),'#6b3d27',[-6,235,0],[0,0,-.1]],[boxShape(20,60,20),'#7d4a30',[0,312,0],[0,0,.1]],
+  ]),
+  // Tire Swamp: crooked towers of giant tires, and tires half sunk in the mud
+  tireStack:()=>join([0,1,2,3,4,5].map(i=>[ring(50-i*2,24,9,5),i%2?'#35352a':'#3f4030',[Math.sin(i*1.7)*14,20+i*47,Math.cos(i*2.3)*14],[FLAT+Math.sin(i)*.14,0,0]])),
+  tireArch:()=>join([[ring(95,34,12,5),'#3a3b2c',[0,42,0],[.12,0,.1]],[new THREE.SphereGeometry(120,8,4),'#57572f',[0,-6,0],[0,0,0],[1,.16,.8]]]),
+  // Scrap Canyon: tall cold steel cliffs in layers, and leaning plates
+  cliff:()=>join([[boxShape(230,190,170),'#4f6173',[0,90,0],[0,.1,.03]],[boxShape(200,120,150),'#5f7386',[14,240,-6],[0,-.12,-.03]],[boxShape(150,130,120),'#566a7d',[-16,355,8],[0,.2,.05]],[boxShape(240,14,180),'#3f4d5b',[0,183,0],[0,.1,.03]]]),
+  slab:()=>join([[boxShape(130,230,22),'#74889a',[0,95,0],[.3,0,.12]],[boxShape(90,150,18),'#5a6d7f',[44,60,36],[-.35,.5,-.15]]]),
+  // Car Graveyard: cars piled up in faded colors, and cars stuck nose down
+  carTower:()=>join([0,1,2,3,4].flatMap(i=>{const y=28+i*64,turn=i*.9+(i%2)*.5,x=Math.sin(i*2.1)*12;return[[boxShape(128,36,66),PAINTS[i],[x,y,0],[0,turn,(i%2?-1:1)*.05]],[boxShape(66,26,58),'#5f6467',[x,y+29,0],[0,turn,0]]]})),
+  carNose:()=>join([[boxShape(40,136,70),PAINTS[1],[0,62,0],[0,0,.22]],[boxShape(28,64,60),'#5f6467',[30,74,0],[0,0,.22]],...[[40,-34],[40,34],[108,-34],[108,34]].map(([y,z])=>[tube(17,17,12,8),'#33302d',[-20-(y-62)*.2,y,z],[FLAT,0,0]])]),
+  // Junk Mountain: jagged dark iron peaks and bent girders
+  peak:()=>join([[new THREE.ConeGeometry(190,400,6),'#37302f',[0,195,0],[0,0,.05]],[new THREE.ConeGeometry(115,270,5),'#433a37',[105,125,50],[.1,.6,-.16]],[new THREE.ConeGeometry(95,210,5),'#2e2829',[-110,95,-55],[0,.3,.2]],[boxShape(26,150,26),'#54433b',[40,330,30],[.5,0,-.5]]]),
+  girders:()=>join([[boxShape(20,290,20),'#4a3c37',[0,125,0],[.14,0,.3]],[boxShape(18,230,18),'#3a3130',[14,100,20],[-.28,.3,-.25]],[boxShape(150,16,16),'#54433b',[-6,160,8],[0,.4,.35]]]),
+};
+/* one heap of the ridge around a closed region. Its color comes from the region. */
+const ridgeShape=()=>join([[boxShape(100,62,74),'#ffffff',[0,26,0],[.1,0,.14]],[boxShape(58,54,52),'#d8d8d8',[20,68,-6],[.3,.6,.3]],[boxShape(12,110,12),'#b9b9b9',[-34,52,12],[.3,0,.35]]]);
+
+/* The crashed colony ship, nose down in the mountain. Its foot is at 0,0,0. */
+function shipShape(){
+  const hull=join([
+    [boxShape(560,2300,440),'#5d5956',[0,900,0]],[boxShape(640,620,520),'#4f4b49',[0,1560,0]],[boxShape(420,420,340),'#6a6561',[0,2200,0]],
+    // the big living ring, broken open
+    [new THREE.TorusGeometry(900,115,5,16,4.5),'#6f6963',[0,1180,0],[FLAT,0,.5]],[boxShape(1700,90,110),'#4f4b49',[0,1180,0],[0,.35,0]],
+    // engines up in the air, and two fins
+    ...[[-150,-110],[150,-110],[0,150]].map(([x,z])=>[tube(190,110,330,8),'#4c4745',[x,2540,z]]),
+    [boxShape(1250,520,70),'#57524f',[0,2020,0],[0,0,.1]],[boxShape(70,420,980),'#4a4644',[0,1960,0]],
+    [boxShape(34,560,34),'#4c4745',[0,2800,0]],
+  ]);
+  hull.rotateZ(-.42);hull.rotateY(SHIP_TURN);
+  const mound=[[700,520,0,0],[520,760,-330,210],[460,600,300,-320],[430,460,380,330],[380,680,-250,-380]].map(([r,h,x,z],i)=>[new THREE.ConeGeometry(r,h,6),i%2?'#37302f':'#433a37',[x,h/2-30,z],[0,i,0]]);
+  return joinShapes([hull,join(mound),join([[boxShape(80,80,80),LAMP_GLOW,SHIP_LAMP]])]);
+}
+const LAMP_GLOW=[3.2,1.7,.7]; // brighter than white, like the golem's eyes
+const SHIP_TURN=1.2; // so it leans sideways as seen from the base
+const SHIP_LAMP=new THREE.Vector3(0,3100,0).applyEuler(new THREE.Euler(0,0,-.42)).applyAxisAngle(new THREE.Vector3(0,1,0),SHIP_TURN).toArray(); // on top of the mast
+/* several joined shapes as one */
+function joinShapes(shapes){
+  const whole=new THREE.BufferGeometry();
+  for(const name of['position','color','normal'])whole.setAttribute(name,new THREE.Float32BufferAttribute(shapes.flatMap(s=>Array.from(s.attributes[name].array)),3));
+  return whole;
+}
+
+/* The ground: a round planet of squares, each split in two. Its corners are a little high, so its flat faces are on average where the ground is. */
+function planetShape(){
+  const n=VIEW.groundSquares,position=[],normal=[],index=[],places=[];
+  for(const [out,right] of[[[0,1,0],[1,0,0]],[[0,-1,0],[1,0,0]],[[1,0,0],[0,0,1]],[[-1,0,0],[0,0,1]],[[0,0,1],[0,1,0]],[[0,0,-1],[0,1,0]]]){
+    const down=cross(out,right),first=places.length;
+    for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
+      const u=Math.tan((i/n*2-1)*Math.PI/4),v=Math.tan((j/n*2-1)*Math.PI/4),at=unit(out.map((o,k)=>o+right[k]*u+down[k]*v));
+      places.push(at);normal.push(...at);position.push(...at.map(a=>a*(RUSTY.radius+.6)));
+      if(i<n&&j<n){const a=first+j*(n+1)+i,b=a+1,c=a+n+1,d=c+1;index.push(a,b,d,a,d,c)}
+    }
+  }
+  const shape=new THREE.BufferGeometry();
+  shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));
+  shape.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(position.length),3));shape.setIndex(index);
+  return{shape,places};
+}
+
+/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by. The base is at 0,0,0. */
 function baseShape(){
-  const at=(x,y,z)=>[BASE.x+x,y,BASE.y+z],post=BASE.squishRadius*.72;
+  const at=(x,y,z)=>[x,y,z],post=BASE.squishRadius*.72;
   return[
     [tube(BASE.squishRadius,BASE.squishRadius+4,2.4,28),'#c9a24a',at(0,1.2,0)],[tube(BASE.squishRadius-7,BASE.squishRadius-7,2,28),'#7c7a70',at(0,2.2,0)],
     ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(8,120,8),'#5f6360',at(x*post,60,z*post)]),
@@ -1317,81 +1662,70 @@ function baseShape(){
   ];
 }
 
-/* everything that never changes: far ground, walls round the map, gates between zones, the base and small stones */
-const SOLIDS=[]; // the walls and blocks that can hide the golem from the camera (see clearShare in src/logic/camera.js)
-function worldShape(){
-  // turned blocks count as the box around them
-  const solid=(w,h,d,color,[x,y,z],turn=0)=>{
-    const c=Math.abs(Math.cos(turn)),s=Math.abs(Math.sin(turn)),wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;
-    SOLIDS.push({x0:x-wide,x1:x+wide,y0:y-h/2,y1:y+h/2,z0:z-deep,z1:z+deep});
-    return[boxShape(w,h,d),color,[x,y,z],[0,turn,0]];
-  };
-  const post=BASE.squishRadius*.72;solid(post*2+16,12,post*2+16,'',[BASE.x,122,BASE.y]);solid(56,12,56,'',[BASE.x,90,BASE.y]); // the roof and press of the base, drawn by baseShape
-  const gateHalf=95,edge='#6e5744',parts=[
-    [boxShape(W+6000,4,H+6000),'#7a6350',[W/2,-6,H/2]],
-    solid(W+120,46,50,edge,[W/2,20,-27]),solid(W+120,46,50,edge,[W/2,20,H+27]),solid(50,46,H,edge,[-27,20,H/2]),solid(50,46,H,edge,[W+27,20,H/2]),
-    ...baseShape(),
-  ];
-  for(let z=1;z<ZONES.length;z++)for(const side of[-1,1])parts.push([boxShape(12,150,12),'#5f5348',[z*ZW,75,H/2+side*gateHalf]]);
-  // Bigger blocks beyond the walls and small stones on the ground, so you can feel yourself moving.
-  const random=seededRandom(RUSTY.layout.seed);
-  for(let i=0;i<26;i++){
-    const h=80+random()*200,x=-300+(W+600)*i/25;
-    parts.push(solid(90+random()*160,h,120,i%2?'#8a7461':'#7d6858',[x,h/2-6,i%2?-230-random()*200:H+230+random()*200],random()*.6-.3));
-  }
-  for(let i=0;i<260;i++)parts.push([boxShape(3+random()*6,2+random()*2,3+random()*5),i%3?'#7b6650':'#8f7a62',[random()*W,1,random()*H],[0,random()*3,0]]);
-  return join(parts);
-}
+/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];
 
 /* ===== src/scene3d.js ===== */
 /* the 3D scene: built once, then changed to match the running game */
 const view={width:0,height:0}; // the size on the page; the rest is added by start3d
-const SKY='#c8b8a2';
+const SKY='#d2a87c'; // dusty orange, and the fog is the same
 
 function start3d(){
   let renderer;
   try{renderer=new THREE.WebGLRenderer({canvas:$('cv3'),antialias:(devicePixelRatio||1)<2,powerPreference:'high-performance'})}
   catch(e){view3d=false;toast('3D doesn\'t work in this browser, so this is the view from above');return}
-  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(VIEW.upDownView,1,2,5000);
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(VIEW.upDownView,1,2,16000);
   camera.rotation.order='YXZ';
   scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,VIEW.fogStartsAt,VIEW.fogEndsAt);
-  scene.add(new THREE.HemisphereLight('#efe6d8','#80684f',2.1));
-  const sun=new THREE.DirectionalLight('#ffe9c8',2.2);sun.position.set(-.5,.8,.45);scene.add(sun);
-  const paint=new THREE.MeshLambertMaterial({vertexColors:true});
+  /* Everything near the golem hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
+  const here=new THREE.Group();here.matrixAutoUpdate=false;scene.add(here);here.add(camera);
+  const sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);
+  sky.position.set(0,1,0);sun.position.set(-.5,.8,.45);here.add(sky,sun,sun.target);
+  const paint=new THREE.MeshLambertMaterial({vertexColors:true}),distant=hazy(new THREE.MeshLambertMaterial({vertexColors:true}));
 
   /* many copies of one shape, drawn together */
-  const copies=(shape,count,material=paint)=>{
+  const copies=(shape,count,material=paint,parent=scene)=>{
     const m=new THREE.InstancedMesh(shape,material,Math.max(1,count));
-    m.count=count;m.frustumCulled=false;scene.add(m);return m;
+    m.count=count;m.frustumCulled=false;parent.add(m);return m;
   };
+  Object.assign(view,{renderer,scene,camera,here});
+
+  // The ground of each region turns green as it is cleaned. Each corner is a bit lighter or darker, so walking shows.
+  const {shape:ground,places}=planetShape(),shade=seededRandom(5);
+  view.ground=new THREE.Mesh(ground,paint);scene.add(view.ground);
+  view.corners=REGIONS.map(()=>[]);view.groundShown=[];
+  places.forEach((at,i)=>view.corners[regionAt(DATA,at)].push([i,.9+shade()*.2]));
   scene.add(new THREE.Mesh(worldShape(),paint));
-  Object.assign(view,{renderer,scene,camera});
 
-  // The ground of each zone turns green as it is cleaned.
-  const ground=ZONES.map((_,z)=>[new THREE.PlaneGeometry(ZW,H),'#fff',[z*ZW+ZW/2,0,H/2],[-FLAT,0,0]]);
-  view.ground=new THREE.Mesh(join(ground),paint);scene.add(view.ground);
-
-  // Junk is grouped by type. spots[i] says which copy junk piece i is.
-  view.junk={};view.spots=[];view.shownJunk=[];
-  startingJunk.forEach(j=>{const k=view.junk[j.type]??={count:0};view.spots.push(k.count++)});
-  for(const type in view.junk)view.junk[type].mesh=copies(JUNK_SHAPES[type](),view.junk[type].count);
-  startingJunk.forEach(placeJunk);
-  // Junk is only drawn when some of it could be on screen.
-  for(const type in view.junk){const m=view.junk[type].mesh;m.computeBoundingSphere();m.boundingSphere.radius+=UP.magnet.range;m.frustumCulled=true}
+  // Of everything else, only what is near is drawn. Each kind below is a list of things, and one mesh for each shape.
+  const shapes=(list,kind,shape,material)=>{
+    const many={};for(const one of list)many[one[kind]]=(many[one[kind]]??0)+1;
+    return Object.fromEntries(Object.keys(many).map(k=>[k,copies(shape(k),many[k],material)]));
+  };
+  const junkMeshes=shapes(startingJunk,'type',k=>JUNK_SHAPES[k]()),mounds=rocks.filter(r=>r.shape!=='landmark'),rockMeshes=shapes(mounds,'shape',k=>ROCK_SHAPES[k](),distant);
+  const sprouts=copies(sproutShape(),900),trees=copies(treeShape(),300),pebbles=copies(new THREE.BoxGeometry(1,1,1),700,new THREE.MeshLambertMaterial({color:'#8a6e54'})),ridge=copies(ridgeShape(),ridges.length,distant);
+  const tint=new THREE.Color();
+  view.near={
+    junk:nearby(startingJunk,j=>junkMeshes[j.type],j=>onGround(frameAt(j.at),0,-j.rot),{shows:(_,i)=>G.junk[i].alive,tall:120}),
+    rocks:nearby(mounds,r=>rockMeshes[r.shape],r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:900}),
+    ridges:nearby(ridges,()=>ridge,r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:140,shows:ridgeStands,color:r=>tint.set(REGIONS[r.region].ground).multiplyScalar(.8)}),
+    plants:nearby(deco,d=>d.k===2?trees:sprouts,d=>onGround(frameAt(d.at),0,d.th*50,d.s),{within:1700,shows:d=>{const f=frac(d.region);return f>=d.th&&f>0}}),
+    stones:nearby(stones,()=>pebbles,s=>onGround(frameAt(s.at),1,s.turn,1).scale(spotSize.set(4+s.size*9,3+s.size*3,4+s.size*7)),{within:1000}),
+  };
+  view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
   view.helpers=copies(helperShape(),topLevel(DATA,'helper'));
   view.loads=copies(join([[boxShape(12,9,12),'#a08562',[0,34,0]]]),topLevel(DATA,'helper'));
-  makeGolem();
+  makeGolem();makeShip();
   view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
-  MILLS.forEach((m,i)=>view.poles.setMatrixAt(i,spot(m.x,0,m.y,0)));
-  view.sprouts=copies(sproutShape(),deco.length);view.trees=copies(treeShape(),deco.length);
+  MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
   for(let i=0;i<220;i++){const x=random()*500-250,y=random()*300,z=random()*500-250;drops.push(x,y,z,x-1,y+13,z)}
   const rainShape=new THREE.BufferGeometry();rainShape.setAttribute('position',new THREE.Float32BufferAttribute(drops,3));
   view.rain=new THREE.LineSegments(rainShape,new THREE.LineBasicMaterial({color:'#aad2ff',transparent:true,opacity:.6}));
-  view.rain.frustumCulled=false;view.rain.visible=false;scene.add(view.rain);
+  view.rain.frustumCulled=false;view.rain.visible=false;here.add(view.rain);
 
   makeSigns();
   document.fonts?.ready?.then(drawSigns);
@@ -1412,59 +1746,136 @@ function resize3d(){
   renderer.setPixelRatio(Math.min(VIEW.sharpestPixels,devicePixelRatio||1));renderer.setSize(r.width,r.height,false);
 }
 
-/* where a copy stands: place, turn to the side, size */
+/* Fog that never quite hides it, so big things show far away as soft shapes. */
+function hazy(material,most=VIEW.mostHaze){
+  material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>',`
+#ifdef USE_FOG
+gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,min(${most.toFixed(2)},smoothstep(fogNear,fogFar,vFogDepth)));
+#endif`)};
+  material.customProgramCacheKey=()=>'hazy'+most;
+  return material;
+}
+
+/* where something stands in `here` or in a frame: place, turn to the side, size */
 const spotMatrix=new THREE.Matrix4(),spotTurn=new THREE.Quaternion(),spotAt=new THREE.Vector3(),spotSize=new THREE.Vector3(),UP_AXIS=new THREE.Vector3(0,1,0);
 function spot(x,y,z,turn,size=1){return spotMatrix.compose(spotAt.set(x,y,z),spotTurn.setFromAxisAngle(UP_AXIS,turn),spotSize.set(size,size,size))}
 
-function placeJunk(j,i){
-  const {mesh}=view.junk[j.type];
-  mesh.setMatrixAt(view.spots[i],spot(j.x,0,j.y,-j.rot,j.alive?1:0));mesh.instanceMatrix.needsUpdate=true;
-  view.shownJunk[i]=j;
+/* The same for a place on the planet: its frame, how high, turn to the side, size. */
+const frameMatrix=new THREE.Matrix4(),axisX=new THREE.Vector3(),axisY=new THREE.Vector3(),axisZ=new THREE.Vector3();
+function frameOnPlanet(frame){
+  const {at,east}=frame,r=RUSTY.radius;
+  return frameMatrix.makeBasis(axisX.set(...east),axisY.set(...at),axisZ.set(...rightOf(frame))).setPosition(at[0]*r,at[1]*r,at[2]*r);
+}
+const onGround=(frame,up=0,turn=0,size=1)=>spot(0,up,0,turn,size).premultiply(frameOnPlanet(frame));
+
+/* A list of things of which only the near ones are drawn. meshOf: which mesh draws it, matrixOf: where it stands.
+   shows: should it be there at all? within: how far away it is drawn. Without that, as far as something this `tall` can be seen over the horizon. */
+function nearby(list,meshOf,matrixOf,{shows=()=>true,within,tall,color}){
+  const matrices=new Float32Array(16*list.length),meshes=[...new Set(list.map(meshOf))];
+  list.forEach((one,i)=>matrixOf(one).toArray(matrices,16*i));
+  return{list,meshOf,matrixOf,matrices,meshes,shows,within,tall,color,stale:true};
+}
+function fillNear(set,golem,eyeHigh){
+  const overHorizon=high=>RUSTY.radius*Math.acos(RUSTY.radius/(RUSTY.radius+high)),range=set.within??Math.min(VIEW.farthestThings,overHorizon(eyeHigh)+overHorizon(set.tall))+300;
+  const nearness=nearnessOf(DATA,range);
+  for(const m of set.meshes)m.count=0;
+  set.list.forEach((one,i)=>{
+    if(!isNear(one.at,golem.at,nearness)||!set.shows(one,i))return;
+    const m=set.meshOf(one),{array}=m.instanceMatrix;if(16*m.count>=array.length)return;
+    if(set.color)m.setColorAt(m.count,set.color(one));
+    for(let k=0;k<16;k++)array[16*m.count+k]=set.matrices[16*i+k];
+    m.count++;
+  });
+  for(const m of set.meshes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  set.stale=false;
+}
+/* Looks again what is near after moving or zooming a bit, or when a list changed. */
+let filledAt=null,filledHigh=0;
+function fillAllNear(golem,eyeHigh){
+  const moved=!filledAt||apart(filledAt,golem.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
+  if(moved){filledAt=golem.at;filledHigh=eyeHigh}
+  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],golem,eyeHigh);
 }
 
-/* Zone names over the gates, readable from both sides, and names at the base. One picture holds all the names. */
-const SIGN={width:512,height:64};
+/* collected and pulled junk */
+function placeJunk(j,i){
+  const set=view.near.junk;
+  if(j.at!==set.list[i].at){if(set.list===startingJunk)set.list=startingJunk.slice();set.list[i]=j;set.matrixOf(j).toArray(set.matrices,16*i)}
+  set.stale=true;view.shownJunk[i]=j;
+}
+
+/* The crashed ship. It really stands on the mountain, but from far away it is drawn closer, so the planet doesn't hide it (see landmarkSpot in src/logic/regions.js). */
+const SHIP_FRAME=frameTowards(DATA,BASE_FRAME,LANDMARK);
+function makeShip(){
+  view.ship=new THREE.Mesh(shipShape(),hazy(new THREE.MeshLambertMaterial({vertexColors:true}),LANDMARK.mostHaze));view.ship.matrixAutoUpdate=false;view.ship.frustumCulled=false;view.scene.add(view.ship);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+  const c=canvas.getContext('2d'),glow=c.createRadialGradient(32,32,0,32,32,32);
+  glow?.addColorStop(0,'#ffb765');glow?.addColorStop(.25,'#ff9a4a66');glow?.addColorStop(1,'#ff9a4a00');c.fillStyle=glow;c.fillRect(0,0,64,64);
+  view.lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,fog:false,opacity:.9}));
+  view.lamp.position.set(...SHIP_LAMP);view.lamp.scale.setScalar(700);view.ship.add(view.lamp);
+}
+function drawShip(golem){
+  const seems=landmarkSpot(DATA,golem),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,golem.at);
+  view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
+}
+
+/* everything that never changes: the base, and the posts of the signs */
+function worldShape(){
+  const at=(frame,shape)=>shape.applyMatrix4(frameOnPlanet(frame));
+  const posts=signSpots.map(({at:place})=>at(frameAt(place),join([[boxShape(12,190,12),'#5f5348',[0,95,0]]])));
+  return joinShapes([at(BASE_FRAME,join(baseShape())),...posts]);
+}
+
+/* Signs along every border, with the name of the region behind them, and names at the base. One picture holds all the names. */
+const SIGN={width:512,height:128};
 function makeSigns(){
-  const canvas=document.createElement('canvas'),rows=ZONES.length+1;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
+  const canvas=document.createElement('canvas'),rows=REGIONS.length+1;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
-  const position=[],uv=[],add=(row,x,y,z,facing,wide)=>{ // facing: 1 is read while walking along the zones, -1 while walking back
-    const tall=wide*SIGN.height/SIGN.width,corner=(right,up)=>{position.push(x,y+up*tall/2,z+right*wide/2*facing);uv.push((right+1)/2,1-(row+(1-up)/2)/rows)};
+  const position=[],uv=[],corner3=new THREE.Vector3();
+  // x, y: a little away from the frame, angle: which way you look when you read it
+  const add=(row,frame,x,high,y,angle,wide)=>{
+    const tall=wide*SIGN.height/SIGN.width,m=frameOnPlanet(frame),corner=(right,up)=>{
+      corner3.set(x-Math.sin(angle)*right*wide/2,high+up*tall/2,y+Math.cos(angle)*right*wide/2).applyMatrix4(m);
+      position.push(corner3.x,corner3.y,corner3.z);uv.push((right+1)/2,1-(row+(1-up)/2)/rows);
+    };
     corner(-1,-1);corner(1,-1);corner(1,1);corner(-1,-1);corner(1,1);corner(-1,1);
   };
-  for(let z=1;z<ZONES.length;z++){add(z,z*ZW-7,138,H/2,1,200);add(z-1,z*ZW+7,138,H/2,-1,200)}
+  for(const {at,next,sides} of signSpots){
+    const frame=frameAt(at),along=localSpot(DATA,frame,next),angle=Math.atan2(along.y,along.x);
+    for(const side of[0,1]){const towards=angle+(side?1:-1)*Math.PI/2;add(sides[side],frame,-Math.cos(towards)*8,190,-Math.sin(towards)*8,towards,210)} // read while walking into that region
+  }
   const post=BASE.squishRadius*.72+9;
-  add(rows-1,BASE.x+post,122,BASE.y,-1,112);add(0,BASE.x-post+4,164,BASE.y,-1,200);
+  add(rows-1,BASE_FRAME,post,122,0,Math.PI,112);add(rows-1,BASE_FRAME,-post,122,0,0,112);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const paint=new THREE.MeshBasicMaterial({map:texture});
   // A sign right in front of the camera would fill the screen, so the nearest part is left out.
   paint.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('void main() {','void main() {\n#ifdef USE_FOG\nif(vFogDepth<90.)discard;\n#endif')};
   view.scene.add(new THREE.Mesh(shape,paint));
-  view.signs={canvas,texture};
+  view.signs={canvas,texture,shown:''};
 }
-function drawSigns(){
+function drawSigns(again){
   const {canvas,texture}=view.signs,c=canvas.getContext('2d'),{width:w,height:h}=SIGN;
-  [...ZONES.map((zone,z)=>zone.name+(G.cleared[z]?'  (clean)':'')),'SQUISH'].forEach((name,i)=>{
-    c.fillStyle='#4a4038';c.fillRect(0,i*h,w,h);c.strokeStyle='#8a7a68';c.lineWidth=6;c.strokeRect(3,i*h+3,w-6,h-6);
-    c.fillStyle='#f6f0e1';c.font='800 44px "Baloo 2",system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(name,w/2,i*h+h/2+3);
+  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs Scoop level '+region.needsScoop]),['SQUISH','']];
+  if(!again&&view.signs.shown===rows.join())return;view.signs.shown=rows.join();
+  rows.forEach(([name,more],i)=>{
+    c.fillStyle='#4a4038';c.fillRect(0,i*h,w,h);c.strokeStyle='#8a7a68';c.lineWidth=8;c.strokeRect(4,i*h+4,w-8,h-8);
+    c.textAlign='center';c.textBaseline='middle';
+    c.fillStyle='#f6f0e1';c.font='800 '+(more?60:72)+'px "Baloo 2",system-ui,sans-serif';c.fillText(name,w/2,i*h+h*(more?.36:.55));
+    if(more){c.fillStyle='#d9c8ae';c.font='700 38px "Baloo 2",system-ui,sans-serif';c.fillText(more,w/2,i*h+h*.74)}
   });
   texture.needsUpdate=true;
 }
 
-/* ground, plants and signs only change when a zone gets cleaner */
-function drawZones(){
+/* The ground and plants change when a region gets a bit cleaner. */
+function drawRegions(){
   const c=new THREE.Color(),colors=view.ground.geometry.attributes.color;
-  for(let z=0;z<ZONES.length;z++){c.setStyle(mix(frac(z)));for(let i=0;i<6;i++)colors.setXYZ(z*6+i,c.r,c.g,c.b)}
-  colors.needsUpdate=true;
-  let sprouts=0,trees=0;view.treeTrunks=[];
-  for(const d of deco){
-    const f=frac(d.z);if(f<d.th||f===0)continue;
-    if(d.k===2){view.trees.setMatrixAt(trees++,spot(d.x,0,d.y,d.th*50,d.s));view.treeTrunks.push({x:d.x,y:d.y,r:12*d.s,height:62*d.s})}
-    else view.sprouts.setMatrixAt(sprouts++,spot(d.x,0,d.y,d.th*50,d.s));
-  }
-  view.trees.count=trees;view.sprouts.count=sprouts;
-  view.trees.instanceMatrix.needsUpdate=view.sprouts.instanceMatrix.needsUpdate=true;
-  drawSigns();
+  REGIONS.forEach((_,z)=>{
+    const green=frac(z)===1?50:Math.floor(frac(z)*50);if(view.groundShown[z]===green)return;
+    view.groundShown[z]=green;c.setStyle(mix(green/50,z));
+    for(const [i,shade] of view.corners[z])colors.setXYZ(i,c.r*shade,c.g*shade,c.b*shade);
+    colors.needsUpdate=true;view.near.plants.stale=true;
+  });
 }
 
 /* ===== src/golem3d.js ===== */
@@ -1490,25 +1901,25 @@ function golemParts(full,roll){
 function makeGolem(){
   const count=golemParts(0,0).length,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),count),color=new THREE.Color();
   golemParts(0,0).forEach((p,i)=>mesh.setColorAt(i,Array.isArray(p[6])?color.setRGB(...p[6]):color.set(p[6])));
-  mesh.frustumCulled=false;view.scene.add(mesh);view.golem=mesh;
+  mesh.frustumCulled=false;view.here.add(mesh);view.golem=mesh;
 }
 
 const golemPlace=new THREE.Matrix4(),golemPart=new THREE.Matrix4(),ROLL_AXIS=new THREE.Vector3(0,0,1);
 function drawGolem(dt){
-  const {x,y,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
-  const moved=golemWas?Math.hypot(x-golemWas.x,y-golemWas.y):0;golemWas={x,y};
+  const {at:place,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
+  const moved=golemWas?apart(place,golemWas):0;golemWas=place;
   if(moved<60)golemRoll-=moved/WHEEL_HIGH; // more than that is a loaded game, not driving
   const turn=Math.atan2(Math.sin(a-golemTurn),Math.cos(a-golemTurn));
   golemTurn=Math.abs(turn)<.001?a:golemTurn+turn*(1-Math.exp(-dt*18));
 
   // Close to the camera it fades away, and in first person it is gone.
-  const away=Math.hypot(at.x-x,at.y-VIEW.eyeHeight,at.z-y),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
+  const away=Math.hypot(at.x,at.y-VIEW.eyeHeight,at.z),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
   mesh.visible=seen>0;if(!mesh.visible)return;
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
 
   view.golemFill=Math.min(1,G.save.slots/cap());
-  golemPlace.copy(spot(x,0,y,-golemTurn));
+  golemPlace.copy(spot(0,0,0,-golemTurn));
   golemParts(view.golemFill,golemRoll).forEach(([w,h,d,px,py,pz,,roll=0],i)=>{
     golemPart.compose(spotAt.set(px,py,pz),spotTurn.setFromAxisAngle(ROLL_AXIS,roll),spotSize.set(w,Math.max(.01,h),d));
     mesh.setMatrixAt(i,golemPart.premultiply(golemPlace));
@@ -1528,8 +1939,8 @@ let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; //
 const MENUS=['intro','shop','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
-/* Look towards the zones, or back from the far end of the last one. The golem faces that way, with the camera right behind it. */
-function lookAhead(){look={yaw:G.golem.x>W-ZW/2?Math.PI:0,pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
+/* Look towards the crashed ship on the far side. The golem faces that way, with the camera right behind it. */
+function lookAhead(){const ship=landmarkSpot(DATA,G.golem);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
 function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
 const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
 
@@ -1681,39 +2092,64 @@ function freeMouseForMenus(){if(captured&&menuOpen()){captureAgain=true;document
 
 /* ===== src/draw3d.js ===== */
 /* one frame of the 3D view, and the crosshair, arrow and joystick on top of it */
-let shownZones=null,blockedFor=0,frames=0,framesSince=0;
+let shownRegions=null,blockedFor=0,frames=0,framesSince=0;
 /* walking into junk that is too big shows the same words as aiming at it */
 function blockedHint(){blockedFor=1}
 
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function setClass(id,name,on){if($(id).classList.contains(name)!==Boolean(on))$(id).classList[on?'add':'remove'](name)}
 
+/* Everything that can hide the golem from the camera, as seen from the golem. Farther away the ground is lower, and so are the things on it. */
+function inTheWay(golem,distance){
+  const nearness=nearnessOf(DATA,distance+120),round=[];
+  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,golem,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
+  for(const j of G.junk)if(j.alive&&isNear(j.at,golem.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  for(const r of rocks)if(isNear(r.at,golem.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
+  for(const r of ridges)if(isNear(r.at,golem.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  for(const d of treeSpots)if(isNear(d.at,golem.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
+  return round;
+}
+/* The roof and press of the base. Turned blocks count as the box around them. */
+function roofs(golem){
+  const {x,y}=fromGolem(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(BASE_FRAME.east,golem.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(golem)));
+  return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
+}
+
+const treeSpots=deco.filter(d=>d.k===2);
+const HERE={x:0,y:0}; // the golem, in its own frame
+let followAt=null,shownOpen=-1;
 function draw3d(dt){
-  const {camera,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
+  const {camera,here,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
   freeMouseForMenus();
 
-  if(shownZones!==G.zoneLeft){shownZones=G.zoneLeft;drawZones()}
-  const sight={golem:p,look,zoom:S.zoom,round:junk.concat(view.treeTrunks),boxes:SOLIDS};
-  const cam=view.cam=view.cam?moveCamera(DATA,view.cam,sight,dt):newCamera(DATA,sight);
+  if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
+  if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
+  here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
+
+  // The camera follows a spot that trails behind the golem. That spot stays on the planet while the golem's frame moves.
+  const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
+  const sight={golem:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromGolem(followAt)},sight,dt):newCamera(DATA,sight);
+  followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
-  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);camera.updateMatrixWorld();
+  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);
+  scene.updateMatrixWorld();
   // The haze starts behind the golem, so zooming out doesn't hide it.
   scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
-  drawGolem(dt);
+  drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
+  fillAllNear(p,cam.at.y);
 
   view.poles.count=view.blades.count=S.wind;
-  for(let i=0;i<S.wind;i++){
-    const m=spot(MILLS[i].x+16,130,MILLS[i].y,0);
-    view.blades.setMatrixAt(i,m.multiply(bladeTurn.makeRotationX(time*3+i)));
-  }
+  for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
   view.blades.instanceMatrix.needsUpdate=true;
 
   let loads=0;
   helpers.forEach((h,i)=>{
-    view.helpers.setMatrixAt(i,spot(h.x,Math.abs(Math.sin(time*9+i))*1.5,h.y,-h.a));
+    view.helpers.setMatrixAt(i,onGround(h,Math.abs(Math.sin(time*9+i))*1.5,-h.a));
     if(h.carry)view.loads.setMatrixAt(loads++,spotMatrix);
   });
   view.helpers.count=helpers.length;view.loads.count=loads;
@@ -1721,24 +2157,26 @@ function draw3d(dt){
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
-  for(let i=0;i<bits.count;i++){const q=parts[i];bits.setMatrixAt(i,spot(q.x,4+110*Math.max(0,q.life)*Math.max(0,1.1-q.life),q.y,q.life*9,q.s*.7));bits.setColorAt(i,bitColor.set(q.c))}
+  for(let i=0;i<bits.count;i++){const q=parts[i];bits.setMatrixAt(i,onGround(frameAt(placeFrom(DATA,q.frame,q.x,q.y)),4+110*Math.max(0,q.life)*Math.max(0,1.1-q.life),q.life*9,q.s*.7));bits.setColorAt(i,bitColor.set(q.c))}
   if(bits.count){bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true}
 
   view.rain.visible=rain>0;
   if(rain>0){view.rain.position.set(cam.at.x,Math.max(0,cam.at.y-150)-(time*420%150),cam.at.z);view.rain.material.opacity=Math.min(.6,rain/3)}
 
   renderer.render(scene,camera);
-  drawPops(camera);drawHud3d(dt);
+  drawPops();drawHud3d(dt);
 }
 const bladeTurn=new THREE.Matrix4(),bitColor=new THREE.Color(),popAt=new THREE.Vector3();
+/* a place in `here`, as a place on the screen from -1 to 1 */
+const onScreen=v=>v.applyMatrix4(view.here.matrix).project(view.camera);
 
 /* rising numbers, only for things close enough to see */
-function drawPops(camera){
-  const spans=$('pops').children,near=texts.filter(t=>Math.hypot(t.x-G.golem.x,t.startY-G.golem.y)<260).slice(-spans.length);
+function drawPops(){
+  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.golem.at)<260).slice(-spans.length);
   for(let i=0;i<spans.length;i++){
     const t=near[i],s=spans[i];
     if(!t){if(s.style.display!=='none')s.style.display='none';continue}
-    popAt.set(t.x,22+(1-t.life)*26,t.startY).project(camera);
+    const {x:tx,y:ty}=fromGolem(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
     // Out of view, such as the pad behind you, it shows just above the crosshair instead.
     const seen=popAt.z<1&&Math.abs(popAt.x)<.9&&Math.abs(popAt.y)<.9;
     const x=seen?popAt.x:0,y=seen?popAt.y:.12+(1-t.life)*.1;
@@ -1754,11 +2192,11 @@ const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,
 /* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the golem. */
 const aimSpot=new THREE.Vector3(),aimGoal=new THREE.Vector3(),aimShown=new THREE.Vector3();
 function placeAim(i,dt){
-  const {distance}=view.cam,{x,y,a}=G.golem,j=i===null?null:G.junk[i],ahead=VIEW.aimReach*.8;
-  if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[j.type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(x+Math.cos(a)*ahead,12,y+Math.sin(a)*ahead);
+  const {distance}=view.cam,{a}=G.golem,j=i===null?null:fromGolem(G.junk[i].at),ahead=VIEW.aimReach*.8;
+  if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[G.junk[i].type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(Math.cos(a)*ahead,12,Math.sin(a)*ahead);
   if(aimSpot.distanceTo(aimGoal)>300)aimSpot.copy(aimGoal);
   aimSpot.lerp(aimGoal,1-Math.exp(-dt*20));
-  aimShown.copy(aimSpot).project(view.camera);
+  onScreen(aimShown.copy(aimSpot));
   const out=aimShown.z<1?Math.min(1,distance/VIEW.camera.minDistance):0,side=n=>Math.max(-.85,Math.min(.85,n))*out/2;
   const across=side(aimShown.x)*view.width,room=Math.max(0,view.width/2-110);
   $('aimText').style.marginLeft=(Math.max(-room,Math.min(room,across))-across).toFixed(1)+'px'; // the words stay on the screen
@@ -1794,11 +2232,13 @@ const SHOW_STATS=/[?&]stats\b/.test(location.search);
 
 /* ===== src/main.js ===== */
 function start(data){
-  G=newGame(DATA,startingJunk);
+  G=newGame(DATA,startingJunk,rocks);
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
   // Before an old save moves to today's Rusty, a copy is kept as it was.
   if(isOldRusty(DATA,d)){try{localStorage.setItem('junk-golem-old-rusty',JSON.stringify(d))}catch(e){}}
+  // And so is one from the flat map, before it moves to the round planet.
+  else if(isFlatRusty(d)){try{localStorage.setItem('junk-golem-flat-rusty',JSON.stringify(d))}catch(e){}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
   if(backup)backup={...backup,save:updateSave(DATA,backup.save)};

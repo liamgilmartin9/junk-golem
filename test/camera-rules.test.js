@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { clearShare, isPinch, limitZoom, moveCamera, newCamera, orbitCamera, pinchZoom, zoomDistance } from '../src/logic/camera.js';
 import { freeze } from './helpers/freeze.js';
-import { DATA, JUNK, RUSTY, VIEW } from './helpers/data.js';
+import { DATA, JUNK, VIEW } from './helpers/data.js';
 
 freeze(DATA);
 const C = VIEW.camera, { eyeHeight, junkHeight } = VIEW;
@@ -63,10 +63,10 @@ test('camera rule: zoomed out, it is behind and above the golem, whichever way i
   near(down.pitch, -C.steepestDegrees * Math.PI / 180);
 });
 
-test('camera rule: the farthest zoom shows a whole zone, on a phone and a PC', () => {
-  const middle = { x: RUSTY.zoneWidth * 1.5, y: RUSTY.height / 2 };
+test('camera rule: the farthest zoom shows a wide piece of the planet, on a phone and a PC', () => {
+  const middle = { x: 900, y: 450 };
   const { at, pitch } = orbitCamera(DATA, middle, EAST, C.maxDistance);
-  for (const [aspect, fov] of [[390 / 844, 98], [1280 / 720, VIEW.upDownView]]) for (const x of [RUSTY.zoneWidth, 2 * RUSTY.zoneWidth]) for (const z of [0, RUSTY.height]) {
+  for (const [aspect, fov] of [[390 / 844, 98], [1280 / 720, VIEW.upDownView]]) for (const x of [600, 1200]) for (const z of [0, 900]) {
     const dx = x - at.x, dy = -at.y, tall = Math.tan(fov * Math.PI / 360);
     const depth = dx * Math.cos(pitch) + dy * Math.sin(pitch), up = dy * Math.cos(pitch) - dx * Math.sin(pitch);
     assert.ok(Math.abs(up / depth) < tall && Math.abs((z - at.z) / depth) < tall * aspect, `corner ${x},${z} at ${aspect}`);

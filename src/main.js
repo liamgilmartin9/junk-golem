@@ -1,9 +1,11 @@
 function start(data){
-  G=newGame(DATA,startingJunk);
+  G=newGame(DATA,startingJunk,rocks);
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
   // Before an old save moves to today's Rusty, a copy is kept as it was.
   if(isOldRusty(DATA,d)){try{localStorage.setItem('junk-golem-old-rusty',JSON.stringify(d))}catch(e){}}
+  // And so is one from the flat map, before it moves to the round planet.
+  else if(isFlatRusty(d)){try{localStorage.setItem('junk-golem-flat-rusty',JSON.stringify(d))}catch(e){}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
   if(backup)backup={...backup,save:updateSave(DATA,backup.save)};

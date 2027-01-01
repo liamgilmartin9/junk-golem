@@ -38,7 +38,7 @@ function report(jobs) {
     console.log(`  Whole planet: ${runs.map(r => r.finished ? time(r.seconds) : `NOT FINISHED, ${r.stuck ? 'stuck' : 'stopped'} at ${time(r.seconds)}`).join(', ')}   (hours:minutes, one for each game)`);
     console.log(`  First upgrade: ${runs.map(r => `${Math.round(r.bought[0]?.at)} s`).join(', ')}`);
     console.log(`  Longest wait for a reward: ${minutes(longestWait(run, 0, 15 * MINUTE))} in the first 15 minutes, ${minutes(longestWait(run, 15 * MINUTE, 2 * HOUR))} up to 2 hours, ${minutes(longestWait(run, 2 * HOUR, Infinity))} after`);
-    console.log(`  Zones clean at: ${run.zones.map(z => `${data.rusty.zones[z.zone].name} ${time(z.at)}`).join(', ')}`);
+    console.log(`  Regions clean at: ${run.regions.map(z => `${data.rusty.regions[z.region].name} ${time(z.at)}`).join(', ')}`);
     console.log(`  Scoop: ${run.bought.filter(b => b.id === 'scoop').map(b => `level ${b.level} at ${time(b.at)}`).join(', ')}`);
     console.log(`  ${run.trips} trips to the pad, ${(run.collected / run.trips).toFixed(1)} pieces each. ${rewards(run).length} rewards. ${run.cubes} cubes left over.`);
   }

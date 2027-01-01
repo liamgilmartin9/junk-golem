@@ -27,24 +27,24 @@ test('saving rule: the next unlock is the cheapest way to more kinds of junk, wi
 });
 
 test('saving rule: junk behind junk that is too big does not count', () => {
-  const g = game(() => true, { cubes: 5, cargo: 10, squish: 1 }), cans = NEW.junk.filter(j => j.zone === 0).length;
-  assert.equal(cubesInReach(DATA, g.save, g.junk), 5 + (10 + cans) * UPGRADES.squish.multiplier[1], 'Old Street has cans too, but boxes are in the way');
+  const g = game(() => true, { cubes: 5, cargo: 10, squish: 1 }), cans = NEW.junk.filter(j => j.region === 0).length;
+  assert.equal(cubesInReach(DATA, g.save, g.junk), 5 + (10 + cans) * UPGRADES.squish.multiplier[1], 'Tire Swamp has cans too, but boxes are in the way');
   assert.equal(cubesMissing(DATA, g.save, g.junk), 0);
-  assert.equal(cubesMissing(DATA, { ...NEW.save, cubes: 30 }, NEW.junk.filter(j => j.zone > 0)), firstScoop - 30);
+  assert.equal(cubesMissing(DATA, { ...NEW.save, cubes: 30 }, NEW.junk.filter(j => j.region > 0)), firstScoop - 30);
 });
 
 test('saving rule: the Shop never sells what would leave you stuck, and says what to save up for', () => {
-  const g = game(j => j.zone > 0, { cubes: firstScoop });
+  const g = game(j => j.region > 0, { cubes: firstScoop });
   assert.equal(saveUpFor(DATA, g, 'belly'), 'scoop');
   assert.equal(buyUpgrade(DATA, g, 'belly'), null);
   assert.equal(saveUpFor(DATA, g, 'scoop'), null);
   assert.equal(buyUpgrade(DATA, g, 'scoop').save.scoop, 1);
-  const spare = game(j => j.zone > 0, { cubes: firstScoop + UPGRADES.belly.costs[0] });
+  const spare = game(j => j.region > 0, { cubes: firstScoop + UPGRADES.belly.costs[0] });
   assert.equal(buyUpgrade(DATA, spare, 'belly').save.belly, 1, 'with enough for both, anything goes');
-  const rich = game(j => j.zone > 0, { cubes: UPGRADES.wind.costs[0] });
+  const rich = game(j => j.region > 0, { cubes: UPGRADES.wind.costs[0] });
   assert.equal(saveUpFor(DATA, rich, 'wind'), null, 'the first windmill goes on earning');
 
-  const left = LAYOUT.map((_, i) => i).filter(i => LAYOUT[i].zone > 0), page = loadGame({ save: makeSave({ left, cubes: firstScoop }) });
+  const left = LAYOUT.map((_, i) => i).filter(i => LAYOUT[i].region > 0), page = loadGame({ save: makeSave({ left, cubes: firstScoop }) });
   assert.equal(page.shopButton('belly').enabled, false);
   assert.match(page.html('rows'), /Save up for Scoop first/);
   page.buy('belly');
@@ -52,11 +52,11 @@ test('saving rule: the Shop never sells what would leave you stuck, and says wha
   assert.equal(page.shopButton('scoop').enabled, true);
 });
 
-test('each zone pays for the upgrades that open the next one, even for a player with nothing left and no Squisher', () => {
+test('each region pays for the upgrades that open the next one, even for a player with nothing left and no Squisher', () => {
   let belly = 0;
   for (let scoop = 0; scoop < UPGRADES.scoop.costs.length; scoop++) {
-    const save = { ...NEW.save, scoop, belly }, ahead = NEW.junk.filter(j => j.zone >= scoop);
-    assert.equal(cubesMissing(DATA, save, ahead), 0, `zone ${scoop + 1} pays for Scoop level ${scoop + 1}`);
+    const save = { ...NEW.save, scoop, belly }, ahead = NEW.junk.filter(j => j.region >= scoop);
+    assert.equal(cubesMissing(DATA, save, ahead), 0, `region ${scoop + 1} pays for Scoop level ${scoop + 1}`);
     const needs = Math.max(...Object.values(DATA.junk.types).filter(t => t.tier === scoop + 1).map(t => t.space));
     belly = Math.max(belly, UPGRADES.belly.capacity.findIndex(c => c >= needs));
   }

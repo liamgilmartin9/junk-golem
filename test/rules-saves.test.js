@@ -3,13 +3,15 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadSave, newGame } from '../src/logic/game.js';
+import { isFlatRusty } from '../src/logic/flat-rusty.js';
 import { layoutJunk } from '../src/logic/layout.js';
 import { seededRandom } from '../src/logic/random.js';
 import { SAVE_VERSION, addZoom, describeSave, exportSave, freshSave, hasProgress, migrateSave, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
+import { distanceBetween, readPlace } from '../src/logic/planet.js';
 import { freeze } from './helpers/freeze.js';
 import { isOldRusty } from '../src/logic/old-rusty.js';
 import { cubesMissing } from '../src/logic/saving-up.js';
-import { DATA, OLD_RUSTY, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
+import { DATA, OLD_RUSTY, UPGRADES, VIEW, top } from './helpers/data.js';
 
 freeze(DATA);
 const OLD = freeze(JSON.parse(fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8')));
@@ -22,9 +24,8 @@ const valid = changes => validSave(DATA, { ...REAL, ...changes }, COUNT);
 test('save rule: a real old save loads into the game and packs back the same', () => {
   const g = loadSave(DATA, NEW, OLD);
   assert.deepEqual(packSave(g), REAL);
-  assert.deepEqual(g.golem, { x: REAL.px, y: REAL.py, a: 0 });
-  assert.deepEqual(loadSave(DATA, NEW, { ...REAL, px: 700, py: 300 }).golem, { x: 700, y: 300, a: 0 });
-  assert.equal(g.zoneLeft.reduce((a, b) => a + b), REAL.alive.replaceAll('0', '').length);
+  for (const place of [REAL, { px: 6000, py: 0, pz: -8000 }, { px: 0, py: -10000, pz: 0 }]) assert.ok(distanceBetween(DATA, loadSave(DATA, NEW, { ...REAL, px: place.px, py: place.py, pz: place.pz }).golem.at, readPlace(place)) < 1e-4);
+  assert.equal(g.regionLeft.reduce((a, b) => a + b), REAL.alive.replaceAll('0', '').length);
 });
 
 test('save rule: missing fields and missing saves get starting values', () => {
@@ -34,13 +35,13 @@ test('save rule: missing fields and missing saves get starting values', () => {
   assert.deepEqual(migrateSave(DATA, { ...OLD, zoom: 0 }), { ...REAL, zoom: 0 }, 'first person is kept');
 });
 
-test('save rule: loading replaces helpers and clean zones, and starts nothing twice', () => {
-  const before = { ...loadSave(DATA, NEW, { ...REAL, helpers: 3 }), time: 50, windmillCubes: 0.5, zone: 2 };
-  const alive = NEW.junk.map(j => j.zone === 1 ? '0' : '1').join('');
+test('save rule: loading replaces helpers and clean regions, and starts nothing twice', () => {
+  const before = { ...loadSave(DATA, NEW, { ...REAL, helpers: 3 }), time: 50, windmillCubes: 0.5, region: 2 };
+  const alive = NEW.junk.map(j => j.region === 1 ? '0' : '1').join('');
   const g = loadSave(DATA, before, { ...REAL, helpers: 1, alive });
   assert.equal(g.helpers.length, 1);
   assert.deepEqual(g.cleared, [0, 1, 0, 0, 0]);
-  assert.deepEqual([g.zone, g.time, g.windmillCubes], [-1, 50, 0.5]);
+  assert.deepEqual([g.region, g.time, g.windmillCubes], [-1, 50, 0.5]);
 });
 
 test('save rule: a junk list that does not match the planet is not used', () => {
@@ -49,7 +50,7 @@ test('save rule: a junk list that does not match the planet is not used', () => 
 
 test('save rule: only complete saves with possible values are valid', () => {
   assert.equal(valid(), true);
-  for (const bad of [{ cubes: -1 }, { cubes: '5' }, { cubes: 1.5 }, { scoop: 5 }, { helpers: 7 }, { slots: 31 }, { px: WIDTH + 1 }, { py: 901 }, { done: 2 }, { wheels: undefined }, { zoom: undefined }, { zoom: -1 }, { zoom: 101 }, { zoom: 3.5 },
+  for (const bad of [{ cubes: -1 }, { cubes: '5' }, { cubes: 1.5 }, { scoop: 5 }, { helpers: 7 }, { slots: 31 }, { px: 10001 }, { py: 9000 }, { pz: 0.5 }, { pz: undefined }, { px: 0, py: 0, pz: 0 }, { done: 2 }, { wheels: undefined }, { zoom: undefined }, { zoom: -1 }, { zoom: 101 }, { zoom: 3.5 },
     { alive: '01' }, { alive: 'x'.repeat(COUNT) }, { alive: [...REAL.alive] }]) assert.equal(valid(bad), false, JSON.stringify(bad));
   for (const bad of [null, undefined, 5, 'save']) assert.equal(validSave(DATA, bad, COUNT), false);
 });
@@ -80,7 +81,7 @@ test('save rule: a bad import gives only a problem in plain words', () => {
 test('save rule: a new game has no progress, and anything cleaned, earned or bought is progress', () => {
   const fresh = packSave(NEW);
   assert.equal(hasProgress(DATA, fresh), false);
-  assert.equal(hasProgress(DATA, { ...fresh, seen: 1, px: 5, zoom: 80 }), false, 'driving around and zooming are not progress');
+  assert.equal(hasProgress(DATA, { ...fresh, seen: 1, px: 5, pz: 9, zoom: 80 }), false, 'driving around and zooming are not progress');
   for (const changes of [{ cubes: 1 }, { wind: 1 }, { cargo: 1 }, { alive: fresh.alive.replace('1', '0') }]) assert.equal(hasProgress(DATA, { ...fresh, ...changes }), true, JSON.stringify(changes));
 });
 
@@ -89,7 +90,7 @@ test('save rule: a save is described by its percent, rounded down, and cubes', (
 });
 
 // Saves from when Rusty had 158 pieces of junk.
-const OLD_LIST = OLD_RUSTY.junk.flatMap((zone, z) => zone.flatMap(({ type, count }) => Array.from({ length: count }, () => ({ type, zone: z }))));
+const OLD_LIST = OLD_RUSTY.junk.flatMap((region, z) => region.flatMap(({ type, count }) => Array.from({ length: count }, () => ({ type, region: z }))));
 /** An old save. cleared: says of each old piece whether it is gone. */
 const old = (cleared, changes) => ({ ...OLD, alive: OLD_LIST.map(j => cleared(j) ? '0' : '1').join(''), ...changes });
 const left = (save, test) => NEW.junk.filter((j, i) => test(j) && save.alive[i] === '1').length;
@@ -101,14 +102,14 @@ test('old Rusty: the junk of the old save fixture is recognised, and today\'s is
   assert.equal(updateSave(DATA, REAL), REAL);
 });
 
-test('old Rusty: clean zones stay clean, others keep their share, and nothing else is clean', () => {
-  const s = updateSave(DATA, old(j => j.zone < 2 || j.zone === 2 && j.type === 'box', { scoop: 2 }));
-  assert.equal(left(s, j => j.zone < 2), 0);
-  assert.equal(left(s, j => j.zone === 2 && j.type === 'box'), 0);
-  const kept = j => j.zone === 2 && j.type !== 'box' || j.zone > 2;
+test('old Rusty: clean regions stay clean, others keep their share, and nothing else is clean', () => {
+  const s = updateSave(DATA, old(j => j.region < 2 || j.region === 2 && j.type === 'box', { scoop: 2 }));
+  assert.equal(left(s, j => j.region < 2), 0);
+  assert.equal(left(s, j => j.region === 2 && j.type === 'box'), 0);
+  const kept = j => j.region === 2 && j.type !== 'box' || j.region > 2;
   assert.equal(left(s, kept), NEW.junk.filter(kept).length);
-  const almost = updateSave(DATA, { ...OLD, scoop: 1, alive: OLD_LIST.map((j, i) => j.zone > 0 || i === 7 ? '1' : '0').join('') });
-  assert.ok(left(almost, j => j.zone === 0) > 0, 'one can left is not a clean zone');
+  const almost = updateSave(DATA, { ...OLD, scoop: 1, alive: OLD_LIST.map((j, i) => j.region > 0 || i === 7 ? '1' : '0').join('') });
+  assert.ok(left(almost, j => j.region === 0) > 0, 'one can left is not a clean region');
   const all = updateSave(DATA, old(() => true, { done: 1 }));
   assert.equal(left(all, () => true), 0);
   assert.equal(all.done, 1);

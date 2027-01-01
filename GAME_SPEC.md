@@ -1,6 +1,6 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty on a flat strip of five zones, with the new pacing and no automation. The round planet, longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
+Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty as a small round planet with five regions, with no automation. Its prices and junk values are still those of the flat map, so it plays slower than planned until the balance build. The longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
 
 ## Identity and pitch
 
@@ -56,30 +56,30 @@ Proposed timeline for Rusty, by hand only, aiming for about 7 hours:
 | Play time | What happens |
 | --- | --- |
 | Under 2 min | First upgrade |
-| 0:15 | Scoop; Old Street opens |
-| 0:50 | Scoop level 2; Scrap Fields opens |
-| 2:00 | Compactor arm; Car Dump opens and automation unlocks |
-| 4:00 | Junk blaster; The Big Heap opens |
-| 5:00 | Vacuum; the Heap's middle layer |
-| 6:00 | Digger; the Heap's core |
+| 0:15 | Scoop; Tire Swamp opens |
+| 0:50 | Scoop level 2; Scrap Canyon opens |
+| 2:00 | Compactor arm; Car Graveyard opens and automation unlocks |
+| 4:00 | Junk blaster; Junk Mountain opens |
+| 5:00 | Vacuum; the Mountain's middle layer |
+| 6:00 | Digger; the Mountain's core |
 | 7:00 | Rusty fully restored |
 
 How automation fits (proposed): after it unlocks at about 2 hours, sloppy automation makes total progress about 1.6 times as fast as by hand, and a good layout about 3.2 times as fast, double the sloppy one. On a 7-hour planet, that finishes in about 5 hours and about 3.5 hours.
 
 All of these numbers go in `data/` and are tuned with a run simulator that plays many complete runs with fixed seeds. Run it with `npm run simulate`.
 
-The current build (milestone A), as measured by the simulator. The player in it is made up, so real times will differ:
+The current build (milestone B, the round planet), as measured by the simulator. The player in it is made up, so real times will differ:
 
-| Player | Whole planet | Scoop levels 1, 2, 3, 4 at |
-| --- | --- | --- |
-| By hand, brisk | 6:16 | 0:11, 0:33, 1:27, 2:58 |
-| By hand, in no hurry | 7:52 | 0:17, 0:49, 1:58, 3:51 |
-| By hand, always buys the cheapest thing | 6:10 | 0:11, 0:46, 1:47, 3:37 |
-| With today's helpers and windmills | 5:32 | 0:11, 0:33, 1:33, 3:08 |
+| Player | Whole planet | Flat map before (milestone A) | Scoop levels 1, 2, 3, 4 at |
+| --- | --- | --- | --- |
+| By hand, brisk | 14:01 | 6:16 | 0:13, 1:17, 2:57, 4:23 |
+| By hand, in no hurry | 16:54 | 7:52 | 0:19, 1:38, 3:38, 5:20 |
+| By hand, always buys the cheapest thing | 14:06 | 6:10 | 0:13, 1:52, 3:51, 6:06 |
+| With today's helpers and windmills | 12:35 | 5:32 | 0:13, 1:17, 3:08, 4:46 |
 
-- The first upgrade comes after about 1 minute. For the brisk player, the longest waits for a reward are about 5, 13, and 21 minutes, a little over the proposed 5, 10, and 20.
-- **Known weakness:** with today's tools the time has to come from trips. After the first hour a trip brings home only about 2 pieces, and there are about 1,050 trips in all. The round planet, new tools, and automation should replace walking with digging.
-- **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Each zone's junk always pays for that upgrade.
+- The first upgrade comes after about 1 minute. For the brisk player, the longest waits for a reward are about 7, 31, and 81 minutes, well over the proposed 5, 10, and 20.
+- **Known weakness: twice as slow as the target.** The junk, prices, and tools did not change, but the walks home are much longer: about 1,000 trips, and Junk Mountain alone takes about 6 hours. Balance is its own build. Until then a test keeps the 6–8 hour target on its to-do list. New tools and automation should replace walking with digging.
+- **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Each region's junk always pays for that upgrade.
 
 ## Life samples
 
@@ -100,20 +100,20 @@ People lived here once. Under the junk are the ruins of their world, and cleanin
 - Big ruins show early hints, such as a statue's hand or a rooftop sticking out of a pile, so the player wants to dig there (proposed).
 - Ruins are not junk: tools never damage or collect them (proposed).
 - Hidden **log fragments** tell, piece by piece, why the planet was abandoned. Each is a short note of one to three sentences that can be read again in the collection log.
-- Proposed: 15 fragments on Rusty, three per region. They read well in any order, and the last one in The Big Heap's core completes the story. The log shows which regions still hide some.
+- Proposed: 15 fragments on Rusty, three per region. They read well in any order, and the last one in Junk Mountain's core completes the story. The log shows which regions still hide some.
 - Tone (proposed): gentle, a little sad, and hopeful. No horror, and no bodies.
 
 Proposed ruins on Rusty:
 
 | Region | What is underneath |
 | --- | --- |
-| Can Pile | A small town square with a dry fountain |
-| Old Street | A road with street lamps, shops, and houses |
-| Scrap Fields | Farm walls, a greenhouse frame, and a statue of a gardener |
-| Car Dump | A highway, a bridge, and a parking tower |
-| The Big Heap | The crashed ship, and the monument it came down beside |
+| Rust Flats | A small town square with a dry fountain |
+| Tire Swamp | A road with street lamps, shops, and houses |
+| Scrap Canyon | Farm walls, a greenhouse frame, and a statue of a gardener |
+| Car Graveyard | A highway, a bridge, and a parking tower |
+| Junk Mountain | The crashed colony ship, and the monument it came down beside |
 
-Proposed story for Rusty: the people made new things faster than they could mend old ones, and the dumps grew until they reached the town. They built little cleanup golems, too late. The last cargo ship, overloaded with junk, came down on the far side; everyone walked away from it, and they left on other ships. Before going, they hid seeds and samples in the piles for whoever stayed behind to clean. That is why there is life in the junk, and why there is a golem.
+Proposed story for Rusty: the people made new things faster than they could mend old ones, and the dumps grew until they reached the town. They built little cleanup golems, too late. The last colony ship, overloaded with junk, came down on the far side; everyone walked away from it, and they left on other ships. Before going, they hid seeds and samples in the piles for whoever stayed behind to clean. That is why there is life in the junk, and why there is a golem.
 
 ## Controls
 
@@ -143,7 +143,7 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Build and edit automation (proposed) | Build button, tap to place, on-screen turn and remove buttons |
 | Digging vehicle | Same joystick to drive and steer, drag to look |
 
-- **Camera:** it orbits behind and slightly above the golem, and the golem turns to face where it moves. Zoom goes from close over the shoulder to far enough to see a whole region and the planet's curve. "Up" is always away from the planet's center, so the camera tilts smoothly as the golem walks around and never flips. All the way in switches smoothly to first person and hides the golem's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the golem, the camera moves in, and tips up over high junk, so the golem stays visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
+- **Camera:** it orbits behind and slightly above the golem, and the golem turns to face where it moves. Zoom goes from close over the shoulder to far enough to see the area around the golem and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the golem walks around and never flips. All the way in switches smoothly to first person and hides the golem's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the golem, the camera moves in, and tips up over high junk, so the golem stays visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
 - **Aiming:** zoomed out, using a tool takes the junk in front of the golem within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
 - Support moving, looking, and using a tool at the same time on touch.
 - Every touch button is at least 44×44 px. Keep controls inside the iPhone safe area. Support portrait and landscape.
@@ -161,7 +161,7 @@ Rusty's junk (today's values):
 | 1 | box | 8 | 2 | no |
 | 2 | tire, bike | 30, 36 | 7 | yes |
 | 3 | car | 180 | 11 | yes |
-| 4 | Big Heap chunk | 800 | 20 | no |
+| 4 | Junk Mountain chunk | 800 | 20 | no |
 
 Junk gets denser and heavier the farther it is from base: bigger types, deeper piles, and tighter packing that weaker tools cannot dig into. The current build has 4,210 pieces across Rusty, heaped close together. The round planet uses large diggable piles; counts are TBD, tune in data. Only junk that is too big blocks the way: with a full Belly the golem can always walk home (proposed).
 
@@ -169,13 +169,13 @@ Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens 
 
 | Power | Tool | What it does | Opens |
 | --- | --- | --- | --- |
-| 1 | Golem's own little hands | Pick up cans one at a time | Can Pile |
-| 2 | Scoop | Scoops a wider patch, including boxes | Old Street |
-| 3 | Scoop level 2 | Lifts tires and bikes. Later Scoop levels scoop wider and faster | Scrap Fields |
-| 4 | Compactor arm | Grabs big junk such as cars and crushes it smaller, so it takes less Belly space (proposed); the load swings with its weight | Car Dump |
-| 5 | Junk blaster | Breaks packed piles and chunks into loose junk; has a cooldown | The Big Heap, outer slopes |
-| 6 | Vacuum | Sucks up loose junk in a stream and builds heat; stops to cool when overheated. Upgrade suction, cooling, and tank separately | The Big Heap, middle layer of deep, fine scrap |
-| 7 | Rideable diggers | Vehicles that clear huge amounts quickly and cut the hardest-packed junk | The Big Heap, core |
+| 1 | Golem's own little hands | Pick up cans one at a time | Rust Flats |
+| 2 | Scoop | Scoops a wider patch, including boxes | Tire Swamp |
+| 3 | Scoop level 2 | Lifts tires and bikes. Later Scoop levels scoop wider and faster | Scrap Canyon |
+| 4 | Compactor arm | Grabs big junk such as cars and crushes it smaller, so it takes less Belly space (proposed); the load swings with its weight | Car Graveyard |
+| 5 | Junk blaster | Breaks packed piles and chunks into loose junk; has a cooldown | Junk Mountain, outer slopes |
+| 6 | Vacuum | Sucks up loose junk in a stream and builds heat; stops to cool when overheated. Upgrade suction, cooling, and tank separately | Junk Mountain, middle layer of deep, fine scrap |
+| 7 | Rideable diggers | Vehicles that clear huge amounts quickly and cut the hardest-packed junk | Junk Mountain, core |
 
 - Tool prices: TBD, tune in data to fit the timeline in Pacing.
 - Diggers: a small digger comes first and a big one later (proposed). Names, sizes, and upgrades: TBD.
@@ -205,7 +205,7 @@ Cube towers: delivered cubes stack into towers near base. Proposed: towers show 
 
 A small factory game on top of the cleanup, like *Satisfactory* at a tiny scale. Skill matters: bad layouts jam or starve, and good ones roughly double income compared with sloppy ones.
 
-- **Unlock:** after the first few hours of manual grind. Proposed: with the compactor arm, when Car Dump opens, at about 2 hours.
+- **Unlock:** after the first few hours of manual grind. Proposed: with the compactor arm, when Car Graveyard opens, at about 2 hours.
 - **Goal of a layout:** bring loose junk from where it lies to the SQUISH pad, quickly and sorted, within the power budget.
 
 | Part | What it does |
@@ -236,22 +236,24 @@ Each planet is a small round world the player can walk all the way around.
 
 - Gravity pulls toward the center, and "down" is always under the golem's feet. There are no edges or invisible walls.
 - Base and the SQUISH pad are on one side. Junk gets denser and heavier with distance, and the hardest region is on the far side.
-- Regions are gated by tool power. The barrier is the junk itself: piles packed too hard for weaker tools, with a sign showing the tool needed (proposed).
-- Once the way is clear, walking all the way around Rusty at starting speed takes about 2 minutes (proposed).
+- Regions are gated by tool power. The barrier is the junk itself: piles packed too hard for weaker tools, with a sign showing the tool needed (proposed). Today Scoop levels 1 to 4 each open the next region, and a low ridge of packed scrap with signs marks a closed border. The ridge goes away when the region opens.
+- Walking all the way around Rusty at starting speed takes about 4–5 minutes, today 4:30. `radius` in `data/rusty.json` sets it.
 - The Home arrow points along the shortest open way back (proposed).
 
 Color script: start in warm, dry sepia and move to cooler, mistier worlds, so each new planet feels different. Restored versions of every planet gain fresh greens and life. Palettes and unique material names below are proposed.
 
 ### 1. Rusty
-- Regions, from base to the far side. The five approved names stay (proposed), and the layout is proposed:
+- Regions, from base to the far side. Names, colors, and the far side for Junk Mountain are approved; the rest of the layout is proposed:
 
-| Region | Where | Main junk | Tool power needed |
-| --- | --- | --- | --- |
-| Can Pile | Around base and the SQUISH pad | Cans | 1 |
-| Old Street | Ring around Can Pile | Boxes and cans | 2 |
-| Scrap Fields | One half of the planet's middle | Tires, bikes, and boxes | 3 |
-| Car Dump | The other half of the middle | Cars and tires, tightly stacked | 4 |
-| The Big Heap | The far side, a mountain of junk | Cars, chunks, and deep fine scrap | 5 for the slopes, 6 for the middle layer, 7 for the core |
+| Region | Where | Main junk | Ground | On the horizon | Scoop level today | Tool power later |
+| --- | --- | --- | --- | --- | --- | --- |
+| Rust Flats | Around base and the SQUISH pad | Cans | Warm rust | Low flat hills and leaning pylons | 0 | 1 |
+| Tire Swamp | A third of the planet's middle | Boxes and cans | Muddy olive | Tire towers and half-sunk giant tires | 1 | 2 |
+| Scrap Canyon | A third of the middle | Tires, bikes, and boxes | Cold steel blue-grey | High cliffs and slabs of sheet metal | 2 | 3 |
+| Car Graveyard | A third of the middle, between base and Junk Mountain | Cars and tires | Faded paint | Crooked stacks of cars, and noses in the ground | 3 | 4 |
+| Junk Mountain | The far side | Cars, chunks, and deep fine scrap | Dark iron | Peaks and girders, and the crashed colony ship | 4 | 5 for the slopes, 6 for the middle layer, 7 for the core |
+
+- Landmark: a huge crashed **colony ship** juts out of Junk Mountain, with one faint warm light at its top. It is the planet's finale destination, and can be seen over the horizon from most of the planet. To manage that on such a small round world, it is drawn closer than it is when it is far away, and sinks out of sight only near the exact opposite point (proposed). From close by it stands where it really is.
 
 - Before: hazy dusty orange and sepia. Ground #8A6A4A, deep piles #5C4030, rust #B4704A, sky and fog #D9B48C, shadows #5E7190.
 - After: grass #6FAE4F, leaves #3F8F36, clear sky #A9CFE0; still keeps some warm earth and repaired cube towers.
@@ -303,7 +305,7 @@ Mix R.E.P.O. and WALL-E: chunky, slightly goofy, lo-fi robots and junk in a gent
 - **Readability first:** settle values and silhouettes before adding color or detail. Every tool, junk tier, and landmark should read as a black silhouette and in grayscale. Use 3 to 5 value groups.
 - **Color budget:** about 60% quiet ground and sky, 30% shaped forms (piles, buildings, vegetation), 10% saturated accents. As a planet is restored, green becomes part of its background colors; keep the brightest greens for new growth.
 - **Accents mean the same thing everywhere:** gold #F2B632 = cubes and ordinary loot; green = restored life and life samples (samples also have a small pulsing halo and a distinct shape); pale cyan #9AD7FF = scanner and magnet signals (proposed); saturated red-orange #FF5A36 = danger and overheating. Show warnings with icons and shapes as well as color. Keep environmental rust and dust muted so warnings stand out.
-- **Proportions:** the golem is small and boxy with a wide body, big mitten hands, and a camera that follows from behind and slightly above. Cans sit below knee height; cars are several times the golem's size; The Big Heap towers overhead. Helper bots are smaller versions with their own eyes.
+- **Proportions:** the golem is small and boxy with a wide body, big mitten hands, and a camera that follows from behind and slightly above. Cans sit below knee height; cars are several times the golem's size; Junk Mountain towers overhead. Helper bots are smaller versions with their own eyes.
 - **Robot character:** faded yellow body (same gold family, less saturated than cubes), mismatched patch panels, two large glowing eyes that blink, widen, and droop. Helpers keep their teal bodies. Its Belly visibly fills as cargo goes up. Show the whole golem and its tools in third person, and the player's hands and tools in first person. Show the golem's face in menus or at home base.
 - **Shapes and materials:** simple procedural boxes, cylinders, and chunky blobs with slightly beveled edges, taper, tilt, and asymmetry. Use vertex colors, darker bases for contact shading, and mostly matte surfaces. Fine grain and a subtly low-resolution render give the lo-fi look; keep UI text crisp.
 - **Junk motion:** heavy junk lags behind the hand, swings, and settles; light junk bounces. Simulate nearby active junk only.
@@ -344,7 +346,7 @@ Avoid:
 
 - The prototype saves to localStorage under `junk-golem-v1` every 2 seconds, on purchases, and when the page is hidden. It also supports Claude's snapshot saving; keep that working in Claude Artifacts.
 - Old saves must load. Version the save format and migrate every earlier version, preserving cubes, cargo, upgrades, cleaned progress, completed planets, and settings.
-- Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone becomes the region with the same name, with the same share of its junk cleared (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
+- Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone is now a region with exactly the same pieces cleared: Can Pile is Rust Flats, Old Street is Tire Swamp, Scrap Fields is Scrap Canyon, Car Dump is Car Graveyard, and The Big Heap is Junk Mountain. The golem starts at base, and a copy of the flat save is kept in the browser under `junk-golem-flat-rusty` (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
 - Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills and helpers carry into automation (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
@@ -370,8 +372,11 @@ Avoid:
   - Everything else already approved stays.
 
 - 2027-01-01: Milestone A built the slower pacing on the current map and tools, with a run simulator. Proposed with it: the Shop keeps enough cubes for the next unlock, and junk the golem could lift no longer blocks it when the Belly is full.
+- 2027-01-01: Milestone B turned Rusty into a round planet, 4–5 minutes around instead of the proposed 2. New region names and looks: Rust Flats, Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side, where a crashed colony ship is the landmark and finale. Balancing prices for the longer walks is a separate build.
 
 ## Known bugs
+
+- Standing in the middle of a tight pile of cars, the camera sometimes has no room and comes so close that one car fills the screen (about 1 in 20 spots). It was there before the round planet too. Walking on or zooming all the way in fixes it.
 
 ## Out of scope for now / parked ideas
 

@@ -11,20 +11,20 @@ const scaleUp = (level, oldTop, newTop) => oldTop > newTop ? Math.min(level, new
 export const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.length === count(data.oldrusty.junk.flat()) && /^[01]+$/.test(d.alive);
 
 /** The same progress on today's Rusty. Leaves any other save as it is.
-    Each zone keeps the same share of each kind of junk cleared, rounded down, so only a clean zone stays clean.
+    Each region keeps the same share of each kind of junk cleared, rounded down, so only a clean region stays clean.
     Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
     The golem starts at its base, because there may be junk where it stood. */
 export function updateOldRusty(data, d, start) {
   if (!isOldRusty(data, d)) return d;
   let at = 0;
-  const old = data.oldrusty.junk.map(zone => zone.map(({ type, count }) => {
+  const old = data.oldrusty.junk.map(region => region.map(({ type, count }) => {
     const left = d.alive.slice(at, at += count).replaceAll('0', '').length;
     return { type, count, cleared: count - left };
   }));
-  const junk = data.rusty.zones.flatMap((zone, z) => zone.junk.flatMap(({ type, count: pieces }) => {
+  const junk = data.rusty.regions.flatMap((region, z) => region.junk.flatMap(({ type, count: pieces }) => {
     const same = old[z].filter(entry => entry.type === type), from = same.length ? same : old[z];
     const cleared = Math.floor(pieces * from.reduce((sum, entry) => sum + entry.cleared, 0) / count(from));
-    return Array.from({ length: pieces }, (_, i) => ({ type, zone: z, alive: i < cleared ? 0 : 1 }));
+    return Array.from({ length: pieces }, (_, i) => ({ type, region: z, alive: i < cleared ? 0 : 1 }));
   }));
 
   const save = { ...d, ...start, alive: junk.map(j => j.alive).join('') };

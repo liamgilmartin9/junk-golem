@@ -1,14 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, makeSave, LAYOUT } from './helpers/load-game.js';
-import { BASE, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
+import { BASE_FRAME, placeFrom } from '../src/logic/planet.js';
+import { loadGame, makeSave, on, LAYOUT } from './helpers/load-game.js';
+import { BASE, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
 /** Only one piece of junk is left, and the golem is standing on it. */
 function standOn(type, changes) {
   const i = first(type);
-  const game = loadGame({ save: makeSave({ left: [i], px: LAYOUT[i].x, py: LAYOUT[i].y, ...changes }) });
+  const game = loadGame({ save: makeSave({ left: [i], ...on(LAYOUT[i].at), ...changes }) });
   game.run(0.05);
   return game.save();
 }
@@ -25,14 +26,14 @@ for (const [type, { tier: scoop, value, space }] of Object.entries(JUNK.types)) 
   });
 }
 
-test('each Scoop level opens the next zone: everything in it can then be cleaned', () => {
-  const zones = RUSTY.zones.map((_, z) => z);
+test('each Scoop level opens the next region: everything in it can then be cleaned', () => {
+  const regions = RUSTY.regions.map((_, z) => z);
   for (const level of levels('scoop')) {
-    const fullyCleanable = zones.filter(zone => {
-      const types = new Set(LAYOUT.filter(j => j.zone === zone).map(j => j.type));
+    const fullyCleanable = regions.filter(region => {
+      const types = new Set(LAYOUT.filter(j => j.region === region).map(j => j.type));
       return [...types].every(type => !standOn(type, { scoop: level, belly: top('belly') }).alive.includes('1'));
     });
-    assert.deepEqual(fullyCleanable, zones.slice(0, level + 1), `Scoop level ${level}`);
+    assert.deepEqual(fullyCleanable, regions.slice(0, level + 1), `Scoop level ${level}`);
   }
 });
 
@@ -60,7 +61,7 @@ test('SQUISH pays cargo × multiplier, rounded, and at least 1 cube', () => {
   for (const cargo of [0.4, 1, 10, 33]) {
     UPGRADES.squish.multiplier.forEach((multiplier, squish) => {
       const expected = Math.max(1, Math.round(cargo * multiplier));
-      const game = loadGame({ save: makeSave({ cubes: 7, cargo, slots: 3, squish, px: BASE.x, py: BASE.y }) });
+      const game = loadGame({ save: makeSave({ cubes: 7, cargo, slots: 3, squish, ...on(BASE_FRAME.at) }) });
       game.run(0.05);
       const s = game.save();
       assert.equal(s.cubes, 7 + expected, `cargo ${cargo}, Squisher level ${squish}`);
@@ -71,12 +72,12 @@ test('SQUISH pays cargo × multiplier, rounded, and at least 1 cube', () => {
 });
 
 test('SQUISH works only on the pad, and pays nothing for an empty Belly', () => {
-  const cubes = changes => {
-    const game = loadGame({ save: makeSave({ py: BASE.y, ...changes }) });
+  const cubes = (away, changes) => {
+    const game = loadGame({ save: makeSave({ ...on(placeFrom(DATA, BASE_FRAME, 0, away)), ...changes }) });
     game.run(0.05);
     return game.save().cubes;
   };
-  assert.equal(cubes({ px: BASE.x + BASE.squishRadius - 1, cargo: 5, slots: 5 }), 5);
-  assert.equal(cubes({ px: BASE.x + BASE.squishRadius + 1, cargo: 5, slots: 5 }), 0);
-  assert.equal(cubes({ px: BASE.x }), 0);
+  assert.equal(cubes(BASE.squishRadius - 1, { cargo: 5, slots: 5 }), 5);
+  assert.equal(cubes(BASE.squishRadius + 1, { cargo: 5, slots: 5 }), 0);
+  assert.equal(cubes(0), 0);
 });

@@ -9,8 +9,8 @@ let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; //
 const MENUS=['intro','shop','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
-/* Look towards the zones, or back from the far end of the last one. The golem faces that way, with the camera right behind it. */
-function lookAhead(){look={yaw:G.golem.x>W-ZW/2?Math.PI:0,pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
+/* Look towards the crashed ship on the far side. The golem faces that way, with the camera right behind it. */
+function lookAhead(){const ship=landmarkSpot(DATA,G.golem);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
 function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
 const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
 

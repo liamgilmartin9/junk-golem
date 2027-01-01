@@ -1,12 +1,14 @@
+import { RADIANS } from './planet.js';
+
 /* The third-person camera: where it stands, and how it gets there. Numbers are
-   in data/view3d.json under "camera". In 3D, x and z are the map's x and y, and
-   y is up. Angles are as in looking.js.
+   in data/view3d.json under "camera". It works in the golem's frame (see planet.js),
+   as if the ground around the golem were flat: x is ahead, z is right, and y is up, away
+   from the middle of the planet. So up never flips, wherever the golem walks. Angles are as in looking.js.
      zoom: whole steps from 0 (first person) to 100 (farthest), kept in the save
      distance: how far the camera is from the golem's eyes, in map units
      round: things that can hide the golem: junk, or {x, y, r, height}
      boxes: walls and blocks that can hide it: {x0, x1, y0, y1, z0, z1} */
 
-const RADIANS = Math.PI / 180;
 const between = (low, high, n) => Math.max(low, Math.min(high, n));
 
 export const limitZoom = zoom => between(0, 100, zoom || 0);

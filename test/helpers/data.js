@@ -15,9 +15,7 @@ export const OLD_RUSTY = read('oldrusty');
 export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL, view3d: VIEW, oldrusty: OLD_RUSTY };
 
 export const BASE = RUSTY.base;
-export const HEIGHT = RUSTY.height;
-export const WIDTH = RUSTY.zoneWidth * RUSTY.zones.length;
-export const TOTAL_JUNK = RUSTY.zones.flatMap(z => z.junk).reduce((sum, j) => sum + j.count, 0);
+export const TOTAL_JUNK = RUSTY.regions.flatMap(z => z.junk).reduce((sum, j) => sum + j.count, 0);
 /** An upgrade's top level: one level for each cost. */
 export const top = id => UPGRADES[id].costs.length;
 /** Every level of an upgrade, starting at 0. */

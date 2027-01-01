@@ -15,11 +15,11 @@ export function nextUnlock(data, save, junk) {
 }
 
 /** All the cubes the player can surely still get without another upgrade: owned, in the Belly, and lying around.
-    Junk that can't be collected blocks the way, so its zone and the ones after it don't count. */
+    To be on the safe side, a region with junk that can't be collected doesn't count, and neither do the ones after it. */
 export function cubesInReach(data, save, junk) {
   const capacity = data.upgrades.belly.capacity[save.belly], { types } = data.junk, left = junk.filter(j => j.alive);
-  const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.zone));
-  const around = left.reduce((sum, { type, zone }) => sum + (zone < blocked ? types[type].value : 0), 0);
+  const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.region));
+  const around = left.reduce((sum, { type, region }) => sum + (region < blocked ? types[type].value : 0), 0);
   return save.cubes + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
 }
 
