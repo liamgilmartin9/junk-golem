@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { loadGame, makeSave, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { TOTAL_JUNK, UPGRADES, WIDTH, top } from './helpers/data.js';
+import { TOTAL_JUNK, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
 
 const FULL = UPGRADES.belly.capacity.at(-1);
 const percentClean = left => Math.floor(100 * (1 - left / TOTAL_JUNK));
@@ -10,7 +10,7 @@ const OTHER = makeSave({
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
   squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, px: 1234, py: 567,
 });
-const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 1, save, ...extra });
+const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 2, save, ...extra });
 
 test('Save to file downloads a file that loads on another device', async () => {
   const from = loadGame({ save: OTHER });
@@ -75,7 +75,7 @@ const BAD = {
   'text cut off half way': [asText(OTHER).slice(0, 200), /part of it is missing/],
   'other JSON': ['{"cubes":5}', /isn't a Junk Golem save/],
   'null': ['null', /isn't a Junk Golem save/],
-  'a save from a newer game': [asText(OTHER, { version: 2 }), /newer version/],
+  'a save from a newer game': [asText(OTHER, { version: 3 }), /newer version/],
   'a missing version': [asText(OTHER, { version: undefined }), /damaged/],
   'no save inside': [asText(null), /damaged/],
   'a missing field': [asText({ ...OTHER, wheels: undefined }), /damaged/],
@@ -192,4 +192,16 @@ test('typing in the save box does not drive the golem', () => {
   game.key('w', true, 'TEXTAREA');
   game.run(1);
   assert.deepEqual([game.save().px, game.save().py], [MIDDLE.px, MIDDLE.py]);
+});
+
+test('backups and save files from before the camera could zoom still load, at the default zoom', () => {
+  const { zoom, ...old } = OTHER;
+  const game = loadGame({ save: MINE, backup: { why: 'importing', at: 1, save: old } });
+  game.click('savesBtn');
+  assert.equal(game.isDisabled('restore'), false);
+  game.click('restore');
+  assert.deepEqual(game.stored(), { ...OTHER, zoom: VIEW.camera.defaultZoom });
+  const other = loadGame();
+  other.importText(asText(old, { version: 1 }));
+  assert.deepEqual(other.stored(), { ...OTHER, zoom: VIEW.camera.defaultZoom });
 });

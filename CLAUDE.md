@@ -48,7 +48,7 @@ Break checks must leave the working files unchanged.
 2. Save export and import, with a backup slot.
 3. Move game data into `data/*.json` and add the build script.
 4. Move rules into pure logic files and add automated purity checks.
-5. 3D first-person greybox of Rusty with both PC and touch controls, including migration of old saves.
+5. 3D greybox of Rusty with both PC and touch controls, including migration of old saves. First-person at first, now third-person with zoom.
 6. Then, as separate milestones: art; tools ladder; content (life samples, lab/greenhouse, collection log, Bog); restored-planet building; balance.
 
 During balance, simulate many complete runs across several planets with fixed seeds. Report time to first upgrade, time per zone and planet, gaps between rewards, sample discovery, and whether returning to old planets stays worthwhile. Tune values in `data/*.json`.

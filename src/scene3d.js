@@ -35,6 +35,7 @@ function start3d(){
 
   view.helpers=copies(helperShape(),topLevel(DATA,'helper'));
   view.loads=copies(join([[boxShape(12,9,12),'#a08562',[0,34,0]]]),topLevel(DATA,'helper'));
+  makeGolem();
   view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
   MILLS.forEach((m,i)=>view.poles.setMatrixAt(i,spot(m.x,0,m.y,0)));
   view.sprouts=copies(sproutShape(),deco.length);view.trees=copies(treeShape(),deco.length);
@@ -89,7 +90,10 @@ function makeSigns(){
   add(rows-1,BASE.x+post,122,BASE.y,-1,112);add(0,BASE.x-post+4,164,BASE.y,-1,200);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-  view.scene.add(new THREE.Mesh(shape,new THREE.MeshBasicMaterial({map:texture})));
+  const paint=new THREE.MeshBasicMaterial({map:texture});
+  // A sign right in front of the camera would fill the screen, so the nearest part is left out.
+  paint.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('void main() {','void main() {\n#ifdef USE_FOG\nif(vFogDepth<90.)discard;\n#endif')};
+  view.scene.add(new THREE.Mesh(shape,paint));
   view.signs={canvas,texture};
 }
 function drawSigns(){
@@ -106,10 +110,10 @@ function drawZones(){
   const c=new THREE.Color(),colors=view.ground.geometry.attributes.color;
   for(let z=0;z<ZONES.length;z++){c.setStyle(mix(frac(z)));for(let i=0;i<6;i++)colors.setXYZ(z*6+i,c.r,c.g,c.b)}
   colors.needsUpdate=true;
-  let sprouts=0,trees=0;
+  let sprouts=0,trees=0;view.treeTrunks=[];
   for(const d of deco){
     const f=frac(d.z);if(f<d.th||f===0)continue;
-    if(d.k===2)view.trees.setMatrixAt(trees++,spot(d.x,0,d.y,d.th*50,d.s));
+    if(d.k===2){view.trees.setMatrixAt(trees++,spot(d.x,0,d.y,d.th*50,d.s));view.treeTrunks.push({x:d.x,y:d.y,r:12*d.s,height:62*d.s})}
     else view.sprouts.setMatrixAt(sprouts++,spot(d.x,0,d.y,d.th*50,d.s));
   }
   view.trees.count=trees;view.sprouts.count=sprouts;

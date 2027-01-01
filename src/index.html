@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Junk Golem">
-<meta name="claude:search" content="A small first-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -33,16 +33,17 @@
   <div id="wrap"><canvas id="cv"></canvas><canvas id="cv3"></canvas>
     <div id="hud3">
       <div id="pops"></div>
-      <div id="aim"></div><div id="aimText"></div>
+      <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
       <div id="home" aria-label="Home is this way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span>Home</span></div>
       <div id="useText"><kbd>E</kbd> Open Shop</div>
       <div id="stick"><i id="knob"></i></div>
+      <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Collect</button>
       <div id="stats"></div>
     </div>
     <div id="toast"></div></div>
   <footer>
-    <div id="hint">Drag anywhere to drive. Scoop junk, then bring it home to squish.</div>
+    <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
     <button id="shopBtn" type="button">Shop</button>
   </footer>
 </div>
@@ -75,7 +76,7 @@
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Drag anywhere to drive.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Clean all 5 zones to turn Rusty green again.</p>
+    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Clean all 5 zones to turn Rusty green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>

@@ -10,10 +10,16 @@ function draw3d(dt){
   const {camera,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
   freeMouseForMenus();
 
-  camera.position.set(p.x,VIEW.eyeHeight,p.y);
-  camera.rotation.set(look.pitch,-look.yaw-Math.PI/2,0);camera.updateMatrixWorld();
-
   if(shownZones!==G.zoneLeft){shownZones=G.zoneLeft;drawZones()}
+  const sight={golem:p,look,zoom:S.zoom,round:junk.concat(view.treeTrunks),boxes:SOLIDS};
+  const cam=view.cam=view.cam?moveCamera(DATA,view.cam,sight,dt):newCamera(DATA,sight);
+  if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
+  camera.position.set(cam.at.x,cam.at.y,cam.at.z);
+  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);camera.updateMatrixWorld();
+  // The haze starts behind the golem, so zooming out doesn't hide it.
+  scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
+  drawGolem(dt);
+
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
 
   view.poles.count=view.blades.count=S.wind;
@@ -37,7 +43,7 @@ function draw3d(dt){
   if(bits.count){bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true}
 
   view.rain.visible=rain>0;
-  if(rain>0){view.rain.position.set(p.x,-(time*420%150),p.y);view.rain.material.opacity=Math.min(.6,rain/3)}
+  if(rain>0){view.rain.position.set(cam.at.x,Math.max(0,cam.at.y-150)-(time*420%150),cam.at.z);view.rain.material.opacity=Math.min(.6,rain/3)}
 
   renderer.render(scene,camera);
   drawPops(camera);drawHud3d(dt);
@@ -59,10 +65,29 @@ function drawPops(camera){
   }
 }
 
+/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the golem. */
+const firstPerson=()=>G.save.zoom===0;
+const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
+
+/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the golem. */
+const aimSpot=new THREE.Vector3(),aimGoal=new THREE.Vector3(),aimShown=new THREE.Vector3();
+function placeAim(i,dt){
+  const {distance}=view.cam,{x,y,a}=G.golem,j=i===null?null:G.junk[i],ahead=VIEW.aimReach*.8;
+  if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[j.type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(x+Math.cos(a)*ahead,12,y+Math.sin(a)*ahead);
+  if(aimSpot.distanceTo(aimGoal)>300)aimSpot.copy(aimGoal);
+  aimSpot.lerp(aimGoal,1-Math.exp(-dt*20));
+  aimShown.copy(aimSpot).project(view.camera);
+  const out=aimShown.z<1?Math.min(1,distance/VIEW.camera.minDistance):0,side=n=>Math.max(-.85,Math.min(.85,n))*out/2;
+  const across=side(aimShown.x)*view.width,room=Math.max(0,view.width/2-110);
+  $('aimText').style.marginLeft=(Math.max(-room,Math.min(room,across))-across).toFixed(1)+'px'; // the words stay on the screen
+  $('aimAt').style.transform='translate('+across.toFixed(1)+'px,'+(-side(aimShown.y)*view.height).toFixed(1)+'px)';
+}
+
 const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Belly full'};
 function drawHud3d(dt){
-  const i=aimedJunk(DATA,G,look),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
+  const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
+  placeAim(i,dt);
   blockedFor=Math.max(0,blockedFor-dt);
   setText('aimText',problem?PROBLEM[problem]:blockedFor&&i===null?PROBLEM.scoopTooSmall:'');
 

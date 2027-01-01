@@ -5,7 +5,7 @@
 // part that needs a graphics card is replaced.
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { BASE, BOTS, RUSTY, WIDTH } from './data.js';
+import { BASE, BOTS, RUSTY, VIEW, WIDTH } from './data.js';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
@@ -16,7 +16,7 @@ function gameScript() {
   if (scripts.length !== 1) throw new Error(`Expected 1 game script in index.html, found ${scripts.length}`);
   const code = scripts[0][1];
   const end = code.lastIndexOf('}'); // the script is one { ... } block
-  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G });\n' + code.slice(end), {
+  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G, target: collectTarget() });\n' + code.slice(end), {
     filename: 'index.html (game script)',
   });
 }
@@ -156,6 +156,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       if (type === 'pointerdown') tell(windowListeners, type, e);
       tell(els[on].listeners, type, e);
     },
+    /** Turn the mouse wheel. Away from you is negative, as in browsers. */
+    wheel(deltaY, deltaMode = 0) { tell(els.cv3.listeners, 'wheel', { deltaY, deltaMode, preventDefault() {} }); },
     /** Move the captured mouse. */
     mouse(dx, dy) { tell(documentListeners, 'mousemove', { movementX: dx, movementY: dy }); },
     /** What a real click does after the button's own work. */
@@ -216,6 +218,6 @@ export function makeSave({ left = layout.keys(), ...changes } = {}) {
   return {
     cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0,
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
-    ...MIDDLE, done: 0, seen: 1, ...changes,
+    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, ...changes,
   };
 }

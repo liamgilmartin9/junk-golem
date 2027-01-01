@@ -60,4 +60,7 @@ $('restore').onclick=()=>{if(backup)replaceGame(backup.save,'restoring a backup'
 function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSON.stringify(d))}catch(e){}}
 
 /* put a save into the running game */
-function applySave(d){G=loadSave(DATA,G,d);rain=0;lookAhead();hud();renderShop()}
+function applySave(d){
+  G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
+  rain=0;lookAhead();hud();renderShop();
+}

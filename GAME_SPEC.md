@@ -1,6 +1,6 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a 3D greybox of Rusty with the prototype's rules. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. Put all new tuning values in `data/*.json` once it exists.
+Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty with the prototype's rules. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. Put all new tuning values in `data/*.json` once it exists.
 
 ## Identity and pitch
 
@@ -12,7 +12,7 @@ Pillars:
 - **Life comes back:** a dead brown world slowly fills with plants and creatures the player found and regrew.
 - **Every planet stays home:** restored planets become prettier and keep helping future progress.
 
-Scope: a solo, cozy browser game in first-person 3D, for PC and phone from the start. Finish the full loop on Rusty and Bog (clean, regrow, build, return later) before adding more planets.
+Scope: a solo, cozy browser game in third-person 3D, for PC and phone from the start. Finish the full loop on Rusty and Bog (clean, regrow, build, return later) before adding more planets.
 
 Tech: Three.js in the browser, built into one playable `index.html` from source with Three.js bundled inside. Target 60 fps on a mid-range phone. Procedural geometry and Web Audio synth sound; no external model or texture files.
 
@@ -44,7 +44,8 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | PC action | Input |
 | --- | --- |
 | Move | WASD (arrow keys also work) |
-| Look | Mouse (click the game to capture the mouse) |
+| Turn the camera | Mouse (click the game to capture the mouse) |
+| Zoom | Mouse wheel, or the on-screen + and - buttons |
 | Use tool | Left click or hold left click |
 | Swap tools | Number keys 1–9 |
 | Interact, enter/exit digger | E |
@@ -54,13 +55,16 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Phone action | Touch |
 | --- | --- |
 | Move | Left-side joystick |
-| Look | Drag on the right side of the screen |
+| Turn the camera | Drag on the right side of the screen |
+| Zoom | Pinch with two fingers, or the on-screen + and - buttons |
 | Use tool | Tap or hold Use |
 | Swap tools | Tool buttons or a previous/next tool button |
 | Interact, enter/exit digger | Context button that appears when near something usable |
 | Empty, shop, log, pause | On-screen buttons |
 | Digging vehicle | Same joystick to drive and steer, drag to look |
 
+- **Camera:** it orbits behind and slightly above the golem, and the golem turns to face where it moves. Zoom goes from close over the shoulder to far enough to see a whole zone. All the way in switches smoothly to first person and hides the golem's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the golem, the camera moves in, and tips up over high junk, so the golem stays visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
+- **Aiming:** zoomed out, using a tool takes the junk in front of the golem within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
 - Support moving, looking, and using a tool at the same time on touch.
 - Every touch button is at least 44×44 px. Keep controls inside the iPhone safe area. Support portrait and landscape.
 - Walking onto the SQUISH pad empties the Belly automatically, as in the prototype.
@@ -171,8 +175,8 @@ Mix R.E.P.O. and WALL-E: chunky, slightly goofy, lo-fi robots and junk in a vast
 - **Readability first:** settle values and silhouettes before adding color or detail. Every tool, junk tier, and landmark should read as a black silhouette and in grayscale. Use 3 to 5 value groups.
 - **Color budget:** about 60% quiet ground and sky, 30% shaped forms (piles, buildings, vegetation), 10% saturated accents. As a planet is restored, green becomes part of its background colors; keep the brightest greens for new growth.
 - **Accents mean the same thing everywhere:** gold #F2B632 = cubes and ordinary loot; green = restored life and life samples (samples also have a small pulsing halo and a distinct shape); pale cyan #9AD7FF = scanner and magnet signals (proposed); saturated red-orange #FF5A36 = danger and overheating. Show warnings with icons and shapes as well as color. Keep environmental rust and dust muted so warnings stand out.
-- **Proportions:** the golem is small and boxy with a wide body, big mitten hands, and a camera low to the ground. Cans sit below knee height; cars are several times the golem's size; The Big Heap towers overhead. Helper bots are smaller versions with their own eyes.
-- **Robot character:** faded yellow body (same gold family, less saturated than cubes), mismatched patch panels, two large glowing eyes that blink, widen, and droop. Helpers keep their teal bodies. Show the player's hands and tools in first person. Show the golem's face in menus or at home base.
+- **Proportions:** the golem is small and boxy with a wide body, big mitten hands, and a camera that follows from behind and slightly above. Cans sit below knee height; cars are several times the golem's size; The Big Heap towers overhead. Helper bots are smaller versions with their own eyes.
+- **Robot character:** faded yellow body (same gold family, less saturated than cubes), mismatched patch panels, two large glowing eyes that blink, widen, and droop. Helpers keep their teal bodies. Its Belly visibly fills as cargo goes up. Show the whole golem and its tools in third person, and the player's hands and tools in first person. Show the golem's face in menus or at home base.
 - **Shapes and materials:** simple procedural boxes, cylinders, and chunky blobs with slightly beveled edges, taper, tilt, and asymmetry. Use vertex colors, darker bases for contact shading, and mostly matte surfaces. Fine grain and a subtly low-resolution render give the lo-fi look; keep UI text crisp.
 - **Junk motion:** heavy junk lags behind the hand, swings, and settles; light junk bounces. Simulate nearby active junk only.
 - **World:** stacks of junk cubes form crooked towers on the horizon. Make the base towers or another tall landmark visible from most places so the player can find home.
@@ -224,6 +228,7 @@ Avoid:
 - 2026-12-31: Clean planets to 100%, then build a cozy home base, bot factories, cube farms, and workshops. Old planets require return visits and get progressively prettier.
 - 2026-12-31: Rare finds are life samples used to regrow each planet. Restoration combines cleaning and regrowing life.
 - 2027-01-01: The game can be added to an iPhone home screen, with its own icon (the golem's face) and full screen. Offline play is not included yet.
+- 2027-01-01: Third-person camera with adjustable zoom replaces first person, on PC and phone. First person stays as the closest zoom. The golem has a visible body.
 
 ## Known bugs
 

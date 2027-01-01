@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { loadGame, makeSave, LAYOUT, START } from './helpers/load-game.js';
-import { FEEL, HEIGHT, TOTAL_JUNK, UPGRADES, WIDTH, top } from './helpers/data.js';
+import { FEEL, HEIGHT, TOTAL_JUNK, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
 
 // A real save, written by the unchanged prototype while it was played in Chromium.
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
@@ -16,13 +16,13 @@ test('a real junk-golem-v1 save loads with everything intact', () => {
   const cleaned = REAL.alive.split('0').length - 1;
   assert.equal(game.text('pct'), `${Math.floor(100 * cleaned / TOTAL_JUNK)}%`);
   assert.equal(game.isOpen('intro'), false);
-  assert.deepEqual(game.save(), REAL);
+  assert.deepEqual(game.save(), { ...REAL, zoom: VIEW.camera.defaultZoom });
 });
 
 test('every field of a late-game save survives loading and saving', () => {
   const late = makeSave({
     left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: 3, squish: 2, helpers: top('helper'),
-    wind: 2, magnet: 1, cargo: 97, slots: 13, px: WIDTH - 1766, py: HEIGHT - 333, done: 1,
+    wind: 2, magnet: 1, cargo: 97, slots: 13, px: WIDTH - 1766, py: HEIGHT - 333, done: 1, zoom: 80,
   });
   assert.deepEqual(loadGame({ save: late }).save(), late);
 });
@@ -72,7 +72,7 @@ test(`the game saves by itself about every ${FEEL.autosaveSeconds} seconds`, () 
 });
 
 test('Start over needs a second tap, then clears all progress', () => {
-  const save = makeSave({ cubes: 500, scoop: 3, helpers: 2, cargo: 4, slots: 4, left: [1, 2], done: 1 });
+  const save = makeSave({ cubes: 500, scoop: 3, helpers: 2, cargo: 4, slots: 4, left: [1, 2], done: 1, zoom: 70 });
   const game = loadGame({ save });
   game.click('reset');
   assert.deepEqual(game.save(), save);
@@ -81,6 +81,6 @@ test('Start over needs a second tap, then clears all progress', () => {
   game.click('reset');
   assert.deepEqual(game.save(), before);
   game.click('reset');
-  assert.deepEqual(game.stored(), makeSave({ ...START }));
+  assert.deepEqual(game.stored(), makeSave({ ...START, zoom: 70 }), 'the zoom is how you like to play, not progress');
   assert.equal(game.text('pct'), '0%');
 });

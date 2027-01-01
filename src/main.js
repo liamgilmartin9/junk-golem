@@ -4,9 +4,11 @@ function start(data){
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
+  if(backup)backup={...backup,save:addZoom(DATA,backup.save)};
   if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
   if(view3d)start3d();
+  if(!view3d)showDragControls();
   if(!G.save.seen)$('intro').classList.add('on');
   window.claude?.hot?.snapshot?.(()=>backup?{state:packSave(G),backup}:{state:packSave(G)});
   requestAnimationFrame(loop);
