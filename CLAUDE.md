@@ -51,7 +51,7 @@ Break checks must leave the working files unchanged.
 4. Move rules into pure logic files and add automated purity checks.
 5. 3D greybox of Rusty with both PC and touch controls, including migration of old saves. First-person at first, now third-person with zoom.
 
-Milestones 1–5, A and B are done. Next, in this order, one PR each:
+Milestones 1–5, A and B are done, and so is the astronaut player with the Junk Golem companion (an approved design change after B). In code and text, `player` is the astronaut and "golem" is the companion. Next, in this order, one PR each:
 
 - **A. Pacing and economy rebalance, with a run simulator (done).** Tune prices, values, and junk counts in `data/*.json` on the current map and tools.
 - **B. Round planet map with regions (done; balance for the longer walks comes in its own build).** Walk all the way around Rusty; regions replace the five strip zones; old saves move over.

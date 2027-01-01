@@ -6,7 +6,7 @@ import { BASE, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.j
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
-/** Only one piece of junk is left, and the golem is standing on it. */
+/** Only one piece of junk is left, and the player is standing on it. */
 function standOn(type, changes) {
   const i = first(type);
   const game = loadGame({ save: makeSave({ left: [i], ...on(LAYOUT[i].at), ...changes }) });

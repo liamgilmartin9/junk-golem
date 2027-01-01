@@ -23,7 +23,7 @@ test('pacing target: by hand the whole planet takes 6 to 8 hours', { todo: 'the 
   for (const kind of ['hand', 'careless', 'relaxed']) assert.ok(hours(runs[kind]) >= 6 && hours(runs[kind]) <= 8, `${kind}: ${hours(runs[kind]).toFixed(2)} hours`);
 });
 
-test('pacing: with helpers and windmills it is faster, but never under 3 hours', () => {
+test('pacing: with golem upgrades and windmills it is faster, but never under 3 hours', () => {
   assert.ok(hours(runs.machines) < hours(runs.hand) && hours(runs.machines) > 3, `${hours(runs.machines).toFixed(2)} hours`);
 });
 

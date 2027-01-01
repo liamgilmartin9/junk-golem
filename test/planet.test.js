@@ -1,7 +1,7 @@
 // Tests the round planet directly: walking on it, its regions, rocks, ridges and landmark, and saves from the flat map.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { driveGolem } from '../src/logic/driving.js';
+import { drivePlayer } from '../src/logic/driving.js';
 import { loadSave, newGame } from '../src/logic/game.js';
 import { layoutJunk, layoutRidges, layoutRocks } from '../src/logic/layout.js';
 import { BASE_FRAME, RADIANS, distanceBetween, dot, frameAt, frameTowards, fromBase, isNear, localSpot, moveFrame, nearnessOf, placeFrom, readPlace, rightOf, savedPlace } from '../src/logic/planet.js';
@@ -70,49 +70,49 @@ test('regions: the five lie from the base to the far side, and every place is in
 /** Walks straight ahead from a place for a while. Returns {game, entered: the regions, closed}. */
 function walk(from, a, scoop, seconds) {
   let game = newGame(DATA, JUNK.slice(0, 1), ROCKS);
-  game = { ...game, golem: { ...from, a }, save: { ...game.save, scoop }, region: regionAt(DATA, from.at) };
+  game = { ...game, player: { ...from, a }, save: { ...game.save, scoop }, region: regionAt(DATA, from.at) };
   const entered = [game.region], closed = new Set();
   for (let t = 0; t < seconds; t += 0.05) {
-    const { game: next, events } = driveGolem(DATA, game, { move: { x: Math.cos(a), y: Math.sin(a) }, dt: 0.05 });
+    const { game: next, events } = drivePlayer(DATA, game, { move: { x: Math.cos(a), y: Math.sin(a) }, dt: 0.05 });
     game = next;
     for (const e of events) if (e.type === 'enteredRegion') entered.push(e.region); else closed.add(e.region);
   }
   return { game, entered, closed: [...closed] };
 }
 
-test('gates: no region opens without its Scoop, whichever way the golem pushes', () => {
+test('gates: no region opens without its Scoop, whichever way the player pushes', () => {
   for (let scoop = 0; scoop < 4; scoop++) for (let bearing = 5; bearing < 360; bearing += 32) {
     const { entered } = walk(there(10, bearing), (bearing + scoop * 20) * RADIANS, scoop, 120);
     assert.ok(entered.every(z => RUSTY.regions[z].needsScoop <= scoop), `Scoop ${scoop}, bearing ${bearing}: got into ${entered.map(z => NAMES[z])}`);
   }
 });
 
-test('gates: reloading at a closed border does not get the golem past it', () => {
-  const load = (away, bearing, scoop) => loadSave(DATA, newGame(DATA, JUNK), { ...freshSave(DATA), scoop, ...savedPlace(there(away, bearing).at) }).golem;
+test('gates: reloading at a closed border does not get the player past it', () => {
+  const load = (away, bearing, scoop) => loadSave(DATA, newGame(DATA, JUNK), { ...freshSave(DATA), scoop, ...savedPlace(there(away, bearing).at) }).player;
   const region = (away, bearing) => regionAt(DATA, there(away, bearing).at);
   const past = []; // places just past a border: of Rust Flats, and of Scrap Canyon when coming from Tire Swamp
   for (const bearing of [40, 130, 250]) { let away = 10; while (region(away, bearing) === 0) away += 0.001; past.push([away, bearing, 0]); }
   for (const away of [35, 60]) { let bearing = 150; while (region(away, bearing) === 1) bearing += 0.001; past.push([away, bearing, 1]); }
   for (const [away, bearing, scoop] of past) {
-    const golem = load(away, bearing, scoop);
-    assert.equal(regionAt(DATA, golem.at), scoop, `${away} ${bearing}`);
-    assert.ok(distanceBetween(DATA, golem.at, there(away, bearing).at) < 6, 'still right at the border');
+    const player = load(away, bearing, scoop);
+    assert.equal(regionAt(DATA, player.at), scoop, `${away} ${bearing}`);
+    assert.ok(distanceBetween(DATA, player.at, there(away, bearing).at) < 6, 'still right at the border');
     near(distanceBetween(DATA, load(away, bearing, 4).at, there(away, bearing).at), 0, 1);
   }
 });
 
-test('gates: with the top Scoop the golem walks all the way around past the rocks, through every kind of border', () => {
+test('gates: with the top Scoop the player walks all the way around past the rocks, through every kind of border', () => {
   const met = new Set();
   for (const bearing of [20, 47, 130, 250]) {
     const { game, entered } = walk(there(3, bearing), bearing * RADIANS, 4, 1.08 * AROUND / SPEED);
     entered.forEach(z => met.add(z));
     assert.ok(entered.includes(4) && entered.at(-1) !== 4 || entered.lastIndexOf(0) > 0, `bearing ${bearing} went through ${entered}`);
-    assert.ok(distanceBetween(DATA, game.golem.at, BASE_FRAME.at) < 0.3 * AROUND, 'back on the side of the base');
+    assert.ok(distanceBetween(DATA, game.player.at, BASE_FRAME.at) < 0.3 * AROUND, 'back on the side of the base');
   }
   assert.equal(met.size, 5);
   // Straight ahead from the base is the crashed ship, the end of the journey.
   const { game } = walk(there(1, 0), 0, 4, 0.6 * AROUND / SPEED);
-  assert.ok(distanceBetween(DATA, game.golem.at, there(RUSTY.landmark.away, RUSTY.landmark.bearing).at) < RUSTY.landmark.footRadius + 20, 'reaches the ship');
+  assert.ok(distanceBetween(DATA, game.player.at, there(RUSTY.landmark.away, RUSTY.landmark.bearing).at) < RUSTY.landmark.footRadius + 20, 'reaches the ship');
 });
 
 test('layout: rocks stand in their own region, clear of the base, the junk and each other', () => {
@@ -122,7 +122,7 @@ test('layout: rocks stand in their own region, clear of the base, the junk and e
     for (let a = 0; a < 6.28; a += 0.4) assert.equal(regionAt(DATA, placeFrom(DATA, frameAt(rock.at), Math.cos(a) * rock.r, Math.sin(a) * rock.r)), rock.region, 'not across a border');
     const gap = at => distanceBetween(DATA, rock.at, at) - rock.r;
     assert.ok(gap(BASE_FRAME.at) > RUSTY.layout.clearAroundBase);
-    assert.ok(ROCKS.slice(0, i).every(o => gap(o.at) - o.r > 2 * DATA.bots.golem.bodyRadius), 'room to walk between');
+    assert.ok(ROCKS.slice(0, i).every(o => gap(o.at) - o.r > 2 * DATA.bots.player.bodyRadius), 'room to walk between');
     assert.ok(JUNK.every(j => gap(j.at) > j.r), `${rock.shape} stands on junk`);
   });
 });
@@ -141,7 +141,7 @@ test('layout: every closed region has a ridge, just inside it, without wide gaps
 
 test('landmark: the ship rises over the horizon from most of the planet, the closer the higher, and is where it seems from close by', () => {
   const ship = there(RUSTY.landmark.away, RUSTY.landmark.bearing), HIGH = 2850; // how high its tip is, see shipShape in src/shapes3d.js
-  const topAngle = away => { // how far its tip is above the horizon for the golem's eyes, in degrees
+  const topAngle = away => { // how far its tip is above the horizon for the player's eyes, in degrees
     const frame = frameTowards(DATA, ship, { away, bearing: 77 }), { x, y } = landmarkSpot(DATA, frame), a = Math.hypot(x, y) / RUSTY.radius, eye = DATA.view3d.eyeHeight;
     near(Math.atan2(y, x), Math.atan2(localSpot(DATA, frame, ship.at).y, localSpot(DATA, frame, ship.at).x)); // in the right direction
     const up = Math.atan2((RUSTY.radius + HIGH) * Math.cos(a) - RUSTY.radius - eye, (RUSTY.radius + HIGH) * Math.sin(a)), horizon = -Math.acos(RUSTY.radius / (RUSTY.radius + eye));
@@ -157,11 +157,13 @@ test('landmark: the ship rises over the horizon from most of the planet, the clo
 
 /** A save from the flat map: pieces cleared in some zones. */
 const FLAT = { cubes: 77, scoop: 2, belly: 4, wheels: 1, squish: 2, helpers: 1, wind: 0, magnet: 0, cargo: 30, slots: 7, alive: JUNK.map((j, i) => j.region === 0 || j.region === 1 && i % 2 ? '0' : '1').join(''), px: 1500, py: 300, done: 0, seen: 1, zoom: 60 };
-const { px, py, pz } = freshSave(DATA), HOME = { px, py, pz };
+const { px, py, pz, look, golemLook } = freshSave(DATA), HOME = { px, py, pz };
+/** That save as it is now, with its helper as the first golem upgrade. */
+const { helpers: _, ...KEPT } = FLAT, MOVED = { ...KEPT, ...HOME, golemTier: 1, golemCarry: 0, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look, golemLook };
 
-test('flat Rusty: every zone becomes its region with exactly the same progress, and the golem starts at the base', () => {
+test('flat Rusty: every zone becomes its region with exactly the same progress, and the player starts at the base', () => {
   const now = updateSave(DATA, FLAT), game = loadSave(DATA, newGame(DATA, JUNK), FLAT);
-  assert.deepEqual(now, { ...FLAT, ...HOME });
+  assert.deepEqual(now, MOVED);
   assert.equal(validSave(DATA, now, TOTAL_JUNK), true);
   assert.deepEqual(game.cleared, [1, 0, 0, 0, 0]);
   assert.deepEqual(game.regionLeft, RUSTY.regions.map((_, z) => JUNK.filter((j, i) => j.region === z && FLAT.alive[i] === '1').length));
@@ -173,13 +175,13 @@ test('flat Rusty: every zone becomes its region with exactly the same progress, 
 
 test('flat Rusty: files, backups and the browser save move over, and a copy is kept', () => {
   const file = (version, save) => JSON.stringify({ game: 'junk-golem', version, save });
-  assert.deepEqual(readImport(DATA, file(3, FLAT), TOTAL_JUNK), { save: { ...FLAT, ...HOME } });
+  assert.deepEqual(readImport(DATA, file(3, FLAT), TOTAL_JUNK), { save: MOVED });
   assert.match(readImport(DATA, file(3, { ...FLAT, zoom: undefined }), TOTAL_JUNK).problem, /damaged/);
-  assert.match(readImport(DATA, file(4, FLAT), TOTAL_JUNK).problem, /damaged/);
+  assert.match(readImport(DATA, file(5, FLAT), TOTAL_JUNK).problem, /damaged/);
   const game = loadGame({ save: FLAT, backup: { why: 'starting over', at: 1, save: { ...FLAT, cubes: 5 } } });
-  assert.deepEqual(game.save(), { ...FLAT, ...HOME });
+  assert.deepEqual(game.save(), MOVED);
   assert.deepEqual(game.storedFlat(), FLAT);
   game.click('restore');
-  assert.deepEqual(game.save(), { ...FLAT, cubes: 5, ...HOME });
+  assert.deepEqual(game.save(), { ...MOVED, cubes: 5 });
   assert.equal(loadGame({ save: game.save() }).storedFlat(), null);
 });

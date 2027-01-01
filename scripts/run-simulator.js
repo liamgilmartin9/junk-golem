@@ -22,16 +22,16 @@ export function readData() {
 }
 
 /* The kinds of player.
-     machines: buys helper bots and windmills. "By hand" means without them.
+     machines: buys golem upgrades and windmills. "By hand" means without them, with only the golem everyone starts with.
      walks: the share of full speed, pauses: how many times as long it stops, when not as in PERSON
      shops: 'plan' puts the Scoop first and saves up for it when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
 export const PLAYERS = {
   hand: { name: 'By hand only', machines: false, shops: 'plan' },
   relaxed: { name: 'By hand, in no hurry', machines: false, shops: 'plan', walks: 0.8, pauses: 2 },
   careless: { name: 'By hand, careless shopper', machines: false, shops: 'cheapest' },
-  machines: { name: "With today's helpers and windmills", machines: true, shops: 'plan' },
+  machines: { name: "With golem upgrades and windmills", machines: true, shops: 'plan' },
 };
-const MACHINES = ['helper', 'wind'];
+const MACHINES = ['golemTier', 'golemCarry', 'golemSpeed', 'wind'];
 
 /* How a person differs from a perfect player, in seconds and shares. */
 const PERSON = { dt: 0.1, walks: 0.93, looksAround: [0.3, 1.2], atThePad: [0.6, 1.8], shopping: [5, 12], picksAnother: 0.25 };
@@ -66,12 +66,12 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       }
     };
     collectWait -= PERSON.dt;
-    if (collect && collectWait <= 0) { show(collectInFront(data, game, game.golem.a)); collectWait = data.view3d.collectEverySeconds; }
+    if (collect && collectWait <= 0) { show(collectInFront(data, game, game.player.a)); collectWait = data.view3d.collectEverySeconds; }
     for (const rule of STEPS) show(rule(data, game, input));
   }
   const wait = seconds => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, false); };
-  const gap = to => distanceBetween(data, game.golem.at, to.at);
-  const towards = to => { const { x, y } = localSpot(data, game.golem, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
+  const gap = to => distanceBetween(data, game.player.at, to.at);
+  const towards = to => { const { x, y } = localSpot(data, game.player, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
   const speed = () => data.upgrades.wheels.speed[game.save.wheels];
 
   /** Walks there, collecting on the way if asked. Goes around a little when something is in the way. */
@@ -111,11 +111,11 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   }
 
   while (game.time < stopAfter && !until(run, game)) {
-    // Junk that is gone is left out, so long runs stay fast. Helpers then choose again.
+    // Junk that is gone is left out, so long runs stay fast. The golem then finds its junk under a new number.
     const keep = new Map(); let kept = 0;
     game.junk.forEach((j, i) => { if (j.alive) keep.set(i, kept++); });
-    game = { ...game, junk: game.junk.filter(j => j.alive), helpers: game.helpers.map(h => ({ ...h, target: keep.get(h.target) ?? null })) };
-    if (!game.junk.length && !(game.save.cargo > 0)) { run.finished = true; break; }
+    game = { ...game, junk: game.junk.filter(j => j.alive), companion: { ...game.companion, target: keep.get(game.companion.target) ?? null } };
+    if (!game.junk.length && !(game.save.cargo > 0) && !game.save.golemPieces) { run.finished = true; break; }
 
     let target = null, best = Infinity;
     for (const j of game.junk) {
@@ -129,7 +129,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       shop();
       if (run.bought.length > before) continue;
       // Nothing to collect and nothing to buy. Machines may still be earning.
-      if (game.save.wind || game.helpers.some(h => h.carry || h.target !== null)) { wait(5); continue; }
+      if (game.save.wind || game.save.golemPieces || game.companion.target !== null) { wait(5); continue; }
       run.stuck = true; break;
     }
 

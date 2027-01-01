@@ -1,9 +1,11 @@
 {
   "scoop": { "name": "Scoop", "costs": [400, 3400, 9000, 42000] },
-  "belly": { "name": "Belly", "costs": [40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000], "capacity": [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30] },
-  "wheels": { "name": "Wheels", "costs": [80, 2200, 6000, 20000, 80000], "speed": [130, 144, 158, 174, 191, 210] },
+  "belly": { "name": "Backpack", "costs": [40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000], "capacity": [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30] },
+  "wheels": { "name": "Boots", "costs": [80, 2200, 6000, 20000, 80000], "speed": [130, 144, 158, 174, 191, 210] },
   "squish": { "name": "Squisher", "costs": [160, 1100, 2500, 4400, 6000, 9000, 36000, 44000, 90000, 120000, 130000], "multiplier": [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7] },
-  "helper": { "name": "Helper bot", "costs": [9000, 16000, 28000, 45000, 70000, 100000] },
+  "golemTier": { "name": "Golem grabber", "costs": [9000, 16000], "tier": [0, 1, 2] },
+  "golemCarry": { "name": "Golem belly bin", "costs": [28000, 45000], "pieces": [2, 3, 4] },
+  "golemSpeed": { "name": "Golem wheels", "costs": [70000, 100000], "speed": [110, 140, 165] },
   "wind": { "name": "Windmill", "costs": [4000, 15000, 30000], "cubesPerSecond": 0.5 },
   "magnet": { "name": "Magnet Arm", "costs": [11000], "range": 130, "pullSpeed": 180, "extraReach": 6 }
 }

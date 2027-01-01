@@ -1,23 +1,22 @@
 import { RADIANS, distanceBetween, isNear, localSpot, moveFrame, nearnessOf } from './planet.js';
 import { regionAt, regionOpen } from './regions.js';
 
-/* golem: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
+/* player: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
 
-/** One move over the ground, in map units. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
-function stepOver(data, game, x, y) {
-  const here = regionAt(data, game.golem.at);
+/** One move over the ground from `start`, in map units, for the player or the golem. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
+export function stepOver(data, game, start, x, y) {
+  const here = regionAt(data, start.at);
   let closed = null;
   for (const degrees of [0, 20, -20, 40, -40, 60, -60, 80, -80]) {
-    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, game.golem, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
+    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, start, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
     if (region === here || regionOpen(data, game.save, region)) return { frame, region, closed };
     closed ??= region;
   }
-  return { frame: game.golem, region: here, closed };
+  return { frame: start, region: here, closed };
 }
 
-/** Pushes the golem out of the big things that stay. */
-function aroundRocks(data, game, frame) {
-  const { bodyRadius } = data.bots.golem;
+/** Pushes something this wide out of the big things that stay. */
+export function aroundRocks(data, game, frame, bodyRadius) {
   for (const rock of game.rocks) {
     const touching = rock.r + bodyRadius;
     if (!isNear(frame.at, rock.at, nearnessOf(data, touching))) continue;
@@ -27,19 +26,19 @@ function aroundRocks(data, game, frame) {
   return frame;
 }
 
-/** Step: moves and turns the golem, and notices a new or a closed region. */
-export function driveGolem(data, game, { move, dt }) {
-  const { turnSpeed } = data.bots.golem, speed = data.upgrades.wheels.speed[game.save.wheels];
+/** Step: moves and turns the player, and notices a new or a closed region. */
+export function drivePlayer(data, game, { move, dt }) {
+  const { bodyRadius, turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
   const events = [];
-  let { golem, region } = game;
+  let { player, region } = game;
   if (move.x || move.y) {
-    const went = stepOver(data, game, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame);
-    let turn = Math.atan2(move.y, move.x) - golem.a;
+    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame, bodyRadius);
+    let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
-    golem = { at, east, a: golem.a + turn * Math.min(1, dt * turnSpeed) };
+    player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };
     region = went.region;
     if (went.closed !== null) events.push({ type: 'regionClosed', region: went.closed });
-  } else if (region < 0) region = regionAt(data, golem.at);
+  } else if (region < 0) region = regionAt(data, player.at);
   if (region !== game.region && game.region >= 0) events.push({ type: 'enteredRegion', region });
-  return { game: { ...game, golem, region }, events };
+  return { game: { ...game, player, region }, events };
 }

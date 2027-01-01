@@ -1,7 +1,7 @@
 import { BASE_FRAME, distanceBetween, localSpot } from './planet.js';
 
-/* First person: which way things are from where the golem looks. Angles are in
-   radians. yaw 0 looks along `east` of the golem's frame (see planet.js) and grows to the right; pitch
+/* First person: which way things are from where the player looks. Angles are in
+   radians. yaw 0 looks along `east` of the player's frame (see planet.js) and grows to the right; pitch
    grows upwards. */
 
 /** The look {yaw, pitch} after turning right and up by these amounts. It stops before straight up or down. */
@@ -10,19 +10,19 @@ export function turnLook(data, look, right, up) {
   return { yaw: look.yaw + right, pitch: Math.max(-most, Math.min(most, look.pitch + up)) };
 }
 
-/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the golem looks. */
+/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the player looks. */
 export function moveWhereLooking(move, yaw) {
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
 }
 
-/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the golem is on the pad. */
+/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the player is on the pad. */
 export function turnToHome(data, game, yaw) {
-  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.golem, BASE_FRAME.at);
+  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.player, BASE_FRAME.at);
   if (!(game.save.cargo > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
   const turn = Math.atan2(dy, dx) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
-/** Is the golem close enough to its base to use it? */
-export const nearBase = (data, { golem }) => distanceBetween(data, golem.at, BASE_FRAME.at) < data.view3d.interactRadius;
+/** Is the player close enough to its base to use it? */
+export const nearBase = (data, { player }) => distanceBetween(data, player.at, BASE_FRAME.at) < data.view3d.interactRadius;

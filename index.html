@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Junk Golem">
-<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little astronaut on a junk-covered planet called Rusty, with a robot built from junk as your helper. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -118,6 +118,32 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
   .touch #stick{top:calc(100% - env(safe-area-inset-bottom) - 130px)}.touch #collectBtn{bottom:calc(env(safe-area-inset-bottom) + 76px)}
   .touch #zoomBtns{right:calc(env(safe-area-inset-right) + 132px);bottom:calc(env(safe-area-inset-bottom) + 70px)}
 }
+
+/* the character creator: the choices below on a phone, beside the preview on a wide screen */
+#creator{position:fixed;inset:0;display:none;z-index:6;touch-action:none;cursor:grab}
+#creator.on{display:block}
+.creating:not(.v3) #creator{background:#2a2018}
+.creating header,.creating #map,.creating #where,.creating footer,.creating #hud3,.creating #mapBox,.creating #toast{visibility:hidden}
+#creatorSheet{position:absolute;left:0;right:0;bottom:0;max-height:56dvh;overflow:auto;touch-action:pan-y;cursor:auto;background:var(--panel);border-radius:20px 20px 0 0;padding:12px max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+#creatorSheet h2{margin:0;font-size:24px;line-height:1.1;color:var(--acc)}
+#creatorSheet h3{margin:12px 0 4px;font-size:15px;color:var(--mut)}
+#creatorSheet p{margin:4px 0 0;color:var(--mut);font-size:14px;line-height:1.3}
+.chips,.swatches{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:#ffffff14;color:var(--ink);border:2px solid transparent;padding:4px 14px;line-height:1.15}
+.chip.on{border-color:var(--acc);background:#f2b63229}
+.chip:disabled{background:#ffffff0a;color:var(--mut)}
+.chip small{display:block;font-size:12px;font-weight:500}
+.chip b{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--c);margin-right:7px;vertical-align:-2px;box-shadow:0 0 0 1px #0008}
+.tabs{margin-bottom:8px}
+.swatch{width:44px;height:44px;padding:0;border-radius:50%;background:var(--c);border:3px solid #16231d;position:relative}
+.swatch.on{box-shadow:0 0 0 3px var(--acc)}
+.swatch i{position:absolute;left:50%;bottom:4px;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px #0009}
+#creatorBtns{position:sticky;bottom:0;margin-top:14px;padding:10px 0 calc(env(safe-area-inset-bottom) + 14px);background:var(--panel)}
+.hidden{display:none}
+#golemDot{position:absolute;width:8px;height:8px;margin:-4px;border-radius:2px;background:var(--ink);border:1.5px solid #16231d}
+@media(min-width:700px),(max-height:480px){
+  #creatorSheet{left:auto;top:0;width:min(400px,54vw);max-height:none;border-radius:20px 0 0 20px;padding-top:calc(env(safe-area-inset-top) + 18px)}
+}
 </style>
 </head>
 <body>
@@ -125,7 +151,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
   <header>
     <h1>Junk Golem</h1>
     <span class="stat"><b id="cubes">0</b> cubes</span>
-    <span class="stat">Belly <span id="belly">0/5</span></span>
+    <span class="stat">Pack <span id="belly">0/5</span></span>
     <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
   <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
@@ -141,7 +167,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <button id="collectBtn" type="button">Collect</button>
       <div id="stats"></div>
     </div>
-    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -174,10 +200,19 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
   </div>
 </div>
 
+<div id="creator">
+  <div id="creatorSheet" role="dialog" aria-labelledby="creatorTitle">
+    <div class="top"><h2 id="creatorTitle">Your astronaut</h2><button class="ghost" id="creatorRandom" type="button">Surprise me</button></div>
+    <p id="creatorText"></p>
+    <div id="creatorParts"></div>
+    <div class="btns" id="creatorBtns"><button class="ghost" id="creatorCancel" type="button">Cancel</button><button id="creatorDone" type="button">Done</button></div>
+  </div>
+</div>
+
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
+    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>
@@ -185,7 +220,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 <div class="over" id="win">
   <div class="sheet card">
     <h2>Rusty is green again!</h2>
-    <p>Rain falls, the trees are back, and your ship is ready. Planet Bog comes next, in a later version.</p>
+    <p>Rain falls, the trees are back, and your ship is ready. <span id="winSpecies"></span> Planet Bog comes next, in a later version.</p>
     <button id="keep" type="button">Keep playing</button>
   </div>
 </div>
@@ -211,12 +246,14 @@ const{Matrix3:e,Vector2:t,Color:n,Vector3:i,mergeUniforms:r,CubeUVReflectionMapp
 {
 /* from data/ */
 const DATA={
-"bots":{"golem":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"helper":{"speed":110,"maxTier":2,"reach":8,"dropOffRadius":40,"waitingCircle":60}},
+"bots":{"player":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"companion":{"reach":8,"bodyRadius":12,"turnSpeed":9,"dropOffRadius":40,"grabSeconds":0.3,"workRadius":520,"leash":3200,"leaveForPlayer":90,"follow":{"distance":62,"side":-125,"slack":55,"hurry":1.3},"lookAhead":320,"roomAroundRocks":14,"stuckSeconds":2.5,"climbSeconds":2}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
 "junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":8,"space":2,"radius":14,"metal":false},"tire":{"tier":2,"value":30,"space":7,"radius":15,"metal":true},"bike":{"tier":2,"value":36,"space":7,"radius":18,"metal":true},"car":{"tier":3,"value":180,"space":11,"radius":30,"metal":true},"chunk":{"tier":4,"value":800,"space":20,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
-"oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"helpers":6,"wind":3,"magnet":1}},
+"looks":{"colors":{"bone":{"name":"Bone","color":"#eee4cf"},"sand":{"name":"Sand","color":"#cfae7e"},"straw":{"name":"Straw","color":"#c9a75a"},"clay":{"name":"Clay","color":"#b5694a"},"rose":{"name":"Dusty rose","color":"#c48a86"},"plum":{"name":"Plum","color":"#7d4f63"},"cocoa":{"name":"Cocoa","color":"#6b4636"},"olive":{"name":"Olive","color":"#7b7c4e"},"lagoon":{"name":"Lagoon","color":"#4b8b8a"},"slate":{"name":"Slate","color":"#5c7086"},"dusk":{"name":"Dusk","color":"#77709c"},"coal":{"name":"Coal","color":"#47464a"}},"glows":{"amber":{"name":"Amber","color":"#ffb04f"},"cream":{"name":"Cream","color":"#fff0c4"},"pink":{"name":"Pink","color":"#ff9bb0"},"lilac":{"name":"Lilac","color":"#bb9cff"},"blue":{"name":"Deep blue","color":"#6f92ff"}},"astronaut":{"start":{"species":"nubbin","body":"round","primary":"bone","secondary":"clay","accent":"lagoon","helmet":"bubble","visor":"amber","backpack":"tanks"},"body":{"round":{"name":"Round","width":1.1,"height":0.95,"limbs":1},"sturdy":{"name":"Sturdy","width":1.2,"height":1.02,"limbs":1.25},"slim":{"name":"Slim","width":0.88,"height":1.14,"limbs":0.86}},"helmet":{"bubble":{"name":"Bubble"},"porthole":{"name":"Porthole"},"crest":{"name":"Crest"}},"backpack":{"tanks":{"name":"Twin tanks"},"trunk":{"name":"Trunk and bedroll"}}},"golem":{"start":{"body":"washer","paint":"straw","trim":"slate","eyes":"cream","extra":"antenna"},"body":{"washer":{"name":"Washing machine"},"drum":{"name":"Oil drum"},"telly":{"name":"Old TV"}},"extra":{"none":{"name":"Nothing"},"antenna":{"name":"Antenna"},"cone":{"name":"Traffic cone"},"flag":{"name":"Little flag"}}}},
+"oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"wind":3,"magnet":1}},
 "rusty":{"radius":5586,"base":{"squishRadius":78},"borderBend":3,"regions":[{"name":"Rust Flats","needsScoop":0,"ground":"#9c6a48","land":{"away":0,"bearing":0,"radius":20},"junk":[{"type":"can","count":800}],"piles":[{"away":2.6,"bearing":0,"radius":300,"share":50},{"away":7.5,"bearing":40,"radius":170,"share":10},{"away":7.5,"bearing":120,"radius":170,"share":10},{"away":7.5,"bearing":240,"radius":170,"share":10},{"away":7.5,"bearing":320,"radius":170,"share":10}],"rocks":[{"shape":"mesa","count":9,"size":[0.8,1.7],"radius":120,"height":110},{"shape":"pylon","count":7,"size":[0.9,1.4],"radius":22,"height":330}]},{"name":"Tire Swamp","needsScoop":1,"ground":"#6b6a3c","land":{"from":60,"to":180},"junk":[{"type":"box","count":640},{"type":"can","count":600}],"piles":[{"away":28,"bearing":95,"radius":260,"share":30},{"away":28,"bearing":145,"radius":260,"share":30},{"away":33,"bearing":120,"radius":260,"share":30},{"away":48,"bearing":135,"radius":150,"share":10}],"rocks":[{"shape":"tireStack","count":60,"size":[0.8,1.9],"radius":75,"height":300},{"shape":"tireArch","count":50,"size":[0.8,2],"radius":110,"height":170}]},{"name":"Scrap Canyon","needsScoop":2,"ground":"#66788a","land":{"from":180,"to":300},"junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}],"piles":[{"away":28,"bearing":215,"radius":250,"share":30},{"away":28,"bearing":265,"radius":250,"share":30},{"away":33,"bearing":240,"radius":250,"share":30},{"away":48,"bearing":225,"radius":160,"share":10}],"rocks":[{"shape":"cliff","count":75,"size":[0.8,1.8],"radius":150,"height":420},{"shape":"slab","count":45,"size":[0.7,1.5],"radius":80,"height":210}]},{"name":"Car Graveyard","needsScoop":3,"ground":"#a99a88","land":{"from":300,"to":420},"junk":[{"type":"car","count":270},{"type":"tire","count":400}],"piles":[{"away":28,"bearing":335,"radius":260,"share":30},{"away":28,"bearing":25,"radius":260,"share":30},{"away":33,"bearing":0,"radius":260,"share":30},{"away":48,"bearing":345,"radius":160,"share":10}],"rocks":[{"shape":"carTower","count":60,"size":[0.8,1.6],"radius":75,"height":330},{"shape":"carNose","count":45,"size":[0.9,1.5],"radius":45,"height":150}]},{"name":"Junk Mountain","needsScoop":4,"ground":"#4d4441","land":{"away":150,"bearing":0,"radius":70},"junk":[{"type":"chunk","count":105},{"type":"car","count":150},{"type":"tire","count":285}],"piles":[{"away":88,"bearing":0,"radius":330,"share":35},{"away":91,"bearing":12,"radius":300,"share":25},{"away":91,"bearing":348,"radius":300,"share":25},{"away":112,"bearing":0,"radius":250,"share":10},{"away":134,"bearing":0,"radius":200,"share":5}],"rocks":[{"shape":"peak","count":130,"size":[0.7,2.2],"radius":190,"height":420},{"shape":"girders","count":70,"size":[0.8,1.6],"radius":50,"height":260}]}],"landmark":{"name":"Crashed colony ship","away":150,"bearing":0,"footRadius":760,"footHeight":1500,"realWithin":25,"leastCloser":0.1,"sinksAfter":160,"mostHaze":0.55},"ridge":{"every":75,"size":[0.8,1.5],"height":95,"inside":55,"signsEvery":800},"windmillSpots":[{"x":-55,"y":-200},{"x":-55,"y":200},{"x":-210,"y":0}],"layout":{"seed":7,"triesPerPiece":400,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"triesForRocks":60000,"gapAroundRocks":90,"gapAtBorders":160,"plants":12000,"stones":20000}},
-"upgrades":{"scoop":{"name":"Scoop","costs":[400,3400,9000,42000]},"belly":{"name":"Belly","costs":[40,110,260,1400,4200,5000,6500,32000,40000,54000,110000],"capacity":[6,8,10,12,14,16,18,20,22,24,27,30]},"wheels":{"name":"Wheels","costs":[80,2200,6000,20000,80000],"speed":[130,144,158,174,191,210]},"squish":{"name":"Squisher","costs":[160,1100,2500,4400,6000,9000,36000,44000,90000,120000,130000],"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7]},"helper":{"name":"Helper bot","costs":[9000,16000,28000,45000,70000,100000]},"wind":{"name":"Windmill","costs":[4000,15000,30000],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[11000],"range":130,"pullSpeed":180,"extraReach":6}},
+"species":{"nubbin":{"name":"Nubbin","status":"proposed","home":null,"about":"Small, round and hard to tip over.","width":1,"height":1,"arms":1,"head":{"size":1,"wide":1,"tall":1,"ears":"nubs","eyes":2},"hints":["bone","clay","lagoon","straw"]},"tinkerkin":{"name":"Tinkerkin","status":"proposed","home":"Rusty","about":"The people of Rusty. Long ears, long arms, always mending something.","width":0.86,"height":1.16,"arms":1.25,"head":{"size":0.92,"wide":1.16,"tall":0.92,"ears":"long","eyes":3},"hints":["sand","cocoa","olive","plum"]}},
+"upgrades":{"scoop":{"name":"Scoop","costs":[400,3400,9000,42000]},"belly":{"name":"Backpack","costs":[40,110,260,1400,4200,5000,6500,32000,40000,54000,110000],"capacity":[6,8,10,12,14,16,18,20,22,24,27,30]},"wheels":{"name":"Boots","costs":[80,2200,6000,20000,80000],"speed":[130,144,158,174,191,210]},"squish":{"name":"Squisher","costs":[160,1100,2500,4400,6000,9000,36000,44000,90000,120000,130000],"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7]},"golemTier":{"name":"Golem grabber","costs":[9000,16000],"tier":[0,1,2]},"golemCarry":{"name":"Golem belly bin","costs":[28000,45000],"pieces":[2,3,4]},"golemSpeed":{"name":"Golem wheels","costs":[70000,100000],"speed":[110,140,165]},"wind":{"name":"Windmill","costs":[4000,15000,30000],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[11000],"range":130,"pullSpeed":180,"extraReach":6}},
 "view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60}
 };
 
@@ -424,7 +461,7 @@ function layoutJunk(data, random) {
   return junk;
 }
 
-/** Big things that stay: {at, region, shape, size, turn, r, height}. The golem walks around them. They keep clear of each other, the base, the piles and the borders. */
+/** Big things that stay: {at, region, shape, size, turn, r, height}. The player walks around them. They keep clear of each other, the base, the piles and the borders. */
 function layoutRocks(data, random) {
   const { landmark, layout, radius, regions } = data.rusty, rocks = [], taken = [];
   const take = (at, around) => taken.push({ at, cos: Math.cos(around / radius), sin: Math.sin(around / radius) });
@@ -513,23 +550,22 @@ function moveFromDrag(dx, dy, radius) {
 }
 
 /* ===== src/logic/driving.js ===== */
-/* golem: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
+/* player: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
 
-/** One move over the ground, in map units. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
-function stepOver(data, game, x, y) {
-  const here = regionAt(data, game.golem.at);
+/** One move over the ground from `start`, in map units, for the player or the golem. A closed region stops it, and then it slides along the border if it can. Returns {frame, region, closed: the region in the way, or null}. */
+function stepOver(data, game, start, x, y) {
+  const here = regionAt(data, start.at);
   let closed = null;
   for (const degrees of [0, 20, -20, 40, -40, 60, -60, 80, -80]) {
-    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, game.golem, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
+    const cos = Math.cos(degrees * RADIANS), sin = Math.sin(degrees * RADIANS), frame = moveFrame(data, start, (x * cos - y * sin) * cos, (x * sin + y * cos) * cos), region = regionAt(data, frame.at);
     if (region === here || regionOpen(data, game.save, region)) return { frame, region, closed };
     closed ??= region;
   }
-  return { frame: game.golem, region: here, closed };
+  return { frame: start, region: here, closed };
 }
 
-/** Pushes the golem out of the big things that stay. */
-function aroundRocks(data, game, frame) {
-  const { bodyRadius } = data.bots.golem;
+/** Pushes something this wide out of the big things that stay. */
+function aroundRocks(data, game, frame, bodyRadius) {
   for (const rock of game.rocks) {
     const touching = rock.r + bodyRadius;
     if (!isNear(frame.at, rock.at, nearnessOf(data, touching))) continue;
@@ -539,25 +575,25 @@ function aroundRocks(data, game, frame) {
   return frame;
 }
 
-/** Step: moves and turns the golem, and notices a new or a closed region. */
-function driveGolem(data, game, { move, dt }) {
-  const { turnSpeed } = data.bots.golem, speed = data.upgrades.wheels.speed[game.save.wheels];
+/** Step: moves and turns the player, and notices a new or a closed region. */
+function drivePlayer(data, game, { move, dt }) {
+  const { bodyRadius, turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
   const events = [];
-  let { golem, region } = game;
+  let { player, region } = game;
   if (move.x || move.y) {
-    const went = stepOver(data, game, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame);
-    let turn = Math.atan2(move.y, move.x) - golem.a;
+    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame, bodyRadius);
+    let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
-    golem = { at, east, a: golem.a + turn * Math.min(1, dt * turnSpeed) };
+    player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };
     region = went.region;
     if (went.closed !== null) events.push({ type: 'regionClosed', region: went.closed });
-  } else if (region < 0) region = regionAt(data, golem.at);
+  } else if (region < 0) region = regionAt(data, player.at);
   if (region !== game.region && game.region >= 0) events.push({ type: 'enteredRegion', region });
-  return { game: { ...game, golem, region }, events };
+  return { game: { ...game, player, region }, events };
 }
 
 /* ===== src/logic/belly.js ===== */
-/* The Belly: how much junk the golem can carry. */
+/* The Belly: how much junk the player can carry. */
 
 const bellyCapacity = (data, save) => data.upgrades.belly.capacity[save.belly];
 const fitsInBelly = (data, save, type) => save.slots + data.junk.types[type].space <= bellyCapacity(data, save);
@@ -571,20 +607,20 @@ function addToBelly(data, save, type) {
 /* ===== src/logic/magnet.js ===== */
 /* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
 
-/** How far the golem reaches, from its middle to the edge of the junk. */
-const golemReach = (data, save) => data.bots.golem.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
+/** How far the player reaches, from its middle to the edge of the junk. */
+const playerReach = (data, save) => data.bots.player.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
 
-/** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the golem's middle to the junk's. */
+/** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the player's middle to the junk's. */
 function magnetPulls(data, save, junk, distance) {
   return Boolean(save.magnet && data.junk.types[junk.type].metal
-    && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + golemReach(data, save) - 2);
+    && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + playerReach(data, save) - 2);
 }
 
-/** The junk, moved closer to the golem. */
-function pullJunk(data, junk, golem, dt) {
+/** The junk, moved closer to the player. */
+function pullJunk(data, junk, player, dt) {
   const { pullSpeed } = data.upgrades.magnet;
-  const { x, y } = localSpot(data, golem, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
-  return { ...junk, at: placeFrom(data, golem, x * left, y * left) };
+  const { x, y } = localSpot(data, player, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
+  return { ...junk, at: placeFrom(data, player, x * left, y * left) };
 }
 
 /* ===== src/logic/collecting.js ===== */
@@ -596,20 +632,20 @@ const widestJunk = data => Math.max(...Object.values(data.junk.types).map(type =
 
 /** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that is too big. */
 function collectJunk(data, game, { dt }) {
-  const { bodyRadius } = data.bots.golem;
-  const reach = golemReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
+  const { bodyRadius } = data.bots.player;
+  const reach = playerReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
   const nearby = nearnessOf(data, near + widestJunk(data)), events = [];
   for (let i = 0; i < game.junk.length; i++) {
     let j = game.junk[i];
-    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) continue; // most junk is far away, so that is checked first
-    let { x: dx, y: dy } = localSpot(data, game.golem, j.at), d = Math.hypot(dx, dy) || 1;
+    if (!j.alive || !isNear(j.at, game.player.at, nearby)) continue; // most junk is far away, so that is checked first
+    let { x: dx, y: dy } = localSpot(data, game.player, j.at), d = Math.hypot(dx, dy) || 1;
     if (d > j.r + near) continue;
     const can = canScoop(data, game.save, j.type), fits = fitsInBelly(data, game.save, j.type);
     if (can && fits && magnetPulls(data, game.save, j, d)) {
-      j = pullJunk(data, j, game.golem, dt);
+      j = pullJunk(data, j, game.player, dt);
       const junk = game.junk.slice(); junk[i] = j;
       game = { ...game, junk };
-      ({ x: dx, y: dy } = localSpot(data, game.golem, j.at)); d = Math.hypot(dx, dy) || 1;
+      ({ x: dx, y: dy } = localSpot(data, game.player, j.at)); d = Math.hypot(dx, dy) || 1;
     }
     if (!(d < j.r + reach)) continue;
     if (can && fits) {
@@ -619,9 +655,9 @@ function collectJunk(data, game, { dt }) {
       events.push(...taken.events);
     } else {
       events.push(can ? { type: 'bellyFull' } : { type: 'scoopTooSmall', tier: data.junk.types[j.type].tier });
-      // Only junk that is too big blocks the way. With a full Belly the golem can always walk home.
+      // Only junk that is too big blocks the way. With a full Belly the player can always walk home.
       const touching = j.r + bodyRadius;
-      if (!can && d < touching) game = { ...game, golem: { ...game.golem, ...moveFrame(data, game.golem, dx - dx / d * touching, dy - dy / d * touching) } };
+      if (!can && d < touching) game = { ...game, player: { ...game.player, ...moveFrame(data, game.player, dx - dx / d * touching, dy - dy / d * touching) } };
     }
   }
   return { game, events };
@@ -638,13 +674,13 @@ function aimedJunk(data, game, look) {
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
   const nearby = nearnessOf(data, aimReach + widestJunk(data));
   game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) return;
-    const { x: dx, y: dy } = localSpot(data, game.golem, j.at);
+    if (!j.alive || !isNear(j.at, game.player.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, game.player, j.at);
     if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
     // The line of sight passes over the junk between these two distances.
     const half = aside < j.r ? Math.sqrt(j.r * j.r - aside * aside) : 0;
-    if (ahead + half <= 0) return; // behind the golem
+    if (ahead + half <= 0) return; // behind the player
     const a = eyeHeight + Math.max(0, ahead - half) * slope, b = eyeHeight + (ahead + half) * slope;
     // How far the crosshair is from touching it. A little is forgiven, so small junk is easy to aim at.
     const miss = Math.hypot(Math.max(0, aside - j.r), Math.max(0, Math.min(a, b) - junkHeight[j.type], -Math.max(a, b)));
@@ -653,7 +689,7 @@ function aimedJunk(data, game, look) {
   return best;
 }
 
-/** What stops the golem from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
+/** What stops the player from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
 const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !fitsInBelly(data, save, type) ? 'bellyFull' : null;
 
 /** Collects the junk under the crosshair. Returns {game, events}, like the steps in game.js. */
@@ -667,21 +703,21 @@ function collectAimed(data, game, look) {
 }
 
 /* ===== src/logic/reaching.js ===== */
-/* Third person: collecting the junk in front of the golem. In first person the
+/* Third person: collecting the junk in front of the player. In first person the
    crosshair decides instead (aiming.js). The Scoop and Belly rules are the same. */
 
-/** The number of the junk Collect would take, or null. Junk in front of the golem comes first, then junk on the side the camera looks to (yaw). Junk that can be collected beats junk that can't, and then the nearest wins. */
+/** The number of the junk Collect would take, or null. Junk in front of the player comes first, then junk on the side the camera looks to (yaw). Junk that can be collected beats junk that can't, and then the nearest wins. */
 function junkInFront(data, game, yaw) {
-  const { aimReach, frontDegrees } = data.view3d, { golem, save } = game;
+  const { aimReach, frontDegrees } = data.view3d, { player, save } = game;
   const widest = Math.cos(frontDegrees * Math.PI / 180);
   const nearby = nearnessOf(data, aimReach + widestJunk(data));
   let best = null, bestRank = Infinity, bestGap = Infinity;
   game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, golem.at, nearby)) return;
-    const { x: dx, y: dy } = localSpot(data, golem, j.at), d = Math.hypot(dx, dy) || 1, gap = d - j.r;
+    if (!j.alive || !isNear(j.at, player.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, player, j.at), d = Math.hypot(dx, dy) || 1, gap = d - j.r;
     if (gap > aimReach) return;
     const faces = angle => (dx * Math.cos(angle) + dy * Math.sin(angle)) / d >= widest;
-    const side = faces(golem.a) ? 0 : faces(yaw) ? 1 : null;
+    const side = faces(player.a) ? 0 : faces(yaw) ? 1 : null;
     if (side === null) return;
     const rank = side + (whyNot(data, save, j.type) ? 2 : 0);
     if (rank < bestRank || rank === bestRank && gap < bestGap) { best = i; bestRank = rank; bestGap = gap; }
@@ -689,20 +725,20 @@ function junkInFront(data, game, yaw) {
   return best;
 }
 
-/** Collects that junk, and the golem turns to it. Returns {game, events}, like the steps in game.js. */
+/** Collects that junk, and the player turns to it. Returns {game, events}, like the steps in game.js. */
 function collectInFront(data, game, yaw) {
   const i = junkInFront(data, game, yaw);
   if (i === null) return { game, events: [] };
-  const { type, at } = game.junk[i], { x, y } = localSpot(data, game.golem, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
+  const { type, at } = game.junk[i], { x, y } = localSpot(data, game.player, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
-  const golem = { ...game.golem, a: Math.atan2(y, x) };
-  const taken = takeJunk(data, { ...game, golem, save: addToBelly(data, game.save, type) }, i);
+  const player = { ...game.player, a: Math.atan2(y, x) };
+  const taken = takeJunk(data, { ...game, player, save: addToBelly(data, game.save, type) }, i);
   return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
 }
 
 /* ===== src/logic/looking.js ===== */
-/* First person: which way things are from where the golem looks. Angles are in
-   radians. yaw 0 looks along `east` of the golem's frame (see planet.js) and grows to the right; pitch
+/* First person: which way things are from where the player looks. Angles are in
+   radians. yaw 0 looks along `east` of the player's frame (see planet.js) and grows to the right; pitch
    grows upwards. */
 
 /** The look {yaw, pitch} after turning right and up by these amounts. It stops before straight up or down. */
@@ -711,31 +747,31 @@ function turnLook(data, look, right, up) {
   return { yaw: look.yaw + right, pitch: Math.max(-most, Math.min(most, look.pitch + up)) };
 }
 
-/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the golem looks. */
+/** Turns a move on the screen (x: right, y: back) into a move over the ground, so forward is where the player looks. */
 function moveWhereLooking(move, yaw) {
   const cos = Math.cos(yaw), sin = Math.sin(yaw);
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
 }
 
-/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the golem is on the pad. */
+/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the player is on the pad. */
 function turnToHome(data, game, yaw) {
-  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.golem, BASE_FRAME.at);
+  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.player, BASE_FRAME.at);
   if (!(game.save.cargo > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
   const turn = Math.atan2(dy, dx) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
-/** Is the golem close enough to its base to use it? */
-const nearBase = (data, { golem }) => distanceBetween(data, golem.at, BASE_FRAME.at) < data.view3d.interactRadius;
+/** Is the player close enough to its base to use it? */
+const nearBase = (data, { player }) => distanceBetween(data, player.at, BASE_FRAME.at) < data.view3d.interactRadius;
 
 /* ===== src/logic/camera.js ===== */
 /* The third-person camera: where it stands, and how it gets there. Numbers are
-   in data/view3d.json under "camera". It works in the golem's frame (see planet.js),
-   as if the ground around the golem were flat: x is ahead, z is right, and y is up, away
-   from the middle of the planet. So up never flips, wherever the golem walks. Angles are as in looking.js.
+   in data/view3d.json under "camera". It works in the player's frame (see planet.js),
+   as if the ground around the player were flat: x is ahead, z is right, and y is up, away
+   from the middle of the planet. So up never flips, wherever the player walks. Angles are as in looking.js.
      zoom: whole steps from 0 (first person) to 100 (farthest), kept in the save
-     distance: how far the camera is from the golem's eyes, in map units
-     round: things that can hide the golem: junk, or {x, y, r, height}
+     distance: how far the camera is from the player's eyes, in map units
+     round: things that can hide the player: junk, or {x, y, r, height}
      boxes: walls and blocks that can hide it: {x0, x1, y0, y1, z0, z1} */
 
 const between = (low, high, n) => Math.max(low, Math.min(high, n));
@@ -762,21 +798,21 @@ function isPinch(a, b) {
   return one * two < 0 && Math.min(Math.abs(one), Math.abs(two)) > 6;
 }
 
-/** The camera for this distance: {at: {x, y, z}, yaw, pitch}. It stands behind and above the golem. lift: how much steeper than usual it looks down. */
-function orbitCamera(data, golem, look, distance, lift = 0) {
+/** The camera for this distance: {at: {x, y, z}, yaw, pitch}. It stands behind and above the player. lift: how much steeper than usual it looks down. */
+function orbitCamera(data, player, look, distance, lift = 0) {
   const { eyeHeight, camera: c } = data.view3d, { yaw } = look;
-  if (!(distance > 0)) return { at: { x: golem.x, y: eyeHeight, z: golem.y }, yaw, pitch: look.pitch };
+  if (!(distance > 0)) return { at: { x: player.x, y: eyeHeight, z: player.y }, yaw, pitch: look.pitch };
   const pitch = Math.max(-c.steepestDegrees * RADIANS, look.pitch - c.farTilt * distance / c.maxDistance - lift);
   const back = distance * Math.cos(pitch), cos = Math.cos(yaw), sin = Math.sin(yaw);
-  // Close up, it looks over the golem's right shoulder.
+  // Close up, it looks over the player's right shoulder.
   const aside = c.shoulder * Math.min(distance / c.minDistance, c.minDistance / distance);
   return {
-    at: { x: golem.x - back * cos - aside * sin, y: eyeHeight - distance * Math.sin(pitch) + c.height * distance, z: golem.y - back * sin + aside * cos },
+    at: { x: player.x - back * cos - aside * sin, y: eyeHeight - distance * Math.sin(pitch) + c.height * distance, z: player.y - back * sin + aside * cos },
     yaw, pitch,
   };
 }
 
-/** How much of the way from the golem's head to the camera is free, from 0 to 1. */
+/** How much of the way from the player's head to the camera is free, from 0 to 1. */
 function clearShare(data, head, at, round, boxes) {
   const { junkHeight, camera: { padding } } = data.view3d;
   const dx = at.x - head.x, dy = at.y - head.y, dz = at.z - head.z, flat = dx * dx + dz * dz;
@@ -786,7 +822,7 @@ function clearShare(data, head, at, round, boxes) {
     if (j.alive === 0 || !flat) continue;
     const x = head.x - j.x, z = head.z - j.y, r = j.r + padding;
     const half = x * dx + z * dz, inside = x * x + z * z - r * r, root = half * half - flat * inside;
-    if (inside <= 0 || half >= 0 || root <= 0) continue; // the golem stands in it, it is the other way, or the line misses it
+    if (inside <= 0 || half >= 0 || root <= 0) continue; // the player stands in it, it is the other way, or the line misses it
     const enter = (-half - Math.sqrt(root)) / flat, leave = (-half + Math.sqrt(root)) / flat;
     const roof = (j.height ?? junkHeight[j.type]) + padding, heightAt = t => head.y + dy * t;
     if (enter < free && heightAt(enter) < roof) free = enter;
@@ -804,15 +840,15 @@ function clearShare(data, head, at, round, boxes) {
   return free;
 }
 
-const headOf = (data, golem) => ({ x: golem.x, y: data.view3d.eyeHeight, z: golem.y });
+const headOf = (data, player) => ({ x: player.x, y: data.view3d.eyeHeight, z: player.y });
 
-/** The smallest lift that leaves the camera enough room, so it looks over high junk right behind the golem instead of ending up inside the golem. */
-function chooseLift(data, golem, look, distance, round, boxes) {
+/** The smallest lift that leaves the camera enough room, so it looks over high junk right behind the player instead of ending up inside the player. */
+function chooseLift(data, player, look, distance, round, boxes) {
   const { keepDistance, minDistance } = data.view3d.camera;
-  const enough = Math.min(1, Math.max(keepDistance, minDistance / distance)), head = headOf(data, golem);
+  const enough = Math.min(1, Math.max(keepDistance, minDistance / distance)), head = headOf(data, player);
   let best = 0, most = 0;
   for (let lift = 0; lift < Math.PI / 2; lift += 0.05) {
-    const free = clearShare(data, head, orbitCamera(data, golem, look, distance, lift).at, round, boxes);
+    const free = clearShare(data, head, orbitCamera(data, player, look, distance, lift).at, round, boxes);
     if (free >= enough) return lift;
     if (free > most + 0.01) { most = free; best = lift; }
   }
@@ -823,34 +859,34 @@ function chooseLift(data, golem, look, distance, round, boxes) {
 const ease = (from, to, speed, dt) => Math.abs(to - from) < 1e-3 ? to : to + (from - to) * Math.exp(-speed * dt);
 
 /** A camera that is already where it should be, for a new or loaded game.
-    scene: {golem, look, zoom, round, boxes} */
+    scene: {player, look, zoom, round, boxes} */
 function newCamera(data, scene) {
-  const { golem, look, zoom } = scene;
-  const still = { x: golem.x, y: golem.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
+  const { player, look, zoom } = scene;
+  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
   return moveCamera(data, still, scene, Infinity);
 }
 
 /** The camera dt seconds later. Besides its own numbers it has {at, yaw, pitch} to draw with, and lookPitch: how far up the player may look now. */
-function moveCamera(data, camera, { golem, look, zoom, round, boxes }, dt) {
+function moveCamera(data, camera, { player, look, zoom, round, boxes }, dt) {
   const c = data.view3d.camera, goal = zoomDistance(data, zoom);
   let distance = ease(camera.distance, goal, c.zoomSmoothing, dt);
   if (Math.abs(distance - goal) < 0.5) distance = goal;
-  const x = ease(camera.x, golem.x, c.followSmoothing, dt), y = ease(camera.y, golem.y, c.followSmoothing, dt);
+  const x = ease(camera.x, player.x, c.followSmoothing, dt), y = ease(camera.y, player.y, c.followSmoothing, dt);
   const highest = c.lookUpDegrees * RADIANS;
   const lookPitch = goal > 0 && look.pitch > highest ? ease(look.pitch, highest, c.zoomSmoothing, dt) : look.pitch;
   const aim = { yaw: look.yaw, pitch: lookPitch };
-  if (!distance) return { x, y, distance, lift: 0, liftGoal: 0, share: 1, lookPitch, ...orbitCamera(data, golem, aim, 0) };
+  if (!distance) return { x, y, distance, lift: 0, liftGoal: 0, share: 1, lookPitch, ...orbitCamera(data, player, aim, 0) };
 
-  // In first person the camera is fixed to the golem. Farther out it follows a little later.
+  // In first person the camera is fixed to the player. Farther out it follows a little later.
   const loose = Math.min(1, distance / c.minDistance);
-  const followed = { x: golem.x + (x - golem.x) * loose, y: golem.y + (y - golem.y) * loose };
+  const followed = { x: player.x + (x - player.x) * loose, y: player.y + (y - player.y) * loose };
   // Eased twice, so tilting starts as gently as it ends. Coming back down is slower, or the camera would bob between two pieces of junk.
-  const wanted = chooseLift(data, golem, aim, distance, round, boxes);
-  // Squeezed close to the golem, it goes up faster, so the golem doesn't fade for long.
+  const wanted = chooseLift(data, player, aim, distance, round, boxes);
+  // Squeezed close to the player, it goes up faster, so the player doesn't fade for long.
   const speed = c.liftSmoothing * (wanted > camera.lift && camera.share * distance < c.minDistance ? c.squeezedLift : 1);
   const liftGoal = ease(camera.liftGoal, wanted, wanted > camera.liftGoal ? speed : speed / 4, dt);
   const lift = ease(camera.lift, liftGoal, speed, dt);
-  const orbit = orbitCamera(data, followed, aim, distance, lift), head = headOf(data, golem);
+  const orbit = orbitCamera(data, followed, aim, distance, lift), head = headOf(data, player);
   const free = clearShare(data, head, orbit.at, round, boxes);
   const share = ease(camera.share, free, free < camera.share ? c.pullInSmoothing : c.letOutSmoothing, dt);
   const part = k => head[k] + (orbit.at[k] - head[k]) * share;
@@ -865,8 +901,8 @@ const squishPayout = (data, save, value) => Math.max(1, Math.round(value * data.
 
 /** Step: standing on the SQUISH pad turns everything in the Belly into cubes. */
 function squishAtBase(data, game) {
-  const { base } = data.rusty, { golem, save } = game;
-  const onPad = distanceBetween(data, golem.at, BASE_FRAME.at) < base.squishRadius;
+  const { base } = data.rusty, { player, save } = game;
+  const onPad = distanceBetween(data, player.at, BASE_FRAME.at) < base.squishRadius;
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {
@@ -875,59 +911,179 @@ function squishAtBase(data, game) {
   };
 }
 
-/* ===== src/logic/helpers.js ===== */
-/* A helper bot: {at, east: its frame on the planet, a: direction, target: the number of the junk it is going to, or null, carry: value of its load} */
+/* ===== src/logic/companion.js ===== */
+/* The Junk Golem, the player's companion. It follows the player, picks up small junk around them,
+   and takes it to the SQUISH pad when its bin is full or nothing is left nearby. Its numbers are in
+   data/bots.json, and what its upgrades give in data/upgrades.json. What is in its bin is in the save.
+     at, east, a: as for the player (see driving.js)
+     target: the number of the junk it is going to, or null
+     homing: is it on its way to the pad?   resting: does it stand still beside the player?
+     busy: seconds left of picking something up
+     goal, best, slow: where it is going, the nearest it has been, and for how long it has come no nearer
+     around, side: the rock it is walking around, and on which side
+     climb: seconds left of climbing straight over whatever it was stuck behind */
 
-/** Adds helpers at the base until there are as many as were bought. */
-function addHelpers(data, game) {
-  const helpers = game.helpers.slice();
-  while (helpers.length < game.save.helpers) helpers.push({ ...BASE_FRAME, target: null, carry: 0, a: 0 });
-  return { ...game, helpers };
+const short = angle => Math.atan2(Math.sin(angle), Math.cos(angle)); // the short way round
+
+/** What its upgrades give. Like every machine, it only takes junk the player can already lift. */
+const golemPowers = (data, save) => ({
+  pieces: data.upgrades.golemCarry.pieces[save.golemCarry], speed: data.upgrades.golemSpeed.speed[save.golemSpeed],
+  tier: Math.min(save.scoop, data.upgrades.golemTier.tier[save.golemTier]),
+});
+
+/** Its place beside the player: behind them and to the left, out of the way of the camera. */
+function besidePlayer(data, player) {
+  const { distance, side } = data.bots.companion.follow, a = player.a + side * RADIANS;
+  return moveFrame(data, player, Math.cos(a) * distance, Math.sin(a) * distance);
+}
+/** A golem that has just arrived with the player. */
+const golemBeside = (data, player) => ({
+  ...besidePlayer(data, player), a: player.a, target: null, homing: false, resting: true, busy: 0,
+  goal: null, best: Infinity, slow: 0, around: null, side: 1, climb: 0,
+});
+
+/** May it fetch this junk? Returns 2 for junk near the player, 1 for junk near the golem itself while the player isn't too far off, so it
+    goes on with a pile when the player walks home, and 0 for no. Never what is right next to the player, so it doesn't snatch that away. extra: how much farther is still fine. */
+function canFetch(data, game, j, tier, extra = 0) {
+  const { leash, leaveForPlayer, workRadius } = data.bots.companion, near = nearnessOf(data, workRadius + extra), { player, companion } = game;
+  if (!j?.alive || data.junk.types[j.type].tier > tier || isNear(j.at, player.at, nearnessOf(data, leaveForPlayer)) || !regionOpen(data, game.save, j.region)) return 0;
+  return isNear(j.at, player.at, near) ? 2 : isNear(j.at, companion.at, near) && isNear(j.at, player.at, nearnessOf(data, leash + extra)) ? 1 : 0;
 }
 
-/** Which junk helper number `me` should go to: the nearest it can carry, in an open region, that no other helper is going to. Or null. */
-function chooseTarget(data, game, me) {
-  const tier = Math.min(game.save.scoop, data.bots.helper.maxTier), { at } = game.helpers[me];
-  let best = null, nearest = -Infinity; // the bigger this is, the nearer
+/** The junk it should go to: the nearest to the golem, and near the player if there is any. Or null. */
+function chooseJunk(data, game) {
+  const { tier } = golemPowers(data, game.save), { at } = game.companion;
+  let best = null, bestRank = 1, nearest = -Infinity; // the bigger this is, the nearer
   game.junk.forEach((j, i) => {
-    if (!j.alive || data.junk.types[j.type].tier > tier || !regionOpen(data, game.save, j.region)) return;
-    if (game.helpers.some((other, o) => o !== me && other.target === i)) return;
-    const nearness = dot(j.at, at);
-    if (nearness > nearest) { nearest = nearness; best = i; }
+    if (!j.alive) return;
+    const nearness = dot(j.at, at), rank = nearness > nearest || bestRank < 2 ? canFetch(data, game, j, tier) : 0;
+    if (rank > bestRank || rank === bestRank && nearness > nearest) { best = i; bestRank = rank; nearest = nearness; }
   });
   return best;
 }
 
-/** Step: helpers fetch junk one piece at a time, bring it home, and wait near the base when there is nothing to do. */
-function runHelpers(data, game, { dt }) {
-  const { dropOffRadius, reach, speed, waitingCircle } = data.bots.helper, home = BASE_FRAME.at;
-  const events = [];
-  for (let i = 0; i < game.helpers.length; i++) {
-    let h = { ...game.helpers[i] };
-    if (!h.carry && !(h.target !== null && game.junk[h.target].alive)) h.target = chooseTarget(data, game, i);
-    const target = h.carry || h.target === null ? null : game.junk[h.target];
-    const goal = h.carry ? home : target?.at ?? placeFrom(data, BASE_FRAME, Math.cos(game.time + i) * waitingCircle, Math.sin(game.time + i) * waitingCircle);
-
-    const { x, y } = localSpot(data, h, goal), d = Math.hypot(x, y) || 1;
-    if (d > 4) h = { ...h, ...moveFrame(data, h, x / d * speed * dt, y / d * speed * dt), a: Math.atan2(y, x) };
-
-    if (target && d < target.r + reach) {
-      events.push({ type: 'helperCollected', at: target.at });
-      const taken = takeJunk(data, game, h.target);
-      game = taken.game;
-      events.push(...taken.events);
-      h.carry = data.junk.types[target.type].value; h.target = null;
-    } else if (h.carry && distanceBetween(data, h.at, home) < dropOffRadius) {
-      const cubes = squishPayout(data, game.save, h.carry);
-      game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes } };
-      events.push({ type: 'helperDelivered', cubes });
-      h.carry = 0;
-    }
-    const helpers = game.helpers.slice(); helpers[i] = h;
-    game = { ...game, helpers };
-  }
-  return { game, events };
+/** Which way to walk to get around the rocks between here and a goal this far away in this direction. Returns {angle, around, side}. */
+function steerAround(data, game, golem, angle, distance) {
+  const { bodyRadius, lookAhead, roomAroundRocks } = data.bots.companion;
+  let nearest = Infinity, found = { angle, around: null, side: golem.side };
+  game.rocks.forEach((rock, i) => {
+    const wide = rock.r + bodyRadius + roomAroundRocks;
+    if (!isNear(golem.at, rock.at, nearnessOf(data, lookAhead + wide))) return;
+    const { x, y } = localSpot(data, golem, rock.at), d = Math.hypot(x, y), towards = Math.atan2(y, x), off = short(towards - angle);
+    const half = d > wide ? Math.asin(wide / d) : Math.PI / 2;
+    if (Math.abs(off) >= half || d - wide >= distance || d - wide >= nearest) return;
+    nearest = d - wide;
+    // It keeps to the side it chose, or it would dither in front of the rock.
+    const side = golem.around === i ? golem.side : off > 0 ? -1 : 1;
+    found = { angle: towards + side * half, around: i, side };
+  });
+  return found;
 }
+
+/** Takes one step to a place. Coming no nearer for a while means it is stuck, and then it climbs straight over. */
+function walkTo(data, game, golem, goal, place, length, dt) {
+  const { bodyRadius, climbSeconds, stuckSeconds, turnSpeed } = data.bots.companion;
+  const { x, y } = localSpot(data, golem, place), d = Math.hypot(x, y), straight = Math.atan2(y, x);
+  if (d < 1e-6) return golem;
+  let c = { ...golem, resting: false };
+  if (c.goal !== goal) c = { ...c, goal, best: Infinity, slow: 0, around: null };
+  c = d < c.best - 1 ? { ...c, best: d, slow: 0 } : { ...c, slow: c.slow + dt };
+  if (c.slow > stuckSeconds) c = { ...c, slow: 0, best: Infinity, climb: climbSeconds };
+
+  const step = Math.min(d, length), climbing = c.climb > 0;
+  const { angle, ...way } = climbing ? { angle: straight, around: null, side: -c.side } : steerAround(data, game, c, straight, d);
+  const ahead = [Math.cos(angle) * step, Math.sin(angle) * step];
+  const { at, east } = climbing ? moveFrame(data, c, ...ahead) : aroundRocks(data, game, stepOver(data, game, c, ...ahead).frame, bodyRadius);
+  return { ...c, ...way, at, east, climb: Math.max(0, c.climb - dt), a: c.a + short(angle - c.a) * Math.min(1, dt * turnSpeed) };
+}
+
+/** With nothing to do it walks beside the player, and looks at them when they stand still. */
+function follow(data, game, golem, speed, move, dt) {
+  const { slack } = data.bots.companion.follow, { turnSpeed } = data.bots.companion;
+  const place = besidePlayer(data, game.player).at, d = distanceBetween(data, golem.at, place);
+  const rest = () => {
+    const { x, y } = localSpot(data, golem, game.player.at);
+    return { ...golem, goal: null, slow: 0, climb: 0, resting: true, a: golem.a + short(Math.atan2(y, x) - golem.a) * Math.min(1, dt * turnSpeed) };
+  };
+  if (d < (golem.resting ? slack : 4)) return rest();
+  // Its place moves along with the player, so only coming no nearer to a player who stands still counts as stuck.
+  const from = move.x || move.y ? { ...golem, best: Infinity } : golem;
+  const walked = walkTo(data, game, from, 'player', place, speed * dt, dt);
+  // Close by is good enough when its place is inside a rock or behind a border.
+  return walked.climb > 0 && d < 2 * slack ? rest() : walked;
+}
+
+/** Step: the golem does its work, or follows the player. */
+function runGolem(data, game, { move, dt }) {
+  const { dropOffRadius, follow: { hurry }, grabSeconds, reach, workRadius } = data.bots.companion, home = BASE_FRAME.at;
+  const { pieces, speed, tier } = golemPowers(data, game.save), events = [];
+  let c = game.companion;
+  if (c.busy > 0) return { game: { ...game, companion: { ...c, busy: Math.max(0, c.busy - dt) } }, events };
+
+  let { target } = c;
+  if (target !== null && !canFetch(data, game, game.junk[target], tier, 150)) target = null;
+  let homing = game.save.golemPieces > 0 && (c.homing || game.save.golemPieces >= pieces);
+  if (homing) target = null;
+  else if (target === null) { target = chooseJunk(data, game); homing = target === null && game.save.golemPieces > 0; }
+  c = { ...c, target, homing };
+
+  // With an empty bin it hurries back to the player, so it is never left behind.
+  const fast = Math.max(speed, data.upgrades.wheels.speed[game.save.wheels] * hurry);
+  if (homing) c = walkTo(data, game, c, 'home', home, speed * dt, dt);
+  else if (target !== null) {
+    const behind = !game.save.golemPieces && distanceBetween(data, c.at, game.player.at) > workRadius + 150;
+    c = walkTo(data, game, c, target, game.junk[target].at, (behind ? fast : speed) * dt, dt);
+  } else c = follow(data, game, c, fast, move, dt);
+
+  const junk = target === null ? null : game.junk[target];
+  if (junk && distanceBetween(data, c.at, junk.at) < junk.r + reach) {
+    events.push({ type: 'golemCollected', at: junk.at });
+    const taken = takeJunk(data, game, target);
+    events.push(...taken.events);
+    game = { ...taken.game, save: { ...taken.game.save, golemCargo: game.save.golemCargo + data.junk.types[junk.type].value, golemPieces: game.save.golemPieces + 1 } };
+    c = { ...c, target: null, busy: grabSeconds };
+  } else if (homing && distanceBetween(data, c.at, home) < dropOffRadius) {
+    const cubes = squishPayout(data, game.save, game.save.golemCargo);
+    game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes, golemCargo: 0, golemPieces: 0 } };
+    events.push({ type: 'golemDelivered', cubes });
+    c = { ...c, homing: false, busy: grabSeconds };
+  }
+  return { game: { ...game, companion: c }, events };
+}
+
+/* ===== src/logic/looks.js ===== */
+/* What the astronaut and the Junk Golem look like. A look is a list of choices, such as
+   {species: 'nubbin', body: 'round', ...}. What there is to choose from is in data/looks.json and data/species.json. */
+
+const CHOICES = {
+  astronaut: {
+    species: data => data.species, body: data => data.looks.astronaut.body,
+    primary: data => data.looks.colors, secondary: data => data.looks.colors, accent: data => data.looks.colors,
+    helmet: data => data.looks.astronaut.helmet, visor: data => data.looks.glows, backpack: data => data.looks.astronaut.backpack,
+  },
+  golem: {
+    body: data => data.looks.golem.body, paint: data => data.looks.colors, trim: data => data.looks.colors,
+    eyes: data => data.looks.glows, extra: data => data.looks.golem.extra,
+  },
+};
+
+/** What can be chosen for one part of a look: {id: {name, ...}}. who: 'astronaut' or 'golem' */
+const choicesFor = (data, who, part) => CHOICES[who][part](data);
+const startLook = (data, who) => ({ ...data.looks[who].start });
+
+/** Each planet has its own people. Restoring their planet unlocks them. Rusty is the only planet so far, so `done` is enough. */
+const speciesOpen = (data, save, id) => !data.species[id].home || Boolean(save.done);
+
+const canChoose = (data, save, who, part, id) => typeof id === 'string' && Object.hasOwn(choicesFor(data, who, part), id)
+  && (part !== 'species' || speciesOpen(data, save, id));
+
+/** Is this a complete look, with only choices this save can make? */
+const validLook = (data, save, who, look) => Boolean(look) && typeof look === 'object'
+  && Object.keys(CHOICES[who]).every(part => canChoose(data, save, who, part, look[part]));
+
+/** The same look, with starting choices for everything that is missing or can't be chosen. */
+const fixLook = (data, save, who, look) => Object.fromEntries(Object.entries(startLook(data, who))
+  .map(([part, start]) => [part, canChoose(data, save, who, part, look?.[part]) ? look[part] : start]));
 
 /* ===== src/logic/windmills.js ===== */
 /** Step: windmills make cubes. Part of a cube waits in windmillCubes until it is a whole one. */
@@ -973,12 +1129,9 @@ function cubesInReach(data, save, junk) {
 const cubesMissing = (data, save, junk) => Math.max(0, Math.ceil(nextUnlock(data, save, junk).cost - cubesInReach(data, save, junk)));
 
 /* ===== src/logic/upgrades.js ===== */
-/* What each upgrade is called in a save, when that is not its name in data/upgrades.json. */
-const SAVED_AS = { helper: 'helpers' };
-
 /** An upgrade's top level is the number of costs it has. */
 const topLevel = (data, id) => data.upgrades[id].costs.length;
-const upgradeLevel = (save, id) => save[SAVED_AS[id] ?? id];
+const upgradeLevel = (save, id) => save[id];
 
 /** The cost of the next level, or null at the top level. */
 const upgradeCost = (data, save, id) => upgradeLevel(save, id) >= topLevel(data, id) ? null : data.upgrades[id].costs[upgradeLevel(save, id)];
@@ -988,7 +1141,7 @@ function canBuy(data, save, id) {
   return cost !== null && save.cubes >= cost;
 }
 
-const afterBuying = (data, save, id) => ({ ...save, cubes: save.cubes - upgradeCost(data, save, id), [SAVED_AS[id] ?? id]: upgradeLevel(save, id) + 1 });
+const afterBuying = (data, save, id) => ({ ...save, cubes: save.cubes - upgradeCost(data, save, id), [id]: upgradeLevel(save, id) + 1 });
 
 /** Would buying this leave too few cubes for the upgrade that opens the next junk, with no way to earn them? Returns the upgrade to save up for, or null.
     The first windmill is always fine, because it goes on earning. */
@@ -1002,8 +1155,7 @@ function saveUpFor(data, { junk, save }, id) {
 function buyUpgrade(data, game, id) {
   const { save } = game;
   if (!canBuy(data, save, id) || saveUpFor(data, game, id)) return null;
-  const bought = afterBuying(data, save, id);
-  return addHelpers(data, { ...game, save: bought });
+  return { ...game, save: afterBuying(data, save, id) };
 }
 
 /* ===== src/logic/old-rusty.js ===== */
@@ -1019,7 +1171,7 @@ const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.length =
 /** The same progress on today's Rusty. Leaves any other save as it is.
     Each region keeps the same share of each kind of junk cleared, rounded down, so only a clean region stays clean.
     Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
-    The golem starts at its base, because there may be junk where it stood. */
+    The player starts at its base, because there may be junk where it stood. */
 function updateOldRusty(data, d, start) {
   if (!isOldRusty(data, d)) return d;
   let at = 0;
@@ -1034,8 +1186,7 @@ function updateOldRusty(data, d, start) {
   }));
 
   const save = { ...d, ...start, alive: junk.map(j => j.alive).join('') };
-  const names = { helpers: 'helper' };
-  for (const [id, oldTop] of Object.entries(data.oldrusty.topLevels)) if (d[id] > 0) save[id] = scaleUp(d[id], oldTop, topLevel(data, names[id] ?? id));
+  for (const [id, oldTop] of Object.entries(data.oldrusty.topLevels)) if (d[id] > 0) save[id] = scaleUp(d[id], oldTop, topLevel(data, id));
   const capacity = data.upgrades.belly.capacity[save.belly];
   if (save.slots > capacity) save.slots = capacity;
   // Plays ahead to the next Scoop: a bigger Belly may be needed on the way.
@@ -1060,32 +1211,58 @@ const isFlatRusty = d => Boolean(d) && typeof d === 'object' && d.px !== undefin
 /** The same progress on the round planet, starting at the base. Leaves any other save as it is. */
 const movedToPlanet = (d, start) => isFlatRusty(d) ? { ...d, ...start } : d;
 
+/* ===== src/logic/old-helpers.js ===== */
+/* Until save format 4 the Shop sold up to six helper bots, and the player was a golem with one look.
+   The helpers' levels are now the upgrades of the Junk Golem that follows the astronaut. */
+
+/* Six helpers, six golem levels with the same six prices. So everyone gets exactly what they paid for, in this order. */
+const ORDER = ['golemTier', 'golemCarry', 'golemSpeed'];
+
+/** Turns helper bots into golem upgrades. Leaves any other save, and an impossible number of helpers, as it is. */
+function helpersToGolem(data, d) {
+  const count = ORDER.reduce((sum, id) => sum + data.upgrades[id].costs.length, 0);
+  if (!d || typeof d !== 'object' || !Number.isInteger(d.helpers) || d.helpers < 0 || d.helpers > count) return d;
+  const { helpers, ...save } = d;
+  let left = helpers;
+  for (const id of ORDER) { save[id] = Math.min(left, data.upgrades[id].costs.length); left -= save[id]; }
+  return save;
+}
+
+/** A save from before the astronaut starts with the looks everyone starts with. `made` is 0, so the character creator opens once. */
+const addLooks = (data, d) => d && typeof d === 'object' && d.made === undefined
+  ? { ...d, golemCargo: 0, golemPieces: 0, made: 0, look: startLook(data, 'astronaut'), golemLook: startLook(data, 'golem') } : d;
+
 /* ===== src/logic/save-format.js ===== */
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-const SAVE_VERSION = 4; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions
+const SAVE_VERSION = 5; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem
 
-const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.golem.startRightOfBase, 0));
+const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
-/** The save of a new game. */
+/** The save of a new game. made: has the player been through the character creator? look, golemLook: see looks.js.
+    golemTier, golemCarry, golemSpeed: the golem's upgrades. golemCargo, golemPieces: the value and number of pieces in its bin. */
 const freshSave = data => ({
-  cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '',
+  cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '',
   ...startPlace(data), done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
+  golemCargo: 0, golemPieces: 0, made: 0, look: startLook(data, 'astronaut'), golemLook: startLook(data, 'golem'),
 });
 
 /** From format 1 to 2: a save from before the camera could zoom starts at the default zoom. Leaves anything else as it is. */
 const addZoom = (data, d) => d && typeof d === 'object' && d.zoom === undefined ? { ...d, zoom: data.view3d.camera.defaultZoom } : d;
 
 /** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
-const updateSave = (data, d) => movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data));
+const updateSave = (data, d) => addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data))));
 
 /** Turns any stored save, or nothing, into a complete save in today's format.
-    Fields that are missing, such as zoom in a format 1 save, get starting values. */
-const migrateSave = (data, saved) => Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom, pz: saved?.pz }));
+    Fields that are missing, such as zoom in a format 1 save, get starting values. So do looks that don't exist. */
+function migrateSave(data, saved) {
+  const { helpers, ...save } = Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom, pz: saved?.pz }));
+  return { ...save, look: fixLook(data, save, 'astronaut', save.look), golemLook: fixLook(data, save, 'golem', save.golemLook) };
+}
 
 /** The running game as a save. */
 function packSave(game) {
   return JSON.parse(JSON.stringify({
-    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.golem.at),
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.player.at),
   }));
 }
 
@@ -1095,11 +1272,12 @@ function validSave(data, d, junkCount) {
   const highest = id => topLevel(data, id);
   const max = {
     cubes: Number.MAX_SAFE_INTEGER, cargo: Number.MAX_SAFE_INTEGER,
-    scoop: highest('scoop'), belly: highest('belly'), wheels: highest('wheels'), squish: highest('squish'), helpers: highest('helper'), wind: highest('wind'), magnet: highest('magnet'),
-    done: 1, seen: 1, zoom: 100,
+    scoop: highest('scoop'), belly: highest('belly'), wheels: highest('wheels'), squish: highest('squish'), golemTier: highest('golemTier'), golemCarry: highest('golemCarry'), golemSpeed: highest('golemSpeed'), golemCargo: Number.MAX_SAFE_INTEGER, wind: highest('wind'), magnet: highest('magnet'),
+    done: 1, seen: 1, made: 1, zoom: 100,
   };
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
-  return Object.keys(max).every(k => whole(d[k], max[k])) && whole(d.slots, data.upgrades.belly.capacity[d.belly])
+  return Object.keys(max).every(k => whole(d[k], max[k])) && whole(d.slots, data.upgrades.belly.capacity[d.belly]) && whole(d.golemPieces, data.upgrades.golemCarry.pieces[d.golemCarry])
+    && validLook(data, d, 'astronaut', d.look) && validLook(data, d, 'golem', d.golemLook)
     && ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2 // on the ground
     && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
 }
@@ -1115,17 +1293,17 @@ function readImport(data, text, junkCount) {
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
   // Each older format is brought up to date. Only the first may lack a zoom.
-  if ([1, 2, 3].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.version === 1 || d.save?.zoom !== undefined ? updateSave(data, d.save) : null };
+  if ([1, 2, 3, 4].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.version === 1 || d.save?.zoom !== undefined ? updateSave(data, d.save) : null };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   const save = {};
   for (const k in freshSave(data)) save[k] = d.save[k];
-  return { save };
+  return { save: migrateSave(data, save) };
 }
 
 /** Has anything been cleaned, earned or bought? */
 function hasProgress(data, d) {
   const fresh = freshSave(data);
-  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'pz', 'seen', 'zoom'].includes(k) && d[k] !== fresh[k]);
+  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'pz', 'seen', 'zoom', 'made', 'look', 'golemLook'].includes(k) && d[k] !== fresh[k]);
 }
 
 const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d.alive.length) * 100) + '% green, ' + d.cubes + ' cubes';
@@ -1133,10 +1311,10 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
 /* ===== src/logic/game.js ===== */
 /* The running game is one object. Rules never change it: they return a new one.
      save: cubes, upgrade levels and Belly load, as in a save file
-     golem {at, east, a} (see driving.js), helpers, junk
+     player {at, east, a} (see driving.js), companion: the Junk Golem (see companion.js), junk
      rocks: big things that stay, from layoutRocks
      regionTotal, regionLeft, cleared: one number per region
-     region: the region the golem is in, or -1 before the first step
+     region: the region the player is in, or -1 before the first step
      windmillCubes: part of a cube still being made
      time: seconds played since the page opened */
 
@@ -1144,17 +1322,23 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
 function newGame(data, junk, rocks = []) {
   const save = freshSave(data), regionTotal = countByRegion(data, junk);
   return {
-    save, golem: golemAt(data, save), helpers: [], junk, rocks,
+    save, ...bothAt(data, save), junk, rocks,
     regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0,
   };
 }
-/** The golem where the save says, in the frame it has after walking there from the base in a straight line.
+/** The player where the save says, in the frame it has after walking there from the base in a straight line.
     Saved places are rounded, so right at a border it could end up in a closed region. Then it stands a few steps back. */
-function golemAt(data, save) {
+function playerAt(data, save) {
   const { x, y } = localSpot(data, BASE_FRAME, readPlace(save)), frame = moveFrame(data, BASE_FRAME, x, y);
   const open = ({ at }) => regionOpen(data, save, regionAt(data, at));
   const back = open(frame) ? null : [0, 1, 2, 3, 4, 5, 6, 7].map(i => moveFrame(data, frame, 5 * Math.cos(i * Math.PI / 4), 5 * Math.sin(i * Math.PI / 4))).find(open);
   return { ...back ?? frame, a: 0 };
+}
+
+/** The player where the save says, with the golem beside them. */
+function bothAt(data, save) {
+  const player = playerAt(data, save);
+  return { player, companion: golemBeside(data, player) };
 }
 
 /** Puts a save into the running game. */
@@ -1163,13 +1347,14 @@ function loadSave(data, game, saved) {
   const junk = save.alive && save.alive.length === game.junk.length
     ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
   const regionLeft = countLeft(data, junk), cleared = regionLeft.map(n => n === 0 ? 1 : 0);
-  return addHelpers(data, { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft, cleared, region: -1 });
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft, cleared, region: -1 };
 }
 
-/** Starts over on the same planet. The intro is not shown again. */
+/** Starts over on the same planet. The intro is not shown again. The looks stay as the starting choices for the character creator, except a species that is no longer unlocked. */
 function startOver(data, game) {
-  const save = { ...freshSave(data), seen: 1 }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
-  return { ...game, save, golem: golemAt(data, save), helpers: [], junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+  const fresh = freshSave(data), { look, golemLook } = game.save;
+  const save = { ...fresh, seen: 1, look: fixLook(data, fresh, 'astronaut', look), golemLook: fixLook(data, fresh, 'golem', golemLook) }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
@@ -1177,14 +1362,14 @@ const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + d
 /* One frame of play is all of these, in this order. Each takes (data, game,
    {move, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-const STEPS = [passTime, driveGolem, collectJunk, squishAtBase, runHelpers, runWindmills];
+const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runGolem, runWindmills];
 
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
 const {bots:BOTS,feel:FEEL,junk:JUNK,rusty:RUSTY,upgrades:UP,view3d:VIEW}=DATA;
 const REGIONS=RUSTY.regions, BASE=RUSTY.base, LANDMARK=RUSTY.landmark;
-/* places in short: how far apart, and where something is from the golem */
-const apart=(a,b)=>distanceBetween(DATA,a,b), fromGolem=at=>localSpot(DATA,G.golem,at);
+/* places in short: how far apart, and where something is from the player */
+const apart=(a,b)=>distanceBetween(DATA,a,b), fromPlayer=at=>localSpot(DATA,G.player,at);
 const MILLS=RUSTY.windmillSpots.map(({x,y})=>placeFrom(DATA,BASE_FRAME,x,y));
 const TIERNAME=JUNK.tierNames;
 
@@ -1213,8 +1398,8 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=
 cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();joy.move=moveFromDrag(e.clientX-r.left-joy.ox,e.clientY-r.top-joy.oy,FEEL.joystickRadius)});
 /* the controls in words, for the view from above */
 function showDragControls(){
-  $('introControls').textContent='Drag anywhere to drive, or use W A S D.';
-  $('hint').textContent='Drag anywhere to drive. Scoop junk, then bring it home to squish.';
+  $('introControls').textContent='Drag anywhere to walk, or use W A S D.';
+  $('hint').textContent='Drag anywhere to walk. Scoop junk, then bring it home to squish.';
 }
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);
@@ -1249,9 +1434,10 @@ function drawMap(open){
   });
   c.globalAlpha=1;
 }
-function moveMapDot(){
-  const {golem}=G,one=mapSpot(golem.at),two=mapSpot(placeFrom(DATA,golem,Math.cos(golem.a)*60,Math.sin(golem.a)*60)),s=$('dot').style;
+function moveMapDots(){
+  const {companion,player}=G,one=mapSpot(player.at),two=mapSpot(placeFrom(DATA,player,Math.cos(player.a)*60,Math.sin(player.a)*60)),s=$('dot').style;
   s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
+  const golem=mapSpot(companion.at),g=$('golemDot').style;g.left=50+50*golem.x+'%';g.top=50+50*golem.y+'%';
 }
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}
 
@@ -1276,17 +1462,21 @@ function mix(f,z){const a=[1,3,5].map(i=>parseInt(REGIONS[z].ground.slice(i,i+2)
 const SHOW={
   enteredRegion(e){toast(REGIONS[e.region].name);regionMeter()},
   regionClosed:e=>hint(REGIONS[e.region].name+' needs Scoop level '+REGIONS[e.region].needsScoop),
-  collected(e){pop(e.at,'+'+e.value,'#ffe08a');burst(e.at,'#c9b79a',5);hud()},
+  collected(e){digging=1;pop(e.at,'+'+e.value,'#ffe08a');burst(e.at,'#c9b79a',5);hud()},
   scoopTooSmall:e=>view3d?blockedHint():hint('Need a bigger scoop for '+TIERNAME[e.tier]),
-  bellyFull:()=>hint('Belly full! Drive home to squish'),
+  bellyFull:()=>hint('Backpack full! Walk home to squish'),
   regionCleaned(e){
     toast(REGIONS[e.region].name+' is clean!');
-    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.golem,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
+    for(let i=0;i<6;i++)burst(placeFrom(DATA,G.player,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
   },
-  planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
+  planetCleaned(){
+    const people=Object.values(DATA.species).filter(s=>s.home==='Rusty').map(s=>s.name).join(' and the ');
+    $('winSpecies').textContent='The '+people+' came home! You can now play as one: change your astronaut at your base.';
+    rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000);
+  },
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
-  helperCollected(e){burst(e.at,'#c9b79a',4);hud()},
-  helperDelivered(e){pop(BASE_FRAME.at,'+'+e.cubes,'#f2b632');hud();renderShop()},
+  golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
+  golemDelivered(e){pop(BASE_FRAME.at,'Golem +'+e.cubes,'#f2b632');hud();renderShop()},
   windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
 };
 
@@ -1304,19 +1494,26 @@ function updateFeedback(dt){
 /* shop */
 /* names and costs come from data/upgrades.json */
 const items=[
-  {g:'Your bot (keeps upgrades on every planet)'},
+  {g:'Your gear (you keep it on every planet)'},
   {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]+(REGIONS.find(r=>r.needsScoop===l+1)?', and opens '+REGIONS.find(r=>r.needsScoop===l+1).name:''):'Picks up everything'},
   {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
-  {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
+  {id:'wheels',desc:()=>'Walk faster, so trips take less time'},
   {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
-  {id:'helper',desc:()=>'Cleans small junk for you'},
+  {g:'Your Junk Golem (comes along to every planet)'},
+  {id:'golemTier',desc:l=>{const next=UP.golemTier.tier[l+1];return next===undefined?'Fetches '+TIERNAME.slice(0,UP.golemTier.tier[l]+1).join(', '):'Also fetches '+TIERNAME[next]+(G.save.scoop<next?', once your Scoop can lift them':'')}},
+  {id:'golemCarry',desc:l=>l<topLevel(DATA,'golemCarry')?'Carries '+UP.golemCarry.pieces[l+1]+' pieces instead of '+UP.golemCarry.pieces[l]:'Carries '+UP.golemCarry.pieces[l]+' pieces'},
+  {id:'golemSpeed',desc:l=>l<topLevel(DATA,'golemSpeed')?'Hauls junk home '+Math.round(100*UP.golemSpeed.speed[l+1]/UP.golemSpeed.speed[l]-100)+'% faster':'Hauls as fast as it can'},
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
-  {id:'magnet',desc:()=>'Pulls nearby metal junk to you'}
+  {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
+  {g:'Looks'},
+  {make:'astronaut',name:'Your astronaut',button:'Change'},
+  {make:'golem',name:'Your Junk Golem',button:'Restyle'}
 ];
 function renderShop(){
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
+    if(it.make){const home=nearBase(DATA,G);return'<div class="row"><div class="t"><div class="n">'+it.name+'</div><div class="d">'+(home?(it.make==='golem'?'Body, paint, eyes, and something on top. Free.':'Species, body, suit, helmet and backpack. Free.'):'Go to your base to change this')+'</div></div><button type="button" data-make="'+it.make+'"'+(home?'':' disabled')+'>'+it.button+'</button></div>'}
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id);
     const pips='<span class="pips">'+Array.from({length:max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
     const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first;
@@ -1324,8 +1521,10 @@ function renderShop(){
   }).join('');
 }
 $('rows').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-id]');if(!b)return;
-  const id=b.dataset.id,bought=buyUpgrade(DATA,G,id);if(!bought)return;
+  const b=e.target.closest('button');if(!b)return;
+  const {id,make}=b.dataset;
+  if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
+  const bought=buyUpgrade(DATA,G,id);if(!bought)return;
   G=bought;toast(UP[id].name+' upgraded!');hud();renderShop();save();
 });
 $('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
@@ -1336,10 +1535,105 @@ $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');
   const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
-  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
+  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');
+
+/* ===== src/creator.js ===== */
+/* The character creator, for the astronaut and for the golem. It changes a copy, `making`, until Done is pressed. The choices come from data/looks.json and data/species.json. */
+let making=null; // {who, look, first: is this the one everyone starts with?, color: which color is being picked}
+const PARTS={
+  astronaut:[['species','Species'],['body','Body'],['colors','Suit colors',[['primary','Main'],['secondary','Second'],['accent','Accent']]],['helmet','Helmet'],['visor','Visor glow'],['backpack','Backpack']],
+  golem:[['body','Body, built from junk'],['colors','Paint',[['paint','Body'],['trim','Trim']]],['eyes','Eye glow'],['extra','On top']],
+};
+const LOOK_OF={astronaut:'look',golem:'golemLook'};
+
+function openCreator(who,first=false){
+  making={who,first,look:{...G.save[LOOK_OF[who]]},color:who==='golem'?'paint':'primary'};
+  $('creatorTitle').textContent=who==='golem'?'Your Junk Golem':'Your astronaut';
+  $('creatorText').textContent=who==='golem'?'Every golem is built from whatever was lying around.':first?'Who came to clean up Rusty? You can change this later at your base.':'Change anything you like.';
+  setClass('creatorCancel','hidden',first);
+  renderCreator();$('creator').classList.add('on');document.body.classList.add('creating');
+}
+function closeCreator(){$('creator').classList.remove('on');document.body.classList.remove('creating');making=null}
+function finishCreator(){
+  const {who,look}=making;
+  G={...G,save:{...G.save,[LOOK_OF[who]]:fixLook(DATA,G.save,who,look),...(who==='astronaut'?{made:1}:{})}};
+  closeCreator();save();
+  if(!G.save.seen)$('intro').classList.add('on');
+}
+/* New games, and saves from before there was a creator, go through it once. */
+function creatorIfNew(){if(!G.save.made)openCreator('astronaut',true)}
+
+function renderCreator(){
+  const {who,look,color}=making,hints=DATA.species[G.save.look.species]&&DATA.species[(who==='astronaut'?look:G.save.look).species].hints;
+  const swatches=part=>'<div class="swatches">'+Object.entries(choicesFor(DATA,who,part)).map(([id,{name,color:hex}])=>'<button type="button" class="swatch'+(look[part]===id?' on':'')+'" data-part="'+part+'" data-pick="'+id+'" aria-pressed="'+(look[part]===id)+'" aria-label="'+name+'" title="'+name+'" style="--c:'+hex+'">'+(who==='astronaut'&&part!=='visor'&&hints.includes(id)?'<i></i>':'')+'</button>').join('')+'</div>';
+  const chips=part=>'<div class="chips">'+Object.entries(choicesFor(DATA,who,part)).map(([id,{name,home}])=>{
+    const open=canChoose(DATA,G.save,who,part,id);
+    return'<button type="button" class="chip'+(look[part]===id?' on':'')+'" data-part="'+part+'" data-pick="'+id+'" aria-pressed="'+(look[part]===id)+'"'+(open?'':' disabled')+'>'+name+(open?'':'<small>Restore '+home+' to unlock</small>')+'</button>';
+  }).join('')+'</div>';
+  $('creatorParts').innerHTML=PARTS[who].map(([part,title,colors])=>{
+    if(!colors)return'<h3>'+title+'</h3>'+(part==='visor'||part==='eyes'?swatches(part):chips(part)+(part==='species'?'<p>'+DATA.species[look.species].about+'</p>':''));
+    return'<h3>'+title+'</h3><div class="chips tabs">'+colors.map(([id,name])=>'<button type="button" class="chip'+(color===id?' on':'')+'" data-color="'+id+'" aria-pressed="'+(color===id)+'"><b style="--c:'+DATA.looks.colors[look[id]].color+'"></b>'+name+'</button>').join('')+'</div>'+swatches(color);
+  }).join('');
+}
+$('creatorParts').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||!making)return;
+  const {part,pick,color}=b.dataset;
+  if(color)making.color=color;
+  else if(canChoose(DATA,G.save,making.who,part,pick))making.look={...making.look,[part]:pick};
+  renderCreator();
+});
+$('creatorRandom').onclick=()=>{
+  const {who}=making;
+  for(const part in making.look){const ids=Object.keys(choicesFor(DATA,who,part)).filter(id=>canChoose(DATA,G.save,who,part,id));making.look={...making.look,[part]:ids[Math.floor(Math.random()*ids.length)]}}
+  renderCreator();
+};
+$('creatorDone').onclick=finishCreator;
+$('creatorCancel').onclick=closeCreator;
+
+/* The preview turns by itself, and dragging turns it too. */
+let studioTurn=-.5,studioDrag=null,studioWait=0;
+$('creator').addEventListener('pointerdown',e=>{if(e.target.id==='creator')studioDrag={id:e.pointerId,x:e.clientX}});
+addEventListener('pointermove',e=>{if(studioDrag?.id===e.pointerId){studioTurn+=(e.clientX-studioDrag.x)*.012;studioDrag.x=e.clientX;studioWait=2}});
+for(const type of['pointerup','pointercancel'])addEventListener(type,e=>{if(studioDrag?.id===e.pointerId)studioDrag=null});
+const CALM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* A small piece of dusty ground with only the figure on it, lit like the planet. It is drawn instead of the planet while the creator is open. */
+function makeStudio(){
+  const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,2,2000),{primary}=G.save.look;
+  scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,160,620);
+  const sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);sun.position.set(.75,.85,.55);scene.add(sky,sun);
+  const stand=new THREE.Mesh(join([[tube(900,900,2,40),'#9c6a48',[0,-5,0]],[tube(40,44,4,24),'#7c6250',[0,-2,0]],[tube(36,36,1,24),'#8d7460',[0,-.3,0]],[tube(26,26,.4,24),'#75604f',[0,.3,0]]]),new THREE.MeshLambertMaterial({vertexColors:true}));
+  scene.add(stand);
+  view.studio={scene,camera,shown:null,mesh:null,time:0};
+}
+function drawStudio(dt){
+  if(!view.studio)makeStudio();
+  const s=view.studio,{who,look}=making,{width,height,renderer}=view,{camera}=s;
+  if(s.shown!==look){
+    const figure=who==='golem'?golemFigure(look,G.save):astronautFigure(look,G.save);
+    if(s.mesh)dressFigure(s.mesh,figure);else s.mesh=makeFigure(s.scene,figure);
+    s.shown=look;
+    s.mesh.geometry.computeBoundingBox();const {min,max}=s.mesh.geometry.boundingBox; // so tall ears and big tools fit in the picture
+    s.high=max.y;s.tall=max.y+14;s.wide=Math.min(s.tall*1.1,2*Math.max(max.x,-min.x,max.z,-min.z)+6);
+  }
+  s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!CALM)studioTurn+=dt*.55;
+  s.mesh.rotation.y=studioTurn;
+  const walk={far:0,swing:0};
+  if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:Math.ceil(UP.golemCarry.pieces[G.save.golemCarry]/2),blink:blinkAt(s.time)});
+  else poseAstronaut(s.mesh,{walk,full:.5,armed:G.save.scoop>0,idle:s.time});
+
+  // The figure goes in the middle of what the choices leave free: above them on a phone, beside them on a wide screen.
+  const sheet=$('creatorSheet').getBoundingClientRect(),beside=sheet.width<width*.7;
+  const freeWide=beside?Math.max(width*.3,sheet.left):width,freeHigh=beside?height:Math.max(height*.25,sheet.top);
+  const {high,tall,wide}=s,half=Math.tan(camera.fov*Math.PI/360);
+  const away=Math.max(tall/(2*half*freeHigh/height),wide/(2*half*freeWide/height));
+  camera.aspect=width/height;camera.position.set(away*.985,high*.45+away*.17,0);camera.lookAt(0,high*.48,0);
+  camera.setViewOffset(width,height,width/2-freeWide/2,height/2-freeHigh/2,width,height);
+  renderer.render(s.scene,camera);
+}
 
 /* ===== src/saves.js ===== */
 /* storing saves, save files and the backup slot (src/logic/save-format.js reads and checks them) */
@@ -1371,8 +1665,10 @@ function importSave(text){
   replaceGame(r.save,'loading a save','Save loaded:');
 }
 $('savesBtn').onclick=()=>{saveMsg('');renderBackup();$('saves').classList.add('on')};
-$('closeSaves').onclick=()=>$('saves').classList.remove('on');
-$('saves').addEventListener('click',e=>{if(e.target.id==='saves')$('saves').classList.remove('on')});
+/* An old save that was just loaded goes through the character creator when this closes, so its message can be read first. */
+function closeSaves(){$('saves').classList.remove('on');if(!G.save.made){$('shop').classList.remove('on');creatorIfNew()}}
+$('closeSaves').onclick=closeSaves;
+$('saves').addEventListener('click',e=>{if(e.target.id==='saves')closeSaves()});
 $('exportFile').onclick=()=>{
   const a=document.createElement('a'),t=new Date(),two=n=>String(n).padStart(2,'0');
   a.href=URL.createObjectURL(new Blob([exportSave(packSave(G))],{type:'application/json'}));
@@ -1406,7 +1702,7 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 /* put a save into the running game */
 function applySave(d){
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.golem.at)};hud();renderShop();
+  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();renderShop();
 }
 
 /* ===== src/game.js ===== */
@@ -1416,14 +1712,14 @@ function play(result){G=result.game;for(const e of result.events)SHOW[e.type](e)
 function update(dt){
   if(view3d){
     holdZoom(dt);
-    if(firstPerson())G={...G,golem:{...G.golem,a:look.yaw}}; // so zooming out shows it facing the same way
+    if(firstPerson())G={...G,player:{...G.player,a:look.yaw}}; // so zooming out shows it facing the same way
     if(wantsCollect(dt))play(firstPerson()?collectAimed(DATA,G,look):collectInFront(DATA,G,look.yaw));
   }
   const input={move:view3d?readMove3d():readMove(),dt};
-  for(const step of STEPS)play(step(DATA,G,input));
+  if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
   updateFeedback(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
-  moveMapDot();
+  moveMapDots();
 }
 
 /* ===== src/draw.js ===== */
@@ -1445,33 +1741,43 @@ function drawJunk(j){
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 
-function drawBot(x,y,a,s,main){
+const lookColor=(who,part)=>choicesFor(DATA,who,part)[G.save[LOOK_OF[who]][part]].color;
+/* the astronaut from above: backpack, arms, helmet and visor */
+function drawAstronaut(a){
+  cx.save();cx.rotate(a);
+  cx.fillStyle=lookColor('astronaut','secondary');rr(-19,-10,12,20,4);cx.fill();
+  if(G.save.scoop){const w=8+G.save.scoop*3;cx.fillStyle='#7b6447';cx.fillRect(4,9,16,3);cx.fillStyle='#8f9592';cx.fillRect(19,10-w/2,7,w)}
+  cx.fillStyle=lookColor('astronaut','primary');for(const side of[-1,1]){cx.beginPath();cx.ellipse(4,side*12,7,4.5,0,0,6.28);cx.fill()}
+  cx.beginPath();cx.arc(0,0,13,0,6.28);cx.fill();cx.strokeStyle='#3a342e';cx.lineWidth=2;cx.stroke();
+  cx.fillStyle=lookColor('astronaut','visor');cx.beginPath();cx.ellipse(7,0,5,9,0,0,6.28);cx.fill();
+  cx.restore();
+}
+function drawBot(x,y,a,s,paint,trim){
   cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(s,s);
   cx.fillStyle='#2b2a28';cx.fillRect(-14,-19,26,7);cx.fillRect(-14,12,26,7);
   cx.strokeStyle='#8d9599';cx.lineWidth=5;cx.beginPath();cx.arc(10,0,11,-1.2,1.2);cx.stroke();
-  cx.fillStyle=main?'#f2b632':'#7fd0c8';cx.beginPath();cx.arc(0,0,14,0,6.28);cx.fill();
+  cx.fillStyle=trim;cx.fillRect(-20,-10,9,20);cx.fillStyle=paint;rr(-13,-13,26,26,4);cx.fill();
   cx.strokeStyle='#5c4510';cx.lineWidth=2;cx.stroke();
-  cx.fillStyle='#fff8d8';cx.beginPath();cx.arc(6,0,4.5,0,6.28);cx.fill();
-  cx.fillStyle='#3b3a36';cx.beginPath();cx.arc(-5,0,3,0,6.28);cx.fill();
+  cx.fillStyle='#fff8d8';for(const side of[-1,1]){cx.beginPath();cx.arc(8,side*6,3.5,0,6.28);cx.fill()}
   cx.restore();
 }
 
 let groundMark=null; // a spot the squares of ground are lined up with
-/* how far something's frame is turned from the golem's, when it is near */
-const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+/* how far something's frame is turned from the player's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.east,G.player.east));
 
-/* The view from above: the ground around the golem, laid out flat. */
+/* The view from above: the ground around the player, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,time}=G;
+  const {save:S,player:p,companion:h,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
-  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
+  const near=at=>isNear(at,p.at,nearby)?fromPlayer(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
   cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
   if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
-  // The ground is painted in squares that stay in place while the golem moves over them.
-  const square=40,home=fromGolem(groundMark.at);
+  // The ground is painted in squares that stay in place while the player moves over them.
+  const square=40,home=fromPlayer(groundMark.at);
   const shift=n=>((n%square)+square)%square-square;
   for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
     const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
@@ -1489,7 +1795,7 @@ function draw(){
   // the big things that stay, and the ridges around closed regions
   const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
   for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
-  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
+  for(const r of rocks){const at=fromPlayer(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
   const base=near(BASE_FRAME.at);
   if(base){
@@ -1505,10 +1811,10 @@ function draw(){
 
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  for(const h of hs){const at=near(h.at);if(!at)continue;drawBot(at.x,at.y,h.a+turnFrom(h),.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}
+  {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
-  drawBot(0,0,p.a,1,1);
+  drawAstronaut(p.a);
   const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 
   for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}
@@ -1518,7 +1824,7 @@ function draw(){
   cx.globalAlpha=1;
   cx.restore();
 
-  const way=fromGolem(BASE_FRAME.at);
+  const way=fromPlayer(BASE_FRAME.at);
   if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
@@ -1574,11 +1880,6 @@ const JUNK_SHAPES={
   ]),
 };
 
-/* a helper bot, facing +x */
-const helperShape=()=>join([
-  [boxShape(18,14,18),'#8f9a96',[0,14,0]],[boxShape(14,8,14),'#a9b3ae',[0,25,0]],[boxShape(2,4,4),'#fff8d8',[7.5,26,-3.5]],[boxShape(2,4,4),'#fff8d8',[7.5,26,3.5]],
-  [boxShape(22,8,5),'#4a4541',[0,4,-9]],[boxShape(22,8,5),'#4a4541',[0,4,9]],
-]);
 const millPole=()=>join([[tube(3,6,130,8),'#a9a294',[0,65,0]],[boxShape(20,10,10),'#7d6a58',[3,130,0]]]);
 const millBlades=()=>join([[tube(5,5,6,8),'#7d6a58',[0,0,0],[0,0,FLAT]],...[0,1,2].map(i=>{const a=i*Math.PI*2/3;return[boxShape(2,48,11),'#d2ccbd',[0,Math.cos(a)*27,Math.sin(a)*27],[a,0,0]]})]);
 const sproutShape=()=>join([[new THREE.ConeGeometry(3,11,4),'#5f8f4a',[0,5.5,0],[0,0,.15]],[new THREE.ConeGeometry(2.5,8,4),'#6fae4f',[4,4,2],[0,0,-.3]]]);
@@ -1662,7 +1963,7 @@ function baseShape(){
   ];
 }
 
-/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
 const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];
 
 /* ===== src/scene3d.js ===== */
@@ -1677,7 +1978,7 @@ function start3d(){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(VIEW.upDownView,1,2,16000);
   camera.rotation.order='YXZ';
   scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,VIEW.fogStartsAt,VIEW.fogEndsAt);
-  /* Everything near the golem hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
+  /* Everything near the player hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
   const here=new THREE.Group();here.matrixAutoUpdate=false;scene.add(here);here.add(camera);
   const sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);
   sky.position.set(0,1,0);sun.position.set(-.5,.8,.45);here.add(sky,sun,sun.target);
@@ -1714,9 +2015,7 @@ function start3d(){
   };
   view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
-  view.helpers=copies(helperShape(),topLevel(DATA,'helper'));
-  view.loads=copies(join([[boxShape(12,9,12),'#a08562',[0,34,0]]]),topLevel(DATA,'helper'));
-  makeGolem();makeShip();
+  makePlayer();makeGolem();makeShip();
   view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
@@ -1775,12 +2074,12 @@ function nearby(list,meshOf,matrixOf,{shows=()=>true,within,tall,color}){
   list.forEach((one,i)=>matrixOf(one).toArray(matrices,16*i));
   return{list,meshOf,matrixOf,matrices,meshes,shows,within,tall,color,stale:true};
 }
-function fillNear(set,golem,eyeHigh){
+function fillNear(set,player,eyeHigh){
   const overHorizon=high=>RUSTY.radius*Math.acos(RUSTY.radius/(RUSTY.radius+high)),range=set.within??Math.min(VIEW.farthestThings,overHorizon(eyeHigh)+overHorizon(set.tall))+300;
   const nearness=nearnessOf(DATA,range);
   for(const m of set.meshes)m.count=0;
   set.list.forEach((one,i)=>{
-    if(!isNear(one.at,golem.at,nearness)||!set.shows(one,i))return;
+    if(!isNear(one.at,player.at,nearness)||!set.shows(one,i))return;
     const m=set.meshOf(one),{array}=m.instanceMatrix;if(16*m.count>=array.length)return;
     if(set.color)m.setColorAt(m.count,set.color(one));
     for(let k=0;k<16;k++)array[16*m.count+k]=set.matrices[16*i+k];
@@ -1791,10 +2090,10 @@ function fillNear(set,golem,eyeHigh){
 }
 /* Looks again what is near after moving or zooming a bit, or when a list changed. */
 let filledAt=null,filledHigh=0;
-function fillAllNear(golem,eyeHigh){
-  const moved=!filledAt||apart(filledAt,golem.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
-  if(moved){filledAt=golem.at;filledHigh=eyeHigh}
-  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],golem,eyeHigh);
+function fillAllNear(player,eyeHigh){
+  const moved=!filledAt||apart(filledAt,player.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
+  if(moved){filledAt=player.at;filledHigh=eyeHigh}
+  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],player,eyeHigh);
 }
 
 /* collected and pulled junk */
@@ -1814,8 +2113,8 @@ function makeShip(){
   view.lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,fog:false,opacity:.9}));
   view.lamp.position.set(...SHIP_LAMP);view.lamp.scale.setScalar(700);view.ship.add(view.lamp);
 }
-function drawShip(golem){
-  const seems=landmarkSpot(DATA,golem),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,golem.at);
+function drawShip(player){
+  const seems=landmarkSpot(DATA,player),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,player.at);
   view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
 }
 
@@ -1878,53 +2177,255 @@ function drawRegions(){
   });
 }
 
-/* ===== src/golem3d.js ===== */
-/* the golem's body: plain boxes, drawn together as copies of one box. It faces +x, and its middle is at 0,0. */
-const GOLEM_COLORS={body:'#c9a75a',head:'#d4b56c',metal:'#5f6360',hands:'#8f9a96',glass:'#3a342e',fill:'#f2b632',wheel:'#4a4541',hub:'#77716a'};
-const EYE_GLOW=[3,2.8,1.9]; // brighter than white, so the light can't dim it
-const WHEELS=[[-9,-14],[9,-14],[-9,14],[9,14]],WHEEL_HIGH=6.5;
-let golemTurn=0,golemRoll=0,golemWas=null;
+/* ===== src/figures3d.js ===== */
+/* Figures that move: the astronaut and the golem. Each is one shape with a few bones, so it is drawn in one go. They face +x, and stand at 0,0,0. */
+const METAL='#8f9592',DARK_METAL='#55595a',DARK_GLASS='#2b2733',GOLD='#f2b632';
+/* a light: brighter than white, so the sun can't dim it */
+function glowing(hex,bright=2.3){const c=new THREE.Color(hex);return[c.r*bright,c.g*bright,c.b*bright]}
+const ball=(around=12,high=8)=>new THREE.SphereGeometry(1,around,high);
 
-/* Each part: [width, height, depth, x, y, z, color, turn of the wheel]. full: how full the Belly is, 0 to 1. */
-function golemParts(full,roll){
-  const c=GOLEM_COLORS,fat=1+.18*full,level=14*full; // the Belly swells, and its four windows fill up
+/* bones: {name: [x, y, z, the bone it hangs on]}. parts: [bone, and then a part for join()]. */
+function dressFigure(mesh,{bones,parts}){
+  const names=Object.keys(bones),shape=join(parts.map(([,...part])=>part)),which=[],weight=[];
+  for(const [bone,g] of parts)for(let i=(g.index??g.attributes.position).count;i>0;i--){which.push(names.indexOf(bone),0,0,0);weight.push(1,0,0,0)}
+  shape.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(which,4));shape.setAttribute('skinWeight',new THREE.Float32BufferAttribute(weight,4));
+  mesh.geometry.dispose();mesh.geometry=shape;
+  mesh.skeleton?.dispose();mesh.clear();
+  const made={};
+  for(const name of names){const [x,y,z,on]=bones[name],from=bones[on]??[0,0,0];made[name]=new THREE.Bone();made[name].position.set(x-from[0],y-from[1],z-from[2]);(made[on]??mesh).add(made[name])}
+  mesh.bind(new THREE.Skeleton(Object.values(made),names.map(n=>new THREE.Matrix4().makeTranslation(-bones[n][0],-bones[n][1],-bones[n][2]))),new THREE.Matrix4());
+  mesh.bones=made;mesh.rest=bones;
+}
+function makeFigure(parent,figure){
+  const mesh=new THREE.SkinnedMesh(new THREE.BufferGeometry(),new THREE.MeshLambertMaterial({vertexColors:true}));
+  mesh.frustumCulled=false;parent.add(mesh);dressFigure(mesh,figure);return mesh;
+}
+/* How a figure is moved up from where it hangs. */
+function liftBone(mesh,name,up){const [,y,,on]=mesh.rest[name];mesh.bones[name].position.y=y-(mesh.rest[on]?.[1]??0)+up}
+/* Turns steps into walking: how far it went since the last picture, and how hard it swings, which fades in and out. */
+function stepAlong(walk,moved,dt){
+  if(moved<60)walk.far+=moved; // more than that is a loaded game, not walking
+  const swing=moved>.01&&moved<60?1:0;
+  walk.swing+=(swing-walk.swing)*(1-Math.exp(-dt*12));if(walk.swing<.01&&!swing)walk.swing=0;
+}
+
+/* ===== src/player3d.js ===== */
+/* The astronaut. Species come from data/species.json and the other choices from data/looks.json. */
+function astronautFigure(look,{scoop,belly,wheels,magnet}){
+  const {astronaut,colors,glows}=DATA.looks,kind=DATA.species[look.species],shape=astronaut.body[look.body],{head}=kind;
+  const main=colors[look.primary].color,second=colors[look.secondary].color,accent=colors[look.accent].color,glow=glowing(glows[look.visor].color);
+  const w=kind.width*shape.width,h=kind.height*shape.height,thick=shape.limbs,reach=11*kind.arms;
+  const hip=11*h,shoulder=23.5*h,neck=25*h,s=12.5*head.size,top=neck+s*.9*head.tall;
+  const grow=1+belly*.035,back=-9*w; // a bigger backpack for every level
+  const bones={
+    body:[0,hip,0],head:[0,neck,0,'body'],pack:[back,17*h,0,'body'],
+    armL:[0,shoulder,-9.5*w,'body'],armR:[0,shoulder,9.5*w,'body'],tool:[0,shoulder-reach,10.5*w,'armR'],magnet:[0,shoulder-reach,-10.5*w,'armL'],
+    legL:[0,hip,-5.2*w],legR:[0,hip,5.2*w],
+  };
+  const parts=[
+    ['body',ball(12,8),main,[0,18*h,0],[0,0,0],[9.6*w,9.8*h,10.6*w]],
+    ['body',tube(9.6*w,9.9*w,3.4,12),second,[0,12.5*h,0]],['body',boxShape(3,3.6,4.4),accent,[9.3*w,12.5*h,0]],
+    ['body',boxShape(3,6.4,9),second,[8.2*w,20*h,0],[0,0,.16]],['body',boxShape(1,1.8,1.8),glow,[9.9*w,21*h,-2.4]],['body',boxShape(1,1.8,3.4),accent,[9.9*w,21*h,1.4]],
+    ['body',tube(7.4*head.size,8.4*w,3.4,12),second,[0,neck-1,0]],
+  ];
+
+  // The helmet
+  const wide=s*head.wide,tall=s*head.tall,face={bubble:[.34,.84,.76,.87],porthole:[.44,.72,.6,.6],crest:[.34,.84,.5,.95]}[look.helmet];
+  const [out,deep,high,broad]=face,faceX=out*s,rimX=faceX+(look.helmet==='porthole'?.3:.16)*s,part=(...p)=>parts.push(['head',...p]);
+  part(ball(14,10),main,[0,top,0],[0,0,0],[s,tall,wide]);
+  part(ball(14,10),glow,[faceX,top,0],[0,0,0],[deep*s,high*tall,broad*wide]);
+  part(ring(1,look.helmet==='porthole'?.17:.1,16,5),look.helmet==='porthole'?second:accent,[rimX,top,0],[0,FLAT,0],[broad*wide*1.02,high*tall*1.05,s]);
+  const eyes=head.eyes===3?[[-.36,-.02],[0,.16],[.36,-.02]]:[[-.27,0],[.27,0]],squash=look.helmet==='crest'?.8:1;
+  for(const [z,y] of eyes)part(ball(8,6),DARK_GLASS,[faceX+deep*s*Math.sqrt(Math.max(0,1-(z/broad)**2-(y/high)**2))-.2,top+y*tall,z*wide*(look.helmet==='porthole'?.8:1)],[0,0,0],[.9,2.5*squash,1.5]);
+  for(const side of[-1,1]){
+    if(head.ears==='nubs')part(ball(8,6),second,[-1,top+tall*.74,side*wide*.66],[side*.5,0,0],[3.4,4.6,3.6]);
+    else{part(new THREE.ConeGeometry(3.5,20,7),main,[-3,top+tall*1.2,side*wide*.66],[side*.42,0,.2]);part(ball(7,5),accent,[-5,top+tall*1.2+9,side*(wide*.66+4.2)],[0,0,0],[2.3,2.9,2.3])}
+    part(tube(3.6,3.6,2.4,10),accent,[0,top-1,side*wide*.97],[FLAT,0,0]);
+  }
+  if(look.helmet==='porthole')for(let i=0;i<6;i++)part(boxShape(2,1.8,1.8),METAL,[rimX+1.4,top+Math.sin(i*Math.PI/3)*high*tall*1.05,Math.cos(i*Math.PI/3)*broad*wide*1.02]);
+  if(look.helmet==='crest'){part(boxShape(s*1.5,6,3),accent,[-1,top+tall*.98,0]);part(boxShape(5,2.4,wide*1.5),second,[s*.84,top+tall*.5,0],[0,0,-.35])}
+
+  // The backpack, with a gauge on the back that fills up
+  const packY=18*h,packEnd=look.backpack==='tanks'?back-4-5*grow:back-9*grow;
+  if(look.backpack==='tanks'){
+    for(const side of[-1,1]){const z=side*5.6*grow,x=back-3;parts.push(['pack',tube(5*grow,5*grow,13*grow,10),second,[x,packY,z]],['pack',ball(10,6),second,[x,packY+6.5*grow,z],[0,0,0],[5*grow,4,5*grow]],['pack',ball(10,6),second,[x,packY-6.5*grow,z],[0,0,0],[5*grow,3,5*grow]],['pack',tube(5.3*grow,5.3*grow,2.2,10),accent,[x,packY+3,z]],['pack',tube(1.5,1.5,3,6),METAL,[x,packY+6.5*grow+4.6,z]])}
+    parts.push(['pack',boxShape(6,11*grow,6),DARK_METAL,[back-4*grow,packY,0]]);
+  }else parts.push(['pack',boxShape(9*grow,16*grow,18*grow),second,[back-4*grow,packY,0]],['pack',boxShape(9.6*grow,2.2,18.6*grow),accent,[back-4*grow,packY+3,0]],['pack',tube(4*grow,4*grow,20*grow,9),accent,[back-3.4*grow,packY+11*grow,0],[FLAT,0,0]],...[-6,6].map(z=>['pack',tube(4.3*grow,4.3*grow,1.8,9),DARK_METAL,[back-3.4*grow,packY+11*grow,z*grow],[FLAT,0,0]]));
+  const gaugeEnd=packEnd-.6,gaugeLow=packY-5.5;
+  bones.fill=[gaugeEnd-.5,gaugeLow,0,'pack'];
+  parts.push(['pack',boxShape(2.4,13,6),DARK_GLASS,[gaugeEnd,packY,0]],['fill',boxShape(1.8,11,4),GOLD,[gaugeEnd-.6,packY,0]]);
+
+  // Arms and legs. Better boots are bigger, and the last ones have jets.
+  const boot=1+wheels*.07;
+  for(const side of[-1,1]){
+    const arm=side<0?'armL':'armR',leg=side<0?'legL':'legR',z=side*10.2*w,legZ=side*5.2*w;
+    parts.push([arm,ball(8,6),main,[0,shoulder,side*9.6*w],[0,0,0],[4.6*thick,4.6*thick,4.4*thick]],[arm,tube(3.7*thick,3.3*thick,reach,8),main,[0,shoulder-reach/2,z],[-side*.08,0,0]],[arm,tube(4.2*thick,4.2*thick,2.4,8),accent,[0,shoulder-reach+3.4,z]],[arm,ball(8,6),second,[0,shoulder-reach,z],[0,0,0],[4.4*thick,4.2*thick,4*thick]]);
+    parts.push([leg,tube(4.3*thick,4.7*thick,hip-2,8),main,[0,hip/2+2,legZ]],[leg,boxShape(11*boot,5.5*boot,8*Math.min(1.15,thick)*boot),second,[1.8,2.75*boot,legZ]],[leg,boxShape(12*boot,1.8+wheels*.35,8.8*Math.min(1.15,thick)*boot),DARK_METAL,[1.8,.9+wheels*.17,legZ]]);
+    if(wheels>1)parts.push([leg,tube(5.4*thick,5.4*thick,2,8),accent,[0,5.5*boot+1,legZ]]);
+    if(wheels>3)parts.push([leg,tube(1.8,2.6,6,7),METAL,[-6*boot,5.5,legZ],[0,0,-.5]],[leg,ball(6,4),glowing('#ffb04f',1.6),[-7.6*boot,3.2,legZ],[0,0,0],[1.5,1.5,1.5]]);
+  }
+  parts.push(...scoopParts(scoop,[0,shoulder-reach,10.5*w],accent));
+  if(magnet){const y=shoulder-reach-1,z=-10.5*w;parts.push(['magnet',new THREE.TorusGeometry(5,1.9,5,8,Math.PI),'#7d4f63',[5,y,z],[0,0,-FLAT]],...[-5,5].map(up=>['magnet',boxShape(4,3.8,3.8),glowing('#9ad7ff',1.3),[3.6,y+up,z]]),['magnet',boxShape(5,3,3),DARK_METAL,[8.5,y,z]])}
+  return{bones,parts};
+}
+
+/* The Scoop, held in the right hand and pointing ahead. It gets wider, and then teeth, pistons and a motor. Level 0 is bare hands. */
+function scoopParts(level,[x,y,z],accent){
+  if(!level)return[];
+  const size=[0,1,1.3,1.65,2][level]??2,long=13+level*1.5,wide=10*size,deep=8*size,tip=x+long+deep/2,at=(px,py,pz=0)=>[x+px,y+py,z+pz];
   return[
-    [28,5,20,0,9,0,c.metal],[24*fat,22,26*fat,0,22.5,0,c.body],
-    [24*fat+1,16,15,0,22,0,c.glass],[13,16,26*fat+1,0,22,0,c.glass],
-    [24*fat+2,level,13,0,15+level/2,0,c.fill],[11,level,26*fat+2,0,15+level/2,0,c.fill],
-    [17,10,20,2,39,0,c.head],[3,5.5,5.5,11,40,-5,EYE_GLOW],[3,5.5,5.5,11,40,5,EYE_GLOW],
-    [11,9,7,9,19,-18-2*full,c.hands],[11,9,7,9,19,18+2*full,c.hands],
-    // Two crossed boxes look like a chunky wheel, and show that it rolls.
-    ...WHEELS.flatMap(([x,z])=>[[10.5,10.5,5,x,WHEEL_HIGH,z,c.wheel,roll],[10.5,10.5,5.6,x,WHEEL_HIGH,z,c.hub,roll+Math.PI/4]]),
+    ['tool',boxShape(long+7,2+level*.3,2+level*.3),'#7b6447',at(long/2-3.5,0)],['tool',boxShape(3,4.4,6),accent,at(-7,0)],
+    ['tool',boxShape(deep,1.5,wide),METAL,[tip,y-2.6*size,z]],['tool',boxShape(1.5,6*size,wide),METAL,[tip-deep/2,y,z]],
+    ...[-1,1].map(side=>['tool',boxShape(deep*.9,4.6*size,1.3),level>2?accent:METAL,[tip-1,y-.6*size,z+side*wide/2],[0,0,-.12]]),
+    ...(level>1?Array.from({length:level+2},(_,i)=>['tool',boxShape(3.4,1.6,1.6),'#d2ccbd',[tip+deep/2+1,y-2.6*size,z+(i/(level+1)-.5)*(wide-1.6)]]):[]),
+    ...(level>2?[-1,1].flatMap(side=>[['tool',tube(1.3,1.3,long*.8,6),DARK_METAL,at(long*.6,3.2,side*4),[0,0,FLAT-.16]],['tool',tube(.7,.7,long,6),'#d2ccbd',at(long*.6,3.2,side*4),[0,0,FLAT-.16]]]):[]),
+    ...(level>3?[['tool',tube(4,4,8,9),DARK_METAL,at(2,4.5),[FLAT,0,0]],['tool',tube(4.3,4.3,2,9),GOLD,at(2,4.5),[FLAT,0,0]],['tool',tube(1,1.3,7,6),METAL,at(-1,10)]]:[]),
   ];
 }
-function makeGolem(){
-  const count=golemParts(0,0).length,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),count),color=new THREE.Color();
-  golemParts(0,0).forEach((p,i)=>mesh.setColorAt(i,Array.isArray(p[6])?color.setRGB(...p[6]):color.set(p[6])));
-  mesh.frustumCulled=false;view.here.add(mesh);view.golem=mesh;
+
+/* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. */
+function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0}){
+  const b=mesh.bones,step=Math.sin(walk.far/8.5)*walk.swing,breath=idle?Math.sin(idle*2)*.5:0;
+  b.legL.rotation.z=step*.75;b.legR.rotation.z=-step*.75;
+  liftBone(mesh,'body',Math.abs(Math.cos(walk.far/8.5))*1.6*walk.swing+breath);
+  b.body.rotation.x=step*.06;b.body.rotation.z=-.07*walk.swing-dig*.16;b.head.rotation.x=-step*.05;b.head.rotation.z=breath*.03;
+  b.armL.rotation.z=.12-step*.7+dig*(armed?.1:1.1);b.armL.rotation.x=.16+breath*.04;b.armR.rotation.x=-.16-breath*.04;
+  b.armR.rotation.z=armed?.75+step*.12+dig*.75:.12+step*.7+dig*1.1;
+  b.tool.rotation.z=-.42-b.armR.rotation.z+dig*.5;
+  b.magnet.rotation.z=-b.armL.rotation.z;
+  b.pack.scale.setScalar(1+.12*full);b.fill.scale.y=Math.max(.001,full);
 }
 
-const golemPlace=new THREE.Matrix4(),golemPart=new THREE.Matrix4(),ROLL_AXIS=new THREE.Vector3(0,0,1);
-function drawGolem(dt){
-  const {at:place,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
-  const moved=golemWas?apart(place,golemWas):0;golemWas=place;
-  if(moved<60)golemRoll-=moved/WHEEL_HIGH; // more than that is a loaded game, not driving
-  const turn=Math.atan2(Math.sin(a-golemTurn),Math.cos(a-golemTurn));
-  golemTurn=Math.abs(turn)<.001?a:golemTurn+turn*(1-Math.exp(-dt*18));
+let playerTurn=0,playerWas=null,dressedAs=null,digging=0;const playerWalk={far:0,swing:0};
+const GEAR=['scoop','belly','wheels','magnet'];
+function makePlayer(){dressedAs=G.save;view.player=makeFigure(view.here,astronautFigure(G.save.look,G.save))}
+function drawPlayer(dt){
+  const {save:S}=G,{at:place,a}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
+  if(dressedAs!==S&&(dressedAs.look!==S.look||GEAR.some(id=>dressedAs[id]!==S[id])))dressFigure(mesh,astronautFigure(S.look,S));
+  dressedAs=S;
+  stepAlong(playerWalk,playerWas?apart(place,playerWas):0,dt);playerWas=place;
+  const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
+  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
+  digging=Math.max(0,digging-dt*5);
 
   // Close to the camera it fades away, and in first person it is gone.
   const away=Math.hypot(at.x,at.y-VIEW.eyeHeight,at.z),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
   mesh.visible=seen>0;if(!mesh.visible)return;
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
+  view.playerFill=Math.min(1,S.slots/cap());
+  mesh.rotation.y=-playerTurn;
+  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:S.scoop>0});
+}
 
-  view.golemFill=Math.min(1,G.save.slots/cap());
-  golemPlace.copy(spot(0,0,0,-golemTurn));
-  golemParts(view.golemFill,golemRoll).forEach(([w,h,d,px,py,pz,,roll=0],i)=>{
-    golemPart.compose(spotAt.set(px,py,pz),spotTurn.setFromAxisAngle(ROLL_AXIS,roll),spotSize.set(w,Math.max(.01,h),d));
-    mesh.setMatrixAt(i,golemPart.premultiply(golemPlace));
-  });
-  mesh.instanceMatrix.needsUpdate=true;
+/* ===== src/golem3d.js ===== */
+/* The Junk Golem: a boxy robot built from junk. Its choices are in data/looks.json, and every upgrade changes how it looks. */
+const WHEEL_SIZE=[4.5,7,6];
+function golemFigure(look,{golemCarry:carry,golemSpeed:fast,golemTier:grab}){
+  const {colors,glows}=DATA.looks,paint=colors[look.paint].color,trim=colors[look.trim].color,glow=glowing(glows[look.eyes].color,2.6);
+  const wheel=WHEEL_SIZE[fast]??6,low=wheel+1.5,parts=[],top=low+(look.body==='telly'?25:20);
+  const bones={body:[0,low,0],front:[7.5,wheel,0],back:[-7.5,wheel,0],extra:[-2,top,0,'body']};
+  const part=(...p)=>parts.push(['body',...p]),y=up=>low+up;
+  part(boxShape(21,3,17),DARK_METAL,[0,low,0]);
+
+  // The body, with its eyes
+  let eyeX=10,eyeY=y(16),eyeZ=4.6,armY=y(12),armZ=11.5,end=-10;
+  if(look.body==='washer'){
+    part(boxShape(19,19,20),paint,[0,y(11),0]);part(boxShape(19.6,4,20.6),trim,[0,y(19.5),0]);part(boxShape(16,1.2,17),paint,[0,y(21.6),0]);
+    part(ring(5,1.3,12,5),trim,[9.8,y(7),0],[0,FLAT,0]);part(tube(4.6,4.6,1.4,12),DARK_GLASS,[9.4,y(7),0],[0,0,FLAT]);
+    part(boxShape(8,6,.8),'#cfae7e',[-2,y(8),10.2],[0,0,.1]);part(tube(1.5,1.5,1.6,7),METAL,[9.9,y(19.7),0],[0,0,FLAT]);
+    eyeY=y(15);
+  }else if(look.body==='drum'){
+    part(tube(10.5,10.5,20,12),paint,[0,y(10.5),0]);for(const up of[2.5,10.5,19.5])part(tube(11.2,11.2,1.8,12),trim,[0,y(up),0]);
+    part(boxShape(5,8.5,16),DARK_METAL,[8.6,y(15),0]);part(boxShape(7,7,.8),'#b5694a',[1,y(6),10.6],[0,0,-.12]);
+    eyeX=11.2;eyeY=y(15);eyeZ=4.2;end=-10.5;armZ=12;
+  }else{
+    part(boxShape(15,9,15),trim,[0,y(6),0]);part(boxShape(17,15,23),paint,[0,y(17.5),0]);
+    part(boxShape(1.4,11.6,16.5),DARK_GLASS,[8.3,y(17.5),-1.8]);for(const up of[20,15.5])part(tube(1.5,1.5,2,7),METAL,[8.8,y(up),9],[0,0,FLAT]);
+    part(boxShape(6,5,.8),'#7b7c4e',[-3,y(19),11.6],[0,0,.12]);
+    eyeX=9;eyeY=y(17.5);eyeZ=4.6;end=-8.5;armY=y(6);armZ=9.5;
+  }
+  const middle=look.body==='telly'?-1.8:0;
+  bones.eyes=[eyeX,eyeY,middle,'body'];
+  for(const side of[-1,1])parts.push(['eyes',ball(10,7),DARK_METAL,[eyeX-.8,eyeY,middle+side*eyeZ],[0,0,0],[1.6,4.1,4.1]],['eyes',ball(10,7),glow,[eyeX,eyeY,middle+side*eyeZ],[0,0,0],[1.7,3.3,3.3]]);
+
+  // The belly bin on its back: bigger for every level, and what is inside shows.
+  const deep=[9,12,15][carry],wide=[17,21,26][carry],high=[10,13,16][carry],binX=end-deep/2,binY=y(3+high/2);
+  part(boxShape(deep,1.6,wide),DARK_METAL,[binX,y(3),0]);part(boxShape(1.6,high,wide),trim,[binX-deep/2,binY,0],[0,0,.1]);
+  for(const side of[-1,1])part(boxShape(deep,high,1.6),trim,[binX,binY,side*wide/2]);
+  if(carry)part(boxShape(2.4,2.4,wide+3),paint,[binX-deep/2-1,y(3+high),0]);
+  if(carry>1)for(const side of[-1,1])part(boxShape(2.4,high+2,2.4),paint,[binX-deep/2,binY,side*wide/2]);
+  const pieces=UP.golemCarry.pieces[carry],size=Math.min(8,wide/2.6);
+  for(let i=0;i<pieces;i++){
+    const at=[binX-.5,y(3.5+size*.6+(i>1?size*.9:0)),(i%2?1:-1)*(pieces===1?0:wide*.22)];
+    bones['load'+i]=[...at,'body'];parts.push(['load'+i,boxShape(size,size,size),['#a08562','#8f9592','#8b6a55','#7f7060'][i],at,[.2*i,.5+i,.15]]);
+  }
+
+  // Wheels: small ones, then chunky ones, then tracks with an exhaust
+  const thick=[3,5.5,4][fast],wheelZ=fast===2?11.5:9.5;
+  for(const bone of['front','back'])for(const side of[-1,1]){
+    const x=bones[bone][0],z=side*wheelZ;
+    parts.push([bone,tube(wheel,wheel,thick,10),'#3f3b38',[x,wheel,z],[FLAT,0,0]],[bone,boxShape(wheel*1.1,2.4,thick+1),METAL,[x,wheel,z]],[bone,boxShape(2.4,wheel*1.1,thick+1),METAL,[x,wheel,z]]);
+  }
+  if(fast===2){
+    for(const side of[-1,1]){const z=side*11.5;part(boxShape(16,1.8,6),'#3f3b38',[0,12.4,z]);part(boxShape(16,1.8,6),'#3f3b38',[0,.9,z]);part(boxShape(12,5,2.5),trim,[0,6.5,side*13.4]);for(const x of[-5,0,5])part(boxShape(2,1.4,6.6),'#77716a',[x,13.6,z])}
+    for(const side of[-1,1]){part(tube(1.7,1.7,13,7),METAL,[end+1,top+2,side*6],[0,0,.25]);part(tube(2.3,1.9,3,7),DARK_METAL,[end-.8,top+9,side*6],[0,0,.25])}
+  }
+
+  // Arms: mittens, then pincers, then long claws
+  const long=[7,9,12][grab],arm=[3,3.4,4][grab];
+  for(const side of[-1,1]){
+    const bone=side<0?'armL':'armR',z=side*(armZ+1.5),hand=armY-long;bones[bone]=[3,armY,side*armZ,'body'];
+    parts.push([bone,ball(7,5),trim,[3,armY,z],[0,0,0],[arm*.95,arm*.95,arm*.95]],[bone,boxShape(arm,long,arm),METAL,[3,armY-long/2,z]]);
+    if(!grab)parts.push([bone,boxShape(5.5,5,4.5),paint,[3.6,hand,z]]);
+    else{
+      const claw=grab>1?1.45:1;parts.push([bone,boxShape(4*claw,3.4*claw,4.4*claw),paint,[3,hand,z]]);
+      for(const way of[-1,1])parts.push([bone,boxShape(2*claw,6*claw,3*claw),grab>1?'#d2ccbd':METAL,[3+way*3*claw,hand-3.6*claw,z],[0,0,way*.35]]);
+      if(grab>1)parts.push([bone,tube(1.2,1.2,long*.8,6),GOLD,[.4,armY-long/2,z]]);
+    }
+  }
+
+  // One cosmetic thing on top
+  const on=(...p)=>parts.push(['extra',...p]);
+  if(look.extra==='antenna'){on(tube(.7,.9,13,5),METAL,[-2,top+6.5,0]);on(ball(8,6),glow,[-2,top+14,0],[0,0,0],[2,2,2])}
+  if(look.extra==='cone'){on(boxShape(13,1.6,13),'#b5694a',[-1,top+.8,0]);on(tube(.9,5,15,10),'#b5694a',[-1,top+9,0]);on(tube(2.6,3.7,4,10),'#eee4cf',[-1,top+8.6,0])}
+  if(look.extra==='flag'){on(tube(.7,.7,19,5),METAL,[-2,top+9.5,0]);on(boxShape(11,6.5,.9),trim,[-8,top+15.5,0]);on(boxShape(11.2,1.7,1.1),paint,[-8,top+15.5,0])}
+  return{bones,parts};
+}
+
+/* walk: see stepAlong. loaded: pieces in the bin. grab: 1 while it picks something up, then back to 0. blink: 0 to 1. */
+function poseGolem(mesh,{walk,wheel,loaded,grab=0,blink=0,time=0}){
+  const b=mesh.bones,bounce=Math.sin(walk.far/5)*walk.swing;
+  b.front.rotation.z=b.back.rotation.z=-walk.far/wheel;
+  liftBone(mesh,'body',Math.abs(bounce)*1.1);b.body.rotation.z=-grab*.22-walk.swing*.05;b.body.rotation.x=bounce*.05;
+  b.armL.rotation.z=.25+grab*1.3+bounce*.25;b.armR.rotation.z=.25+grab*1.3-bounce*.25;
+  b.extra.rotation.z=Math.sin(walk.far/6+time)*.1*walk.swing+grab*.2;
+  b.eyes.scale.set(1,(1-.9*blink)*(1+.25*grab),1+.12*grab);
+  for(let i=0;b['load'+i];i++)b['load'+i].scale.setScalar(i<loaded?1:.001);
+}
+const blinkAt=time=>{const t=time%3.7;return t>3.5?Math.sin((t-3.5)/.2*Math.PI):0};
+
+let golemTurn=0,golemWas=null,golemLift=0,golemDressedAs=null;const golemWalk={far:0,swing:0};
+const GOLEM_GEAR=['golemTier','golemCarry','golemSpeed'];
+function makeGolem(){golemDressedAs=G.save;view.golem=makeFigure(view.scene,golemFigure(G.save.golemLook,G.save));view.golem.matrixAutoUpdate=false}
+
+/* It climbs over junk in its way instead of driving through it. How high: a smooth bump over every piece under it. */
+function bumpUnder(at){
+  let high=0;const close=nearnessOf(DATA,80);
+  for(const j of G.junk){if(!j.alive||!isNear(j.at,at,close))continue;const d=apart(j.at,at)/(j.r+10);if(d<1)high=Math.max(high,VIEW.junkHeight[j.type]*Math.min(1,2.2*(1-d)))}
+  return high;
+}
+function drawGolem(dt){
+  const {companion:c,save:S,time}=G,mesh=view.golem;
+  if(golemDressedAs!==S&&(golemDressedAs.golemLook!==S.golemLook||GOLEM_GEAR.some(id=>golemDressedAs[id]!==S[id])))dressFigure(mesh,golemFigure(S.golemLook,S));
+  golemDressedAs=S;
+  stepAlong(golemWalk,golemWas?apart(c.at,golemWas):0,dt);golemWas=c.at;
+  const turn=Math.atan2(Math.sin(c.a-golemTurn),Math.cos(c.a-golemTurn));golemTurn+=turn*(1-Math.exp(-dt*14));
+  // Climbing over what it was stuck behind looks like a hop.
+  const goal=Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
+  mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
+  mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
+  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[S.golemSpeed],loaded:S.golemPieces,grab:Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5),blink:blinkAt(time),time});
 }
 
 /* ===== src/input3d.js ===== */
@@ -1936,11 +2437,11 @@ let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let collectHeld=false,collectTap=false,collectWait=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['intro','shop','saves','win'];
+const MENUS=['creator','intro','shop','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
-/* Look towards the crashed ship on the far side. The golem faces that way, with the camera right behind it. */
-function lookAhead(){const ship=landmarkSpot(DATA,G.golem);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
+/* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
+function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null}
 function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
 const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
 
@@ -2083,7 +2584,8 @@ function startInput3d(){
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key==='e')interact();
-    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&making){if(!making.first)closeCreator();return}
+    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 
@@ -2099,46 +2601,47 @@ function blockedHint(){blockedFor=1}
 function setText(id,text){if($(id).textContent!==text)$(id).textContent=text}
 function setClass(id,name,on){if($(id).classList.contains(name)!==Boolean(on))$(id).classList[on?'add':'remove'](name)}
 
-/* Everything that can hide the golem from the camera, as seen from the golem. Farther away the ground is lower, and so are the things on it. */
-function inTheWay(golem,distance){
+/* Everything that can hide the player from the camera, as seen from the player. Farther away the ground is lower, and so are the things on it. */
+function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
-  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,golem,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
-  for(const j of G.junk)if(j.alive&&isNear(j.at,golem.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
-  for(const r of rocks)if(isNear(r.at,golem.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
-  for(const r of ridges)if(isNear(r.at,golem.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
-  for(const d of treeSpots)if(isNear(d.at,golem.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
+  const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
+  for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
+  for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
 /* The roof and press of the base. Turned blocks count as the box around them. */
-function roofs(golem){
-  const {x,y}=fromGolem(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
-  const c=Math.abs(dot(BASE_FRAME.east,golem.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(golem)));
+function roofs(player){
+  const {x,y}=fromPlayer(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(BASE_FRAME.east,player.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(player)));
   return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
 }
 
 const treeSpots=deco.filter(d=>d.k===2);
-const HERE={x:0,y:0}; // the golem, in its own frame
+const HERE={x:0,y:0}; // the player, in its own frame
 let followAt=null,shownOpen=-1;
 function draw3d(dt){
-  const {camera,here,renderer,scene}=view,{golem:p,helpers,junk,save:S,time}=G;
+  const {camera,here,renderer,scene}=view,{player:p,junk,save:S,time}=G;
   freeMouseForMenus();
+  if(making){drawStudio(dt);return}
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
   here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
 
-  // The camera follows a spot that trails behind the golem. That spot stays on the planet while the golem's frame moves.
+  // The camera follows a spot that trails behind the player. That spot stays on the planet while the player's frame moves.
   const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
-  const sight={golem:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
-  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromGolem(followAt)},sight,dt):newCamera(DATA,sight);
+  const sight={player:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromPlayer(followAt)},sight,dt):newCamera(DATA,sight);
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
   camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);
   scene.updateMatrixWorld();
-  // The haze starts behind the golem, so zooming out doesn't hide it.
+  // The haze starts behind the player, so zooming out doesn't hide it.
   scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
-  drawGolem(dt);drawShip(p);
+  drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   fillAllNear(p,cam.at.y);
@@ -2146,14 +2649,6 @@ function draw3d(dt){
   view.poles.count=view.blades.count=S.wind;
   for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
   view.blades.instanceMatrix.needsUpdate=true;
-
-  let loads=0;
-  helpers.forEach((h,i)=>{
-    view.helpers.setMatrixAt(i,onGround(h,Math.abs(Math.sin(time*9+i))*1.5,-h.a));
-    if(h.carry)view.loads.setMatrixAt(loads++,spotMatrix);
-  });
-  view.helpers.count=helpers.length;view.loads.count=loads;
-  view.helpers.instanceMatrix.needsUpdate=view.loads.instanceMatrix.needsUpdate=true;
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
@@ -2172,11 +2667,11 @@ const onScreen=v=>v.applyMatrix4(view.here.matrix).project(view.camera);
 
 /* rising numbers, only for things close enough to see */
 function drawPops(){
-  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.golem.at)<260).slice(-spans.length);
+  const spans=$('pops').children,near=texts.filter(t=>apart(t.at,G.player.at)<260).slice(-spans.length);
   for(let i=0;i<spans.length;i++){
     const t=near[i],s=spans[i];
     if(!t){if(s.style.display!=='none')s.style.display='none';continue}
-    const {x:tx,y:ty}=fromGolem(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
+    const {x:tx,y:ty}=fromPlayer(t.at);onScreen(popAt.set(tx,22+(1-t.life)*26,ty));
     // Out of view, such as the pad behind you, it shows just above the crosshair instead.
     const seen=popAt.z<1&&Math.abs(popAt.x)<.9&&Math.abs(popAt.y)<.9;
     const x=seen?popAt.x:0,y=seen?popAt.y:.12+(1-t.life)*.1;
@@ -2185,14 +2680,14 @@ function drawPops(){
   }
 }
 
-/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the golem. */
+/* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the player. */
 const firstPerson=()=>G.save.zoom===0;
 const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
 
-/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the golem. */
+/* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the player. */
 const aimSpot=new THREE.Vector3(),aimGoal=new THREE.Vector3(),aimShown=new THREE.Vector3();
 function placeAim(i,dt){
-  const {distance}=view.cam,{a}=G.golem,j=i===null?null:fromGolem(G.junk[i].at),ahead=VIEW.aimReach*.8;
+  const {distance}=view.cam,{a}=G.player,j=i===null?null:fromPlayer(G.junk[i].at),ahead=VIEW.aimReach*.8;
   if(j)aimGoal.set(j.x,Math.min(VIEW.junkHeight[G.junk[i].type]*.6,VIEW.eyeHeight),j.y);else aimGoal.set(Math.cos(a)*ahead,12,Math.sin(a)*ahead);
   if(aimSpot.distanceTo(aimGoal)>300)aimSpot.copy(aimGoal);
   aimSpot.lerp(aimGoal,1-Math.exp(-dt*20));
@@ -2203,7 +2698,7 @@ function placeAim(i,dt){
   $('aimAt').style.transform='translate('+across.toFixed(1)+'px,'+(-side(aimShown.y)*view.height).toFixed(1)+'px)';
 }
 
-const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Belly full'};
+const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Backpack full'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
@@ -2246,7 +2741,8 @@ function start(data){
   applySave(d);
   if(view3d)start3d();
   if(!view3d)showDragControls();
-  if(!G.save.seen)$('intro').classList.add('on');
+  if(!G.save.made)creatorIfNew();
+  else if(!G.save.seen)$('intro').classList.add('on');
   window.claude?.hot?.snapshot?.(()=>backup?{state:packSave(G),backup}:{state:packSave(G)});
   requestAnimationFrame(loop);
 }

@@ -16,33 +16,43 @@ function drawJunk(j){
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 
-function drawBot(x,y,a,s,main){
+const lookColor=(who,part)=>choicesFor(DATA,who,part)[G.save[LOOK_OF[who]][part]].color;
+/* the astronaut from above: backpack, arms, helmet and visor */
+function drawAstronaut(a){
+  cx.save();cx.rotate(a);
+  cx.fillStyle=lookColor('astronaut','secondary');rr(-19,-10,12,20,4);cx.fill();
+  if(G.save.scoop){const w=8+G.save.scoop*3;cx.fillStyle='#7b6447';cx.fillRect(4,9,16,3);cx.fillStyle='#8f9592';cx.fillRect(19,10-w/2,7,w)}
+  cx.fillStyle=lookColor('astronaut','primary');for(const side of[-1,1]){cx.beginPath();cx.ellipse(4,side*12,7,4.5,0,0,6.28);cx.fill()}
+  cx.beginPath();cx.arc(0,0,13,0,6.28);cx.fill();cx.strokeStyle='#3a342e';cx.lineWidth=2;cx.stroke();
+  cx.fillStyle=lookColor('astronaut','visor');cx.beginPath();cx.ellipse(7,0,5,9,0,0,6.28);cx.fill();
+  cx.restore();
+}
+function drawBot(x,y,a,s,paint,trim){
   cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(s,s);
   cx.fillStyle='#2b2a28';cx.fillRect(-14,-19,26,7);cx.fillRect(-14,12,26,7);
   cx.strokeStyle='#8d9599';cx.lineWidth=5;cx.beginPath();cx.arc(10,0,11,-1.2,1.2);cx.stroke();
-  cx.fillStyle=main?'#f2b632':'#7fd0c8';cx.beginPath();cx.arc(0,0,14,0,6.28);cx.fill();
+  cx.fillStyle=trim;cx.fillRect(-20,-10,9,20);cx.fillStyle=paint;rr(-13,-13,26,26,4);cx.fill();
   cx.strokeStyle='#5c4510';cx.lineWidth=2;cx.stroke();
-  cx.fillStyle='#fff8d8';cx.beginPath();cx.arc(6,0,4.5,0,6.28);cx.fill();
-  cx.fillStyle='#3b3a36';cx.beginPath();cx.arc(-5,0,3,0,6.28);cx.fill();
+  cx.fillStyle='#fff8d8';for(const side of[-1,1]){cx.beginPath();cx.arc(8,side*6,3.5,0,6.28);cx.fill()}
   cx.restore();
 }
 
 let groundMark=null; // a spot the squares of ground are lined up with
-/* how far something's frame is turned from the golem's, when it is near */
-const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+/* how far something's frame is turned from the player's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.east,G.player.east));
 
-/* The view from above: the ground around the golem, laid out flat. */
+/* The view from above: the ground around the player, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,time}=G;
+  const {save:S,player:p,companion:h,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
-  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
+  const near=at=>isNear(at,p.at,nearby)?fromPlayer(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
   cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
   if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
-  // The ground is painted in squares that stay in place while the golem moves over them.
-  const square=40,home=fromGolem(groundMark.at);
+  // The ground is painted in squares that stay in place while the player moves over them.
+  const square=40,home=fromPlayer(groundMark.at);
   const shift=n=>((n%square)+square)%square-square;
   for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
     const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
@@ -60,7 +70,7 @@ function draw(){
   // the big things that stay, and the ridges around closed regions
   const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
   for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
-  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
+  for(const r of rocks){const at=fromPlayer(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
   const base=near(BASE_FRAME.at);
   if(base){
@@ -76,10 +86,10 @@ function draw(){
 
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  for(const h of hs){const at=near(h.at);if(!at)continue;drawBot(at.x,at.y,h.a+turnFrom(h),.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}
+  {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
-  drawBot(0,0,p.a,1,1);
+  drawAstronaut(p.a);
   const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 
   for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}
@@ -89,7 +99,7 @@ function draw(){
   cx.globalAlpha=1;
   cx.restore();
 
-  const way=fromGolem(BASE_FRAME.at);
+  const way=fromPlayer(BASE_FRAME.at);
   if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();

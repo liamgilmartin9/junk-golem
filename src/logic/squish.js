@@ -7,8 +7,8 @@ export const squishPayout = (data, save, value) => Math.max(1, Math.round(value 
 
 /** Step: standing on the SQUISH pad turns everything in the Belly into cubes. */
 export function squishAtBase(data, game) {
-  const { base } = data.rusty, { golem, save } = game;
-  const onPad = distanceBetween(data, golem.at, BASE_FRAME.at) < base.squishRadius;
+  const { base } = data.rusty, { player, save } = game;
+  const onPad = distanceBetween(data, player.at, BASE_FRAME.at) < base.squishRadius;
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {

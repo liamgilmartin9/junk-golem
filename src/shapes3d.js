@@ -42,11 +42,6 @@ const JUNK_SHAPES={
   ]),
 };
 
-/* a helper bot, facing +x */
-const helperShape=()=>join([
-  [boxShape(18,14,18),'#8f9a96',[0,14,0]],[boxShape(14,8,14),'#a9b3ae',[0,25,0]],[boxShape(2,4,4),'#fff8d8',[7.5,26,-3.5]],[boxShape(2,4,4),'#fff8d8',[7.5,26,3.5]],
-  [boxShape(22,8,5),'#4a4541',[0,4,-9]],[boxShape(22,8,5),'#4a4541',[0,4,9]],
-]);
 const millPole=()=>join([[tube(3,6,130,8),'#a9a294',[0,65,0]],[boxShape(20,10,10),'#7d6a58',[3,130,0]]]);
 const millBlades=()=>join([[tube(5,5,6,8),'#7d6a58',[0,0,0],[0,0,FLAT]],...[0,1,2].map(i=>{const a=i*Math.PI*2/3;return[boxShape(2,48,11),'#d2ccbd',[0,Math.cos(a)*27,Math.sin(a)*27],[a,0,0]]})]);
 const sproutShape=()=>join([[new THREE.ConeGeometry(3,11,4),'#5f8f4a',[0,5.5,0],[0,0,.15]],[new THREE.ConeGeometry(2.5,8,4),'#6fae4f',[4,4,2],[0,0,-.3]]]);
@@ -130,5 +125,5 @@ function baseShape(){
   ];
 }
 
-/* The blocks over the base that can hide the golem from the camera: [width, height, depth, how high]. */
+/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
 const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];

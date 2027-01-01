@@ -1,29 +1,81 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty as a small round planet with five regions, with no automation. Its prices and junk values are still those of the flat map, so it plays slower than planned until the balance build. The longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
+Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty as a small round planet with five regions, played as a customizable astronaut with a Junk Golem companion. That golem is the only automation so far. Its prices and junk values are still those of the flat map, so it plays slower than planned until the balance build. The longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
 
 ## Identity and pitch
 
-A small cleanup robot restores junk-covered planets, one planet at a time, clearing the junk and regrowing life from the samples hidden inside it.
+A small astronaut and their Junk Golem, a robot built from scrap, restore junk-covered planets, one planet at a time, clearing the junk and regrowing life from the samples hidden inside it.
 
 Pillars:
 - **Satisfying cleanup:** every tool makes junk pop, tumble, and squeeze in a way that feels physical.
-- **Earned power:** better tools take real work to reach, and each one is a big, visible jump in how much the golem can clear.
+- **Earned power:** better tools take real work to reach, and each one is a big, visible jump in how much the player can clear.
 - **Life comes back:** a dead brown world slowly fills with plants and creatures the player found and regrew.
 - **A buried past:** cleaning uncovers the world that was here before and why its people left.
+- **Your crew:** the player makes their own astronaut and dresses up their own golem, and both show what they have earned.
 - **Every planet stays home:** restored planets become prettier and keep helping future progress.
 
 Scope: a solo, cozy browser game in third-person 3D, for PC and phone from the start. Finish the full loop on Rusty and Bog (clean, uncover, regrow, automate, build, return later) before adding more planets.
 
 Tech: Three.js in the browser, built into one playable `index.html` from source with Three.js bundled inside. Target 60 fps on a mid-range phone. Procedural geometry and Web Audio synth sound; no external model or texture files.
 
+## The player: an astronaut
+
+- A small, chunky astronaut with a big, readable silhouette: a round helmet with a glowing visor, a backpack, and boots.
+- Tools are held in the hands and visible in third person, so each tool upgrade changes what you see. Today: bare hands, then four Scoops, each bigger than the last, with teeth, then pistons, then a motor. The Magnet Arm is a magnet in the other hand.
+- The Backpack gets bigger with every level, and a gold gauge on it shows how full it is. Boots get bigger, and the last ones have small jets. The Squisher is part of the pad, so it doesn't change the astronaut (proposed).
+
+### Character creator
+
+Inspired by No Man's Sky, at a small scale. It opens on a new game, and later from the Shop while at the base.
+
+| Choice | Options |
+| --- | --- |
+| Species | The ones unlocked so far (see below) |
+| Body | 3 presets: Round, Sturdy, Slim |
+| Suit colors | Main, second, and accent, from a curated palette of 12 |
+| Helmet | 3 styles: Bubble, Porthole, Crest |
+| Visor glow | 5 colors |
+| Backpack | 2 styles: Twin tanks, Trunk and bedroll |
+
+- A live preview turns by itself, and dragging turns it. Under it are the choices on a phone, and beside it on a wide screen.
+- "Surprise me" picks at random from what is unlocked (proposed).
+- Changes are free. Names, colors and presets are proposed, and live in `data/looks.json`. The palette leaves out the accent colors that mean something: cube gold, warning red-orange, scanner cyan, and bright life green.
+- The game waits while the creator is open. The choices are in the save file.
+
+### Species
+
+Each planet has its own people. Restoring a planet unlocks its species in the creator, as a reward. One species can be played from the start.
+
+| Species (names and looks proposed) | From | Look |
+| --- | --- | --- |
+| Nubbin | Playable from the start | Small and round, little round ears, two eyes |
+| Tinkerkin | Rusty | Taller and narrower, long ears, long arms, three eyes |
+| Bog's people | Bog | TBD |
+
+Species data (name, proportions, head, and the colors that suit it, marked with a dot in the palette) is in `data/species.json`. Species change looks only, never speed or strength (proposed). Tinkerkin are the people who left Rusty in A buried past (proposed).
+
+## The Junk Golem: a companion
+
+In the game's text, "golem" now always means this companion, never the player.
+
+- A cute, boxy robot built from junk. It follows the player from the start of the game (proposed: free, with its weakest parts).
+- By itself it picks up small junk near the player, carries it in its belly bin, and takes it to the SQUISH pad when the bin is full or nothing is left nearby. It earns the Squisher multiplier.
+- It never takes junk the player's own Scoop can't lift, never goes into a closed region, and leaves alone what is right next to the player (proposed).
+- It goes on with its pile while the player walks home, and catches up when there is nothing to do, so it is never left behind (proposed).
+- It walks around rocks. If it still gets stuck, it climbs over after a moment. Small junk in its way it simply drives over.
+- It is the first step of automation. Later automation builds on it (see Automation).
+- It has its own levels, bought with cubes: pickup tier, carry size, and speed (see Tools and upgrades ladder). Each one changes its look: pincers and then long claws, a bigger belly bin with its load showing, chunky wheels and then tracks with exhausts.
+- **Customization**, free, from the Shop while at the base, and kept in the save: a body from 3 junk-built presets (Washing machine, Oil drum, Old TV), paint and trim from the same palette, eye glow, and one thing on top: an antenna, a traffic cone, or a little flag, or nothing.
+
+Numbers for how it moves and works are in `data/bots.json`.
+
 ## Core loop
 
-**Moment to moment:** dig into junk with a tool → uncover the ground and ruins beneath → fill the Belly → return to the SQUISH pad → junk becomes cubes, and cubes stack into towers near base → samples go to the lab/greenhouse → spend cubes in the Shop.
+**Moment to moment:** dig into junk with a tool → uncover the ground and ruins beneath → fill the Backpack, while the golem fetches small junk → return to the SQUISH pad → junk becomes cubes, and cubes stack into towers near base → samples go to the lab/greenhouse → spend cubes in the Shop.
 
-**Per planet:** start with the golem's own hands → earn a tool strong enough to open the next region → after about 2 hours, start building automation → work around the planet to its far side → clear 100% of the junk, uncover the whole surface, and regrow every required species → rain falls and the planet is fully restored → build on it and travel to the next planet.
+**Per planet:** start with your own hands → earn a tool strong enough to open the next region → after about 2 hours, start building automation → work around the planet to its far side → clear 100% of the junk, uncover the whole surface, and regrow every required species → rain falls and the planet is fully restored → build on it and travel to the next planet.
 
-**Across planets:** bot upgrades and tools carry over. Return to old planets to collect passive cubes, stock up on unique materials, craft parts, build helper bots for the next planet, and enjoy the regrown life. Take those supplies to the next, bigger planet.
+**Across planets:** upgrades and tools carry over. The astronaut and the golem go along, and each restored planet adds a species to play. Return to old planets to collect passive cubes, stock up on unique materials, craft parts, build bots for the next planet, and enjoy the regrown life. Take those supplies to the next, bigger planet.
 
 **Restoration %** is one big "Planet % restored" bar made of three parts, each shown underneath:
 
@@ -47,7 +99,7 @@ Progress is a slow, satisfying grind: upgrades are earned, and each step up is w
 
 - The first upgrade comes within 2 minutes. Rewards then get further apart.
 - Proposed gaps between rewards (an upgrade, tool, region, sample, ruin, or log fragment): about 5 minutes at most in the first 15 minutes, 10 minutes at most in the first 2 hours, and 20 minutes at most after that.
-- Each new tool is a big jump, not +10%. Proposed rule: on the junk it is made for, a new tool clears at least twice as fast as the one before. Smaller upgrades (Belly, Wheels, Squisher, and tool parts) fill the gaps between tools.
+- Each new tool is a big jump, not +10%. Proposed rule: on the junk it is made for, a new tool clears at least twice as fast as the one before. Smaller upgrades (Backpack, Boots, Squisher, the golem's parts, and tool parts) fill the gaps between tools.
 - Times are active play. Time away does not count.
 - The targets apply to every planet. Later planets are bigger and denser to balance the tools the player brings along (proposed).
 
@@ -68,16 +120,17 @@ How automation fits (proposed): after it unlocks at about 2 hours, sloppy automa
 
 All of these numbers go in `data/` and are tuned with a run simulator that plays many complete runs with fixed seeds. Run it with `npm run simulate`.
 
-The current build (milestone B, the round planet), as measured by the simulator. The player in it is made up, so real times will differ:
+The current build (the round planet, with the golem helping from the start), as measured by the simulator. The player in it is made up, so real times will differ:
 
-| Player | Whole planet | Flat map before (milestone A) | Scoop levels 1, 2, 3, 4 at |
+| Player | Whole planet | Before the golem (milestone B) | Scoop levels 1, 2, 3, 4 at |
 | --- | --- | --- | --- |
-| By hand, brisk | 14:01 | 6:16 | 0:13, 1:17, 2:57, 4:23 |
-| By hand, in no hurry | 16:54 | 7:52 | 0:19, 1:38, 3:38, 5:20 |
-| By hand, always buys the cheapest thing | 14:06 | 6:10 | 0:13, 1:52, 3:51, 6:06 |
-| With today's helpers and windmills | 12:35 | 5:32 | 0:13, 1:17, 3:08, 4:46 |
+| By hand, brisk | 13:50 | 14:01 | 0:10, 1:06, 2:46, 4:11 |
+| By hand, in no hurry | 16:30 | 16:54 | 0:14, 1:22, 3:22, 5:05 |
+| By hand, always buys the cheapest thing | 13:53 | 14:06 | 0:10, 1:38, 3:38, 5:49 |
+| With golem upgrades and windmills | 12:40 | 12:35 | 0:10, 1:06, 2:56, 4:43 |
 
-- The first upgrade comes after about 1 minute. For the brisk player, the longest waits for a reward are about 7, 31, and 81 minutes, well over the proposed 5, 10, and 20.
+- "By hand" here still has the golem with its free starting parts, carrying 2 cans at a time.
+- The first upgrade comes after about half a minute. For the brisk player, the longest waits for a reward are about 5, 27, and 83 minutes, well over the proposed 5, 10, and 20.
 - **Known weakness: twice as slow as the target.** The junk, prices, and tools did not change, but the walks home are much longer: about 1,000 trips, and Junk Mountain alone takes about 6 hours. Balance is its own build. Until then a test keeps the 6–8 hour target on its to-do list. New tools and automation should replace walking with digging.
 - **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Each region's junk always pays for that upgrade.
 
@@ -85,7 +138,7 @@ The current build (milestone B, the round planet), as measured by the simulator.
 
 The rare valuables buried in junk are small life samples, such as DNA samples and plant samples (seeds, spores).
 - Digging reveals them. Rarer samples lie deeper and inside bigger piles. A scanner/magnet upgrade helps locate them, starting with Rusty's Magnet Arm.
-- Proposed: samples go into a separate sample pouch and are delivered when the player returns to base, leaving the whole Belly free for junk.
+- Proposed: samples go into a separate sample pouch and are delivered when the player returns to base, leaving the whole Backpack free for junk.
 - Bring them to the lab/greenhouse at base. A basic lab/greenhouse is available from the start (proposed), and grows larger with the planet.
 - Each new sample regrows one species: plants first, then creatures. Regrown species appear visibly across the planet, advance glow-up stages, and decorate and populate the cozy home base.
 - A collection log per planet (herbarium for plants, bestiary for creatures) shows found and still-missing species. It also holds the planet's log fragments (see The buried past).
@@ -143,11 +196,11 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Build and edit automation (proposed) | Build button, tap to place, on-screen turn and remove buttons |
 | Digging vehicle | Same joystick to drive and steer, drag to look |
 
-- **Camera:** it orbits behind and slightly above the golem, and the golem turns to face where it moves. Zoom goes from close over the shoulder to far enough to see the area around the golem and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the golem walks around and never flips. All the way in switches smoothly to first person and hides the golem's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the golem, the camera moves in, and tips up over high junk, so the golem stays visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
-- **Aiming:** zoomed out, using a tool takes the junk in front of the golem within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
+- **Camera:** it orbits behind and slightly above the astronaut, who turns to face where they move. Zoom goes from close over the shoulder to far enough to see the area around them and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the astronaut walks around and never flips. All the way in switches smoothly to first person and hides the astronaut's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the astronaut, the camera moves in, and tips up over high junk, so they stay visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
+- **Aiming:** zoomed out, using a tool takes the junk in front of the astronaut within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
 - Support moving, looking, and using a tool at the same time on touch.
 - Every touch button is at least 44×44 px. Keep controls inside the iPhone safe area. Support portrait and landscape.
-- Walking onto the SQUISH pad empties the Belly automatically, as in the prototype.
+- Walking onto the SQUISH pad empties the Backpack automatically, as in the prototype.
 
 ## Tools and upgrades ladder
 
@@ -155,7 +208,7 @@ Collecting follows the feel of *A Game About Needle In A Haystack* and Roblox *C
 
 Rusty's junk (today's values):
 
-| Tier | Junk | Cube value | Belly space | Metal |
+| Tier | Junk | Cube value | Backpack space | Metal |
 | --- | --- | --- | --- | --- |
 | 0 | can | 1 | 1 | yes |
 | 1 | box | 8 | 2 | no |
@@ -163,16 +216,16 @@ Rusty's junk (today's values):
 | 3 | car | 180 | 11 | yes |
 | 4 | Junk Mountain chunk | 800 | 20 | no |
 
-Junk gets denser and heavier the farther it is from base: bigger types, deeper piles, and tighter packing that weaker tools cannot dig into. The current build has 4,210 pieces across Rusty, heaped close together. The round planet uses large diggable piles; counts are TBD, tune in data. Only junk that is too big blocks the way: with a full Belly the golem can always walk home (proposed).
+Junk gets denser and heavier the farther it is from base: bigger types, deeper piles, and tighter packing that weaker tools cannot dig into. The current build has 4,210 pieces across Rusty, heaped close together. The round planet uses large diggable piles; counts are TBD, tune in data. Only junk that is too big blocks the way: with a full Backpack the player can always walk home (proposed).
 
 Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens regions: the best tool owned sets it (power levels are proposed).
 
 | Power | Tool | What it does | Opens |
 | --- | --- | --- | --- |
-| 1 | Golem's own little hands | Pick up cans one at a time | Rust Flats |
+| 1 | Your own hands | Pick up cans one at a time | Rust Flats |
 | 2 | Scoop | Scoops a wider patch, including boxes | Tire Swamp |
 | 3 | Scoop level 2 | Lifts tires and bikes. Later Scoop levels scoop wider and faster | Scrap Canyon |
-| 4 | Compactor arm | Grabs big junk such as cars and crushes it smaller, so it takes less Belly space (proposed); the load swings with its weight | Car Graveyard |
+| 4 | Compactor arm | Grabs big junk such as cars and crushes it smaller, so it takes less Backpack space (proposed); the load swings with its weight | Car Graveyard |
 | 5 | Junk blaster | Breaks packed piles and chunks into loose junk; has a cooldown | Junk Mountain, outer slopes |
 | 6 | Vacuum | Sucks up loose junk in a stream and builds heat; stops to cool when overheated. Upgrade suction, cooling, and tank separately | Junk Mountain, middle layer of deep, fine scrap |
 | 7 | Rideable diggers | Vehicles that clear huge amounts quickly and cut the hardest-packed junk | Junk Mountain, core |
@@ -181,17 +234,21 @@ Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens 
 - Diggers: a small digger comes first and a big one later (proposed). Names, sizes, and upgrades: TBD.
 - The arm replaces the old rule that Scoop levels 3 and 4 alone unlock cars and chunks (proposed).
 - Tools carry over to every planet, like bot upgrades (proposed). On later planets, stronger parts from workshops raise tool power further, so their regions still have to be earned (proposed).
-- Every upgrade should change the look of the tool or bot slightly.
+- Every upgrade should change the look of the tool, astronaut, or golem slightly. The Squisher doesn't yet.
 
-Bot upgrades, kept on every planet (today's values):
+Upgrades for the astronaut and the golem, kept on every planet (today's values):
 
 | Upgrade | Costs (cubes) | Effect |
 | --- | --- | --- |
 | Scoop | 400, 3400, 9000, 42000 | Today: tiers 0 → 4. New effect is in the tool ladder |
-| Belly | 40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000 | Capacity 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22 → 24 → 27 → 30 |
-| Wheels | 80, 2200, 6000, 20000, 80000 | Speed 130 → 144 → 158 → 174 → 191 → 210 |
+| Backpack (once called Belly) | 40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000 | Capacity 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22 → 24 → 27 → 30 |
+| Boots (once called Wheels) | 80, 2200, 6000, 20000, 80000 | Speed 130 → 144 → 158 → 174 → 191 → 210 |
 | Squisher | 160, 1100, 2500, 4400, 6000, 9000, 36000, 44000, 90000, 120000, 130000 | Multiplier 1 → 1.5 → 2 → 2.5 → 3 → 3.5 → 4 → 4.5 → 5 → 5.5 → 6 → 7 |
-| Helper bot | 9000, 16000, 28000, 45000, 70000, 100000 | Maximum 6. They collect junk up to the player's tier, capped at tires and bikes, and haul it to the SQUISH pad. They become junk drones (see Automation) |
+| Golem grabber | 9000, 16000 | The golem fetches cans → also boxes → also tires and bikes, never past the player's own Scoop |
+| Golem belly bin | 28000, 45000 | It carries 2 → 3 → 4 pieces |
+| Golem wheels | 70000, 100000 | Its speed with a load 110 → 140 → 165 |
+
+The golem's six levels cost exactly what the six helper bots cost that they replace.
 
 SQUISH gives the cargo's cube value times the Squisher multiplier, rounded, minimum 1.
 
@@ -222,7 +279,7 @@ Proposed rules:
 - **Power:** every machine except plain belts uses some. Going over budget slows all powered machines by the same share; nothing breaks. Building space for windmills is limited, so more power means feeding recyclers.
 - **SQUISH pad:** it takes only so much junk per minute from belts. Bales fit more value through.
 - **The player still leads:** machines take only loose junk of types the player can already handle. They never open regions, break packed piles, or find ruins on their own.
-- **Drones are the helper bots**, with the same look and teal color. Helpers already owned become drones. Without a route, a drone collects near base like today's helpers. Bot factories on restored planets build the same bots.
+- **The Junk Golem comes first:** it is the player's own companion and stays one. Drones are simpler robots from the same scrap family, and do one fixed job. Without a route, a drone collects near base. Bot factories on restored planets build them. The old plan, that helper bots become drones, is gone, because the golem took over the helpers' levels (proposed).
 - **Building:** machines go on cleared ground, snap to a grid of spots that follows the planet, and give a full refund when removed, so trying a new layout is free.
 - **While away:** automation pauses when the game is closed. Only cube farms on restored planets earn while away.
 - **Later planets:** designs carry over but machines stay where they were built, and automation opens again partway through each planet, to keep its pacing.
@@ -234,7 +291,7 @@ Proposed rules:
 
 Each planet is a small round world the player can walk all the way around.
 
-- Gravity pulls toward the center, and "down" is always under the golem's feet. There are no edges or invisible walls.
+- Gravity pulls toward the center, and "down" is always under the player's feet. There are no edges or invisible walls.
 - Base and the SQUISH pad are on one side. Junk gets denser and heavier with distance, and the hardest region is on the far side.
 - Regions are gated by tool power. The barrier is the junk itself: piles packed too hard for weaker tools, with a sign showing the tool needed (proposed). Today Scoop levels 1 to 4 each open the next region, and a low ridge of packed scrap with signs marks a closed border. The ridge goes away when the region opens.
 - Walking all the way around Rusty at starting speed takes about 4–5 minutes, today 4:30. `radius` in `data/rusty.json` sets it.
@@ -259,6 +316,7 @@ Color script: start in warm, dry sepia and move to cooler, mistier worlds, so ea
 - After: grass #6FAE4F, leaves #3F8F36, clear sky #A9CFE0; still keeps some warm earth and repaired cube towers.
 - Unique material: **Tempered Scrap**.
 - Cleanup ends with rain; Rusty turns green.
+- Its species, the Tinkerkin, can then be played (name and look proposed).
 
 ### 2. Bog
 - Misty, cool, sunk junk in murky wetlands. Regions, junk, ruins, and its own story: TBD.
@@ -278,7 +336,7 @@ Fully restored planets open four building types. Payments are cubes, and upgrade
 | Building | What it does | How it helps progression |
 | --- | --- | --- |
 | Cozy home base | Decorate with finds; regrown plants fill the yard and creatures move back in | Shows off the collection log in the world and gives the player a place to return to; more species and decorations bring more creatures |
-| Bot factory | Builds helper bots (junk drones) the player can take to the next planet | A head start on the next planet; upgrades build more or better helpers (TBD) |
+| Bot factory | Builds junk drones the player can take to the next planet | A head start on the next planet; upgrades build more or better drones (TBD) |
 | Cube farm | Windmills, gardens, and recyclers make cubes over time, including while the player is away | Steady income for the next planet. Regrown plant species improve gardens (proposed) |
 | Workshop | Crafts tools and parts from that planet's unique materials | Makes stronger tools and parts needed for later planets |
 
@@ -300,13 +358,15 @@ Each stage visibly changes the whole planet as well as the upgraded building.
 
 ## Art direction
 
-Mix R.E.P.O. and WALL-E: chunky, slightly goofy, lo-fi robots and junk in a gentle, dusty world that feels big next to a tiny golem.
+Mix R.E.P.O. and WALL-E: chunky, slightly goofy, lo-fi robots and junk in a gentle, dusty world that feels big next to a tiny astronaut and their golem.
 
 - **Readability first:** settle values and silhouettes before adding color or detail. Every tool, junk tier, and landmark should read as a black silhouette and in grayscale. Use 3 to 5 value groups.
 - **Color budget:** about 60% quiet ground and sky, 30% shaped forms (piles, buildings, vegetation), 10% saturated accents. As a planet is restored, green becomes part of its background colors; keep the brightest greens for new growth.
 - **Accents mean the same thing everywhere:** gold #F2B632 = cubes and ordinary loot; green = restored life and life samples (samples also have a small pulsing halo and a distinct shape); pale cyan #9AD7FF = scanner and magnet signals (proposed); saturated red-orange #FF5A36 = danger and overheating. Show warnings with icons and shapes as well as color. Keep environmental rust and dust muted so warnings stand out.
-- **Proportions:** the golem is small and boxy with a wide body, big mitten hands, and a camera that follows from behind and slightly above. Cans sit below knee height; cars are several times the golem's size; Junk Mountain towers overhead. Helper bots are smaller versions with their own eyes.
-- **Robot character:** faded yellow body (same gold family, less saturated than cubes), mismatched patch panels, two large glowing eyes that blink, widen, and droop. Helpers keep their teal bodies. Its Belly visibly fills as cargo goes up. Show the whole golem and its tools in third person, and the player's hands and tools in first person. Show the golem's face in menus or at home base.
+- **Proportions:** the astronaut is small and chunky, with a helmet almost as big as the body, big mittens and boots, and a camera that follows from behind and slightly above. The golem comes up to about their chin. Cans come up to about their waist; cars are several times their size; Junk Mountain towers overhead.
+- **Astronaut character:** smooth round shapes, so they stand out from the boxy junk. The glowing visor with simple dark eyes is the face. The backpack's gauge fills as cargo goes up. Show the whole astronaut and their tools in third person, and the hands and tools in first person (first person shows neither yet).
+- **Golem character:** boxy and made of recognizable junk. It starts in faded yellow (same gold family, less saturated than cubes) with mismatched patch panels. Two large glowing eyes that blink, widen, and droop.
+- **The two together:** round and pale next to square and yellow, so they can be told apart at far zoom at a glance, with the starting looks.
 - **Shapes and materials:** simple procedural boxes, cylinders, and chunky blobs with slightly beveled edges, taper, tilt, and asymmetry. Use vertex colors, darker bases for contact shading, and mostly matte surfaces. Fine grain and a subtly low-resolution render give the lo-fi look; keep UI text crisp.
 - **Junk motion:** heavy junk lags behind the hand, swings, and settles; light junk bounces. Simulate nearby active junk only.
 - **World:** the planet is small, so the horizon is close and visibly curved. Crooked towers of junk cubes and half-buried ruins rise over it as the player walks. Every region has a tall landmark, and the Home arrow covers places where the base towers are out of sight.
@@ -338,7 +398,7 @@ Avoid:
 - **Uncovering:** the last junk slides off a ruin with a soft rumble and a puff of dust; a log fragment gets its own quiet chime (proposed).
 - **Automation:** belts tick along, bales thump, and a smooth-running line sounds steady while a jammed one sputters (proposed).
 - **Regions and restoration:** a cleared region bursts into green sprouts. Full restoration plays the rain and regreening sequence.
-- **Upgrades:** the new tool or part snaps onto the bot with a cheerful eye reaction.
+- **Upgrades:** the new tool or part snaps onto the astronaut or golem, with a cheerful eye reaction from the golem.
 - **Sound:** synthesized metallic clinks for cans, heavier thuds for big junk, a crunch and thump for SQUISH, rising ticks for the counter, a whir and warning for vacuum heat. Vary pitch slightly. Layer a sharp hit over a low body. Ambience changes from wind and dust to rain and then creatures.
 - **Settings:** reduce-motion option removes camera shake, head bob, hit-stop, and strong flashes, and replaces big pops with gentle fades. Also include mute and volume, and look sensitivity. Start audio after the first click or tap.
 
@@ -346,8 +406,10 @@ Avoid:
 
 - The prototype saves to localStorage under `junk-golem-v1` every 2 seconds, on purchases, and when the page is hidden. It also supports Claude's snapshot saving; keep that working in Claude Artifacts.
 - Old saves must load. Version the save format and migrate every earlier version, preserving cubes, cargo, upgrades, cleaned progress, completed planets, and settings.
-- Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone is now a region with exactly the same pieces cleared: Can Pile is Rust Flats, Old Street is Tire Swamp, Scrap Fields is Scrap Canyon, Car Dump is Car Graveyard, and The Big Heap is Junk Mountain. The golem starts at base, and a copy of the flat save is kept in the browser under `junk-golem-flat-rusty` (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
-- Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills and helpers carry into automation (proposed).
+- Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone is now a region with exactly the same pieces cleared: Can Pile is Rust Flats, Old Street is Tire Swamp, Scrap Fields is Scrap Canyon, Car Dump is Car Graveyard, and The Big Heap is Junk Mountain. The player starts at base, and a copy of the flat save is kept in the browser under `junk-golem-flat-rusty` (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
+- Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills carry into automation (proposed).
+- Save format 5 adds the astronaut's and golem's looks, the golem's levels, and what is in its bin. Helper bots from older saves become golem levels: the first two are grabber levels, the next two belly bin levels, and the last two wheel levels. Each helper is worth exactly the cubes it cost. An old save opens the character creator once, with the starting choices picked.
+- Starting over keeps the looks as the starting choices in the creator, but a species has to be unlocked again (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
 - Validate imports before replacing anything. A bad import leaves the current save untouched and explains the problem in plain words.
@@ -373,6 +435,11 @@ Avoid:
 
 - 2027-01-01: Milestone A built the slower pacing on the current map and tools, with a run simulator. Proposed with it: the Shop keeps enough cubes for the next unlock, and junk the golem could lift no longer blocks it when the Belly is full.
 - 2027-01-01: Milestone B turned Rusty into a round planet, 4–5 minutes around instead of the proposed 2. New region names and looks: Rust Flats, Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side, where a crashed colony ship is the landmark and finale. Balancing prices for the longer walks is a separate build.
+- 2027-01-01: The player is a customizable astronaut, and the Junk Golem is their customizable robot companion:
+  - A character creator with species, body, suit colors, helmet, visor and backpack, on a new game and later at the base. Each restored planet unlocks its people.
+  - The golem replaces the helper bots for now, and is the first step of automation. It follows, fetches small junk, and has its own levels. Old saves turn their helpers into golem levels.
+  - Tools are held in the hands, and upgrades can be seen on both figures.
+  - "Golem" in the game's text now means the companion. Belly is called Backpack, and Wheels are called Boots (names proposed).
 
 ## Known bugs
 
@@ -391,6 +458,8 @@ Avoid:
 
 - [ ] The built `index.html` opens directly and plays as one file.
 - [ ] A player can complete a full loop on Rusty using only PC controls, and again using only touch controls.
+- [ ] A new game and an old save each open the character creator once; both the astronaut and the golem can be changed at the base, and their looks survive closing the game.
+- [ ] The golem follows, collects and delivers by itself, and never stays stuck; restoring a planet unlocks its species.
 - [ ] Hands, Scoop, SQUISH pad, Shop, and region unlocks work with the values in `data/`.
 - [ ] Simulated runs meet the Pacing targets: first upgrade within 2 minutes, a full planet in about 6–8 hours by hand, about 3–4 with well-optimized automation, and in between with sloppy automation.
 - [ ] The player can walk all the way around Rusty in any direction, with steady gravity and camera, and no region opens without the right tool power.

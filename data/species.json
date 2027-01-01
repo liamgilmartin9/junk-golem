@@ -1,0 +1,14 @@
+{
+  "nubbin": {
+    "name": "Nubbin", "status": "proposed", "home": null, "about": "Small, round and hard to tip over.",
+    "width": 1, "height": 1, "arms": 1,
+    "head": { "size": 1, "wide": 1, "tall": 1, "ears": "nubs", "eyes": 2 },
+    "hints": ["bone", "clay", "lagoon", "straw"]
+  },
+  "tinkerkin": {
+    "name": "Tinkerkin", "status": "proposed", "home": "Rusty", "about": "The people of Rusty. Long ears, long arms, always mending something.",
+    "width": 0.86, "height": 1.16, "arms": 1.25,
+    "head": { "size": 0.92, "wide": 1.16, "tall": 0.92, "ears": "long", "eyes": 3 },
+    "hints": ["sand", "cocoa", "olive", "plum"]
+  }
+}

@@ -6,11 +6,11 @@ let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let collectHeld=false,collectTap=false,collectWait=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['intro','shop','saves','win'];
+const MENUS=['creator','intro','shop','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
-/* Look towards the crashed ship on the far side. The golem faces that way, with the camera right behind it. */
-function lookAhead(){const ship=landmarkSpot(DATA,G.golem);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,golem:{...G.golem,a:look.yaw}};view.cam=null}
+/* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
+function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null}
 function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
 const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
 
@@ -153,7 +153,8 @@ function startInput3d(){
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key==='e')interact();
-    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&making){if(!making.first)closeCreator();return}
+    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 

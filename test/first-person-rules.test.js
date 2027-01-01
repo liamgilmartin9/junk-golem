@@ -10,13 +10,13 @@ import { DATA, JUNK, VIEW } from './helpers/data.js';
 
 const { aimForgiveness, aimReach, eyeHeight, junkHeight } = VIEW;
 const { base } = DATA.rusty;
-/* The golem's frame, on the side of the planet. */
+/* The player's frame, on the side of the planet. */
 const AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 });
-/** A piece of junk this far ahead (east) of the golem and this far to its right. */
+/** A piece of junk this far ahead (east) of the player and this far to its right. */
 const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
 function game(junk, { frame = AT, ...save } = {}) {
   const g = loadSave(DATA, newGame(DATA, junk), save);
-  return freeze({ ...g, golem: { ...g.golem, ...frame } });
+  return freeze({ ...g, player: { ...g.player, ...frame } });
 }
 /** Looking east, straight at a point this far ahead and this high. */
 const lookAt = (ahead, height, yaw = 0) => ({ yaw, pitch: Math.atan2(height - eyeHeight, ahead) });
@@ -30,7 +30,7 @@ test('rule: looking turns right and up, and stops before straight up or down', (
   near(turnLook(DATA, { yaw: 0, pitch: 0 }, 0, -9).pitch, -most);
 });
 
-test('rule: forward goes where the golem looks, and right goes to its right', () => {
+test('rule: forward goes where the player looks, and right goes to its right', () => {
   const check = (move, yaw, x, y) => { const m = moveWhereLooking(move, yaw); near(m.x, x); near(m.y, y); };
   const forward = { x: 0, y: -1 }, right = { x: 1, y: 0 };
   check(forward, 0, 1, 0); // east

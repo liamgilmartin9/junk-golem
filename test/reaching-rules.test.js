@@ -1,4 +1,4 @@
-// Tests third-person collecting directly: what the golem can reach in front of it.
+// Tests third-person collecting directly: what the player can reach in front of it.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collectInFront, junkInFront } from '../src/logic/reaching.js';
@@ -9,13 +9,13 @@ import { DATA, JUNK, VIEW } from './helpers/data.js';
 
 const { aimReach, frontDegrees } = VIEW, AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 }), BACK = Math.PI;
 const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
-/** A golem that faces east, or `a`. */
+/** A player that faces east, or `a`. */
 function game(junk, { a = 0, ...save } = {}) {
   const g = loadSave(DATA, newGame(DATA, junk), save);
-  return freeze({ ...g, golem: { ...AT, a } });
+  return freeze({ ...g, player: { ...AT, a } });
 }
 
-test('rule: the golem reaches junk in front of it, and nothing behind, beside or too far', () => {
+test('rule: the player reaches junk in front of it, and nothing behind, beside or too far', () => {
   const r = JUNK.types.can.radius;
   assert.equal(junkInFront(DATA, game([piece('can', 50)]), 0), 0);
   assert.equal(junkInFront(DATA, game([piece('can', r + aimReach - 1)]), 0), 0);
@@ -32,7 +32,7 @@ test('rule: the golem reaches junk in front of it, and nothing behind, beside or
   assert.equal(junkInFront(DATA, game([]), 0), null);
 });
 
-test('rule: in front of the golem comes first, then where the camera looks', () => {
+test('rule: in front of the player comes first, then where the camera looks', () => {
   assert.equal(junkInFront(DATA, game([piece('can', -40), piece('can', 60)]), BACK), 1);
   assert.equal(junkInFront(DATA, game([piece('can', -40), piece('can', 200)]), BACK), 0, 'nothing in front, so the one the player looks at');
 });
@@ -44,14 +44,14 @@ test('rule: the nearest piece is chosen, but one that can be collected beats one
   assert.equal(junkInFront(DATA, game([piece('car', 55), piece('can', -40)]), BACK), 1, 'also when the player looks the other way');
 });
 
-test('rule: collecting in front follows the Scoop and Belly rules, and turns the golem to the junk', () => {
+test('rule: collecting in front follows the Scoop and Belly rules, and turns the player to the junk', () => {
   const car = JUNK.types.car, top = DATA.upgrades.belly.capacity.length - 1;
   const g = game([piece('car', 0, 55), piece('can', 900)], { scoop: car.tier, belly: top, a: Math.PI / 2 - 0.5 });
   const got = collectInFront(DATA, g, 0);
   assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 0, 55), value: car.value }]);
   assert.deepEqual([got.game.save.cargo, got.game.save.slots, got.game.junk[0].alive, got.game.junk[1].alive], [car.value, car.space, 0, 1]);
-  assert.deepEqual({ ...got.game.golem, a: 0 }, { ...AT, a: 0 });
-  assert.ok(Math.abs(got.game.golem.a - Math.PI / 2) < 1e-9);
+  assert.deepEqual({ ...got.game.player, a: 0 }, { ...AT, a: 0 });
+  assert.ok(Math.abs(got.game.player.a - Math.PI / 2) < 1e-9);
 
   const small = game([piece('car', 60)], { scoop: car.tier - 1, belly: top });
   assert.deepEqual(collectInFront(DATA, small, 0), { game: small, events: [{ type: 'scoopTooSmall', tier: car.tier }] });

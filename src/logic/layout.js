@@ -49,7 +49,7 @@ export function layoutJunk(data, random) {
   return junk;
 }
 
-/** Big things that stay: {at, region, shape, size, turn, r, height}. The golem walks around them. They keep clear of each other, the base, the piles and the borders. */
+/** Big things that stay: {at, region, shape, size, turn, r, height}. The player walks around them. They keep clear of each other, the base, the piles and the borders. */
 export function layoutRocks(data, random) {
   const { landmark, layout, radius, regions } = data.rusty, rocks = [], taken = [];
   const take = (at, around) => taken.push({ at, cos: Math.cos(around / radius), sin: Math.sin(around / radius) });

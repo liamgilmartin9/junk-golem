@@ -6,5 +6,5 @@
     [{ "type": "car", "count": 18 }, { "type": "tire", "count": 8 }],
     [{ "type": "car", "count": 6 }, { "type": "chunk", "count": 12 }]
   ],
-  "topLevels": { "scoop": 4, "belly": 5, "wheels": 4, "squish": 4, "helpers": 6, "wind": 3, "magnet": 1 }
+  "topLevels": { "scoop": 4, "belly": 5, "wheels": 4, "squish": 4, "wind": 3, "magnet": 1 }
 }

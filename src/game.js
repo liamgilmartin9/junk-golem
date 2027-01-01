@@ -4,12 +4,12 @@ function play(result){G=result.game;for(const e of result.events)SHOW[e.type](e)
 function update(dt){
   if(view3d){
     holdZoom(dt);
-    if(firstPerson())G={...G,golem:{...G.golem,a:look.yaw}}; // so zooming out shows it facing the same way
+    if(firstPerson())G={...G,player:{...G.player,a:look.yaw}}; // so zooming out shows it facing the same way
     if(wantsCollect(dt))play(firstPerson()?collectAimed(DATA,G,look):collectInFront(DATA,G,look.yaw));
   }
   const input={move:view3d?readMove3d():readMove(),dt};
-  for(const step of STEPS)play(step(DATA,G,input));
+  if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
   updateFeedback(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
-  moveMapDot();
+  moveMapDots();
 }

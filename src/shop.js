@@ -1,19 +1,26 @@
 /* shop */
 /* names and costs come from data/upgrades.json */
 const items=[
-  {g:'Your bot (keeps upgrades on every planet)'},
+  {g:'Your gear (you keep it on every planet)'},
   {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]+(REGIONS.find(r=>r.needsScoop===l+1)?', and opens '+REGIONS.find(r=>r.needsScoop===l+1).name:''):'Picks up everything'},
   {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
-  {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
+  {id:'wheels',desc:()=>'Walk faster, so trips take less time'},
   {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
-  {id:'helper',desc:()=>'Cleans small junk for you'},
+  {g:'Your Junk Golem (comes along to every planet)'},
+  {id:'golemTier',desc:l=>{const next=UP.golemTier.tier[l+1];return next===undefined?'Fetches '+TIERNAME.slice(0,UP.golemTier.tier[l]+1).join(', '):'Also fetches '+TIERNAME[next]+(G.save.scoop<next?', once your Scoop can lift them':'')}},
+  {id:'golemCarry',desc:l=>l<topLevel(DATA,'golemCarry')?'Carries '+UP.golemCarry.pieces[l+1]+' pieces instead of '+UP.golemCarry.pieces[l]:'Carries '+UP.golemCarry.pieces[l]+' pieces'},
+  {id:'golemSpeed',desc:l=>l<topLevel(DATA,'golemSpeed')?'Hauls junk home '+Math.round(100*UP.golemSpeed.speed[l+1]/UP.golemSpeed.speed[l]-100)+'% faster':'Hauls as fast as it can'},
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
-  {id:'magnet',desc:()=>'Pulls nearby metal junk to you'}
+  {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
+  {g:'Looks'},
+  {make:'astronaut',name:'Your astronaut',button:'Change'},
+  {make:'golem',name:'Your Junk Golem',button:'Restyle'}
 ];
 function renderShop(){
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
+    if(it.make){const home=nearBase(DATA,G);return'<div class="row"><div class="t"><div class="n">'+it.name+'</div><div class="d">'+(home?(it.make==='golem'?'Body, paint, eyes, and something on top. Free.':'Species, body, suit, helmet and backpack. Free.'):'Go to your base to change this')+'</div></div><button type="button" data-make="'+it.make+'"'+(home?'':' disabled')+'>'+it.button+'</button></div>'}
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id);
     const pips='<span class="pips">'+Array.from({length:max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
     const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first;
@@ -21,8 +28,10 @@ function renderShop(){
   }).join('');
 }
 $('rows').addEventListener('click',e=>{
-  const b=e.target.closest('button[data-id]');if(!b)return;
-  const id=b.dataset.id,bought=buyUpgrade(DATA,G,id);if(!bought)return;
+  const b=e.target.closest('button');if(!b)return;
+  const {id,make}=b.dataset;
+  if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
+  const bought=buyUpgrade(DATA,G,id);if(!bought)return;
   G=bought;toast(UP[id].name+' upgraded!');hud();renderShop();save();
 });
 $('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
@@ -33,7 +42,7 @@ $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');
   const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
-  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
+  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');

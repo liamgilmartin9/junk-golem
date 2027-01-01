@@ -9,7 +9,7 @@ function start3d(){
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(VIEW.upDownView,1,2,16000);
   camera.rotation.order='YXZ';
   scene.background=new THREE.Color(SKY);scene.fog=new THREE.Fog(SKY,VIEW.fogStartsAt,VIEW.fogEndsAt);
-  /* Everything near the golem hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
+  /* Everything near the player hangs in `here`, which follows its frame: x is ahead, y is up and z is right. The sun goes along, so the far side isn't dark. */
   const here=new THREE.Group();here.matrixAutoUpdate=false;scene.add(here);here.add(camera);
   const sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);
   sky.position.set(0,1,0);sun.position.set(-.5,.8,.45);here.add(sky,sun,sun.target);
@@ -46,9 +46,7 @@ function start3d(){
   };
   view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
-  view.helpers=copies(helperShape(),topLevel(DATA,'helper'));
-  view.loads=copies(join([[boxShape(12,9,12),'#a08562',[0,34,0]]]),topLevel(DATA,'helper'));
-  makeGolem();makeShip();
+  makePlayer();makeGolem();makeShip();
   view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
@@ -107,12 +105,12 @@ function nearby(list,meshOf,matrixOf,{shows=()=>true,within,tall,color}){
   list.forEach((one,i)=>matrixOf(one).toArray(matrices,16*i));
   return{list,meshOf,matrixOf,matrices,meshes,shows,within,tall,color,stale:true};
 }
-function fillNear(set,golem,eyeHigh){
+function fillNear(set,player,eyeHigh){
   const overHorizon=high=>RUSTY.radius*Math.acos(RUSTY.radius/(RUSTY.radius+high)),range=set.within??Math.min(VIEW.farthestThings,overHorizon(eyeHigh)+overHorizon(set.tall))+300;
   const nearness=nearnessOf(DATA,range);
   for(const m of set.meshes)m.count=0;
   set.list.forEach((one,i)=>{
-    if(!isNear(one.at,golem.at,nearness)||!set.shows(one,i))return;
+    if(!isNear(one.at,player.at,nearness)||!set.shows(one,i))return;
     const m=set.meshOf(one),{array}=m.instanceMatrix;if(16*m.count>=array.length)return;
     if(set.color)m.setColorAt(m.count,set.color(one));
     for(let k=0;k<16;k++)array[16*m.count+k]=set.matrices[16*i+k];
@@ -123,10 +121,10 @@ function fillNear(set,golem,eyeHigh){
 }
 /* Looks again what is near after moving or zooming a bit, or when a list changed. */
 let filledAt=null,filledHigh=0;
-function fillAllNear(golem,eyeHigh){
-  const moved=!filledAt||apart(filledAt,golem.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
-  if(moved){filledAt=golem.at;filledHigh=eyeHigh}
-  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],golem,eyeHigh);
+function fillAllNear(player,eyeHigh){
+  const moved=!filledAt||apart(filledAt,player.at)>120||Math.abs(eyeHigh-filledHigh)>60+filledHigh*.2;
+  if(moved){filledAt=player.at;filledHigh=eyeHigh}
+  for(const kind in view.near)if(moved||view.near[kind].stale)fillNear(view.near[kind],player,eyeHigh);
 }
 
 /* collected and pulled junk */
@@ -146,8 +144,8 @@ function makeShip(){
   view.lamp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,fog:false,opacity:.9}));
   view.lamp.position.set(...SHIP_LAMP);view.lamp.scale.setScalar(700);view.ship.add(view.lamp);
 }
-function drawShip(golem){
-  const seems=landmarkSpot(DATA,golem),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,golem.at);
+function drawShip(player){
+  const seems=landmarkSpot(DATA,player),share=Math.hypot(seems.x,seems.y)/(seems.away*RADIANS*RUSTY.radius||1),back=localSpot(DATA,SHIP_FRAME,player.at);
   view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
 }
 

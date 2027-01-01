@@ -1,12 +1,12 @@
 // Runs the real script from index.html inside Node, with a pretend web page
 // around it. No game rules are copied here: index.html is read as it is, and
 // only the copy in memory gets extra lines so tests can see the junk list and
-// where the golem looks. Three.js is the real one from index.html. Only the
+// where the player looks. Three.js is the real one from index.html. Only the
 // part that needs a graphics card is replaced.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { BASE_FRAME, distanceBetween, frameAt, frameTowards, localSpot, moveFrame, placeFrom, readPlace, savedPlace } from '../../src/logic/planet.js';
-import { BOTS, DATA, RUSTY, VIEW } from './data.js';
+import { BOTS, DATA, LOOKS, RUSTY, VIEW } from './data.js';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
@@ -158,6 +158,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       if (type === 'pointerdown') tell(windowListeners, type, e);
       tell(els[on].listeners, type, e);
     },
+    /** A finger moving anywhere on the page. */
+    movePointer(x, y, id = 1) { tell(windowListeners, 'pointermove', { pointerId: id, clientX: x, clientY: y }); },
     /** Turn the mouse wheel. Away from you is negative, as in browsers. */
     wheel(deltaY, deltaMode = 0) { tell(els.cv3.listeners, 'wheel', { deltaY, deltaMode, preventDefault() {} }); },
     /** Move the captured mouse. */
@@ -172,6 +174,10 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     /** The parts of the meter, one for each region. */
     segments: () => els.map.children,
     click,
+    /** Press a button in the character creator: a choice {part, pick}, or {color} to choose which color to pick. */
+    choose(dataset) { els.creatorParts.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset }) } })); },
+    /** Press Change or Restyle in the Shop. */
+    restyle(make) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { make } }) } })); },
     /** Press an item's button in the Shop. */
     buy(id) {
       const target = { closest: () => ({ dataset: { id } }) };
@@ -211,14 +217,14 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   };
 }
 
-/** Where the golem starts a new game, as saved. */
-export const START = savedPlace(placeFrom(DATA, BASE_FRAME, BOTS.golem.startRightOfBase, 0));
+/** Where the player starts a new game, as saved. */
+export const START = savedPlace(placeFrom(DATA, BASE_FRAME, BOTS.player.startRightOfBase, 0));
 
 const layout = loadGame().junk.map(({ type, region, at }) => ({ type, region, at }));
 /** Every junk piece at the start of the game, in save-file order. */
 export const LAYOUT = layout;
 
-/** An open spot in Rust Flats with nothing near, where makeSave puts the golem. */
+/** An open spot in Rust Flats with nothing near, where makeSave puts the player. */
 const { rocks } = loadGame().see().game;
 export const MIDDLE = (() => {
   for (let bearing = 0; bearing < 360; bearing += 5) for (const away of [7, 9, 11, 13]) {
@@ -227,17 +233,19 @@ export const MIDDLE = (() => {
   }
   throw new Error('No open spot in Rust Flats');
 })();
-/** The golem's frame right after loading a save with this place. */
+/** The player's frame right after loading a save with this place. */
 export const loadedFrame = place => { const { x, y } = localSpot(DATA, BASE_FRAME, readPlace(place)); return moveFrame(DATA, BASE_FRAME, x, y); };
-/** How far a save's golem is from where another one started: [ahead, right] in whole map units, as that one sees it. */
+/** How far a save's player is from where another one started: [ahead, right] in whole map units, as that one sees it. */
 export function movedFrom(place, save) { const { x, y } = localSpot(DATA, loadedFrame(place), readPlace(save)); return [x, y]; }
 /** Checks a move, to within the rounding of saves. */
 export const closeTo = (a, b, room = 1.5) => a.length === b.length && a.every((n, i) => Math.abs(n - b[i]) <= room);
-/** The place this far from another one, on the side away from the crashed ship. A loaded golem looks at the ship, so it looks at that place too. */
+/** The place this far from another one, on the side away from the crashed ship. A loaded player looks at the ship, so it looks at that place too. */
 export function before(at, distance) {
   const frame = frameAt(at), ship = localSpot(DATA, frame, frameTowards(DATA, BASE_FRAME, RUSTY.landmark).at), d = Math.hypot(ship.x, ship.y);
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
 }
+/** The same save as it was in format 4, when there were helper bots and no looks. */
+export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, ...save }, helpers = 0) { return { ...save, helpers }; }
 /** Right on top of a place. */
 export const on = at => savedPlace(at);
 
@@ -245,7 +253,8 @@ export const on = at => savedPlace(at);
 export function makeSave({ left = layout.keys(), ...changes } = {}) {
   const keep = new Set(left);
   return {
-    cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0,
+    cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0,
+    golemCargo: 0, golemPieces: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
     ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, ...changes,
   };

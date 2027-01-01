@@ -1,4 +1,4 @@
-/* The Belly: how much junk the golem can carry. */
+/* The Belly: how much junk the player can carry. */
 
 export const bellyCapacity = (data, save) => data.upgrades.belly.capacity[save.belly];
 export const fitsInBelly = (data, save, type) => save.slots + data.junk.types[type].space <= bellyCapacity(data, save);
