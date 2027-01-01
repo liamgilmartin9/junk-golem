@@ -223,6 +223,7 @@ Avoid:
 - 2026-12-31: Tool ladder inspired by *A Game About Needle In A Haystack* and *Clean the Moon*, with cube towers, rare finds, and a planet meter.
 - 2026-12-31: Clean planets to 100%, then build a cozy home base, bot factories, cube farms, and workshops. Old planets require return visits and get progressively prettier.
 - 2026-12-31: Rare finds are life samples used to regrow each planet. Restoration combines cleaning and regrowing life.
+- 2027-01-01: The game can be added to an iPhone home screen, with its own icon (the golem's face) and full screen. Offline play is not included yet.
 
 ## Known bugs
 

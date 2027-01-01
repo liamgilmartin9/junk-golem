@@ -5,6 +5,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Junk Golem</title>
+<!-- Add to Home Screen: full screen, with its own icon. These files are in public/. -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#16231d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Junk Golem">
 <meta name="claude:search" content="A small first-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and watch each zone turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,10 +41,10 @@ button{font:inherit;font-weight:700;min-height:44px;border:0;border-radius:12px;
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 button:disabled{background:#4a5a4d;color:#9fab9b;cursor:default}
 button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line)}
-.over{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5}
+.over{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:5;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 .over.on{display:flex}
-.sheet{background:var(--panel);width:100%;max-width:640px;max-height:82dvh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px 22px}
-.card{align-self:center;border-radius:20px;margin:16px;max-width:420px;text-align:center;padding:22px 20px}
+.sheet{background:var(--panel);width:100%;max-width:640px;max-height:82dvh;overflow:auto;border-radius:20px 20px 0 0;padding:14px 16px calc(env(safe-area-inset-bottom) + 22px)}
+.card{align-self:center;border-radius:20px;margin:16px 16px calc(env(safe-area-inset-bottom) + 16px);max-width:420px;text-align:center;padding:22px 20px}
 .sheet h2{margin:0;font-size:24px;line-height:1.1;color:var(--acc)}
 .sheet h3{margin:14px 0 2px;font-size:15px;color:var(--mut);font-weight:700}
 .top{display:flex;align-items:center;gap:10px}
@@ -89,7 +98,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #knob{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;background:#fff9}
 .touch #collectBtn{display:block;position:absolute;width:92px;height:92px;padding:0;border-radius:50%;right:calc(env(safe-area-inset-right) + 24px);bottom:calc(env(safe-area-inset-bottom) + 100px);pointer-events:auto;touch-action:none;border:3px solid #16231d66}
 #collectBtn.on{filter:brightness(1.2);transform:scale(.94)}
-#stats{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 150px);font:12px/1.4 ui-monospace,monospace;white-space:pre;background:#000a;padding:4px 8px;border-radius:6px}
+#stats{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 150px);font:12px/1.4 ui-monospace,monospace;white-space:pre;background:#000a;padding:4px 8px;border-radius:6px}
 #stats:empty{display:none}
 @media(min-width:600px){.v3{--hud:calc(env(safe-area-inset-top) + 60px)}}
 @media(max-height:480px){
