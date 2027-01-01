@@ -68,6 +68,8 @@ In your phone's browser, sign in at dash.cloudflare.com, then:
 5. Open the project and find its `workers.dev` route, on the **Domains** tab under **Worker URL** (some screens show it under Settings, Domains & Routes). Turn **Production** on for the game's link, and **Preview** on for a link per pull request.
 6. Open the `workers.dev` link, then put it on your home screen (next part).
 
+If the live link stops updating, check Cloudflare → Settings → Build says the Git repository is connected, then merge any small change to main.
+
 ### Put it on your iPhone home screen
 
 1. Open the link in Safari, then tap **Share**, then **Add to Home Screen**. If you see **Open as Web App**, leave it on.
