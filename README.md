@@ -102,3 +102,4 @@ Good to know:
 - `vendor/three/`: Three.js, which draws the 3D. The build puts it inside `index.html`.
 
 `npm test` checks the game, including that `index.html` is up to date. `npm run test:purity` (part of `npm test`) checks that the rule files don't touch the page, storage, timers, the clock or `Math.random`. `npm run test:break` checks the tests.
+Live build check: January 1, 2027.
