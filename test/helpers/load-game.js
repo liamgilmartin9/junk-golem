@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import { BASE_FRAME, distanceBetween, frameAt, frameTowards, localSpot, moveFrame, placeFrom, readPlace, savedPlace } from '../../src/logic/planet.js';
-import { BOTS, DATA, RUSTY, VIEW } from './data.js';
+import { BOTS, DATA, LOOKS, RUSTY, VIEW } from './data.js';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
@@ -158,6 +158,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       if (type === 'pointerdown') tell(windowListeners, type, e);
       tell(els[on].listeners, type, e);
     },
+    /** A finger moving anywhere on the page. */
+    movePointer(x, y, id = 1) { tell(windowListeners, 'pointermove', { pointerId: id, clientX: x, clientY: y }); },
     /** Turn the mouse wheel. Away from you is negative, as in browsers. */
     wheel(deltaY, deltaMode = 0) { tell(els.cv3.listeners, 'wheel', { deltaY, deltaMode, preventDefault() {} }); },
     /** Move the captured mouse. */
@@ -172,6 +174,10 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     /** The parts of the meter, one for each region. */
     segments: () => els.map.children,
     click,
+    /** Press a button in the character creator: a choice {part, pick}, or {color} to choose which color to pick. */
+    choose(dataset) { els.creatorParts.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset }) } })); },
+    /** Press Change or Restyle in the Shop. */
+    restyle(make) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { make } }) } })); },
     /** Press an item's button in the Shop. */
     buy(id) {
       const target = { closest: () => ({ dataset: { id } }) };
@@ -238,6 +244,8 @@ export function before(at, distance) {
   const frame = frameAt(at), ship = localSpot(DATA, frame, frameTowards(DATA, BASE_FRAME, RUSTY.landmark).at), d = Math.hypot(ship.x, ship.y);
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
 }
+/** The same save as it was in format 4, when there were helper bots and no looks. */
+export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, ...save }, helpers = 0) { return { ...save, helpers }; }
 /** Right on top of a place. */
 export const on = at => savedPlace(at);
 
@@ -245,7 +253,8 @@ export const on = at => savedPlace(at);
 export function makeSave({ left = layout.keys(), ...changes } = {}) {
   const keep = new Set(left);
   return {
-    cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0,
+    cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0,
+    golemCargo: 0, golemPieces: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
     ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, ...changes,
   };

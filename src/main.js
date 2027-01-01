@@ -13,7 +13,8 @@ function start(data){
   applySave(d);
   if(view3d)start3d();
   if(!view3d)showDragControls();
-  if(!G.save.seen)$('intro').classList.add('on');
+  if(!G.save.made)creatorIfNew();
+  else if(!G.save.seen)$('intro').classList.add('on');
   window.claude?.hot?.snapshot?.(()=>backup?{state:packSave(G),backup}:{state:packSave(G)});
   requestAnimationFrame(loop);
 }

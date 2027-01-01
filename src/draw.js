@@ -16,14 +16,24 @@ function drawJunk(j){
 }
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 
-function drawBot(x,y,a,s,main){
+const lookColor=(who,part)=>choicesFor(DATA,who,part)[G.save[LOOK_OF[who]][part]].color;
+/* the astronaut from above: backpack, arms, helmet and visor */
+function drawAstronaut(a){
+  cx.save();cx.rotate(a);
+  cx.fillStyle=lookColor('astronaut','secondary');rr(-19,-10,12,20,4);cx.fill();
+  if(G.save.scoop){const w=8+G.save.scoop*3;cx.fillStyle='#7b6447';cx.fillRect(4,9,16,3);cx.fillStyle='#8f9592';cx.fillRect(19,10-w/2,7,w)}
+  cx.fillStyle=lookColor('astronaut','primary');for(const side of[-1,1]){cx.beginPath();cx.ellipse(4,side*12,7,4.5,0,0,6.28);cx.fill()}
+  cx.beginPath();cx.arc(0,0,13,0,6.28);cx.fill();cx.strokeStyle='#3a342e';cx.lineWidth=2;cx.stroke();
+  cx.fillStyle=lookColor('astronaut','visor');cx.beginPath();cx.ellipse(7,0,5,9,0,0,6.28);cx.fill();
+  cx.restore();
+}
+function drawBot(x,y,a,s,paint,trim){
   cx.save();cx.translate(x,y);cx.rotate(a);cx.scale(s,s);
   cx.fillStyle='#2b2a28';cx.fillRect(-14,-19,26,7);cx.fillRect(-14,12,26,7);
   cx.strokeStyle='#8d9599';cx.lineWidth=5;cx.beginPath();cx.arc(10,0,11,-1.2,1.2);cx.stroke();
-  cx.fillStyle=main?'#f2b632':'#7fd0c8';cx.beginPath();cx.arc(0,0,14,0,6.28);cx.fill();
+  cx.fillStyle=trim;cx.fillRect(-20,-10,9,20);cx.fillStyle=paint;rr(-13,-13,26,26,4);cx.fill();
   cx.strokeStyle='#5c4510';cx.lineWidth=2;cx.stroke();
-  cx.fillStyle='#fff8d8';cx.beginPath();cx.arc(6,0,4.5,0,6.28);cx.fill();
-  cx.fillStyle='#3b3a36';cx.beginPath();cx.arc(-5,0,3,0,6.28);cx.fill();
+  cx.fillStyle='#fff8d8';for(const side of[-1,1]){cx.beginPath();cx.arc(8,side*6,3.5,0,6.28);cx.fill()}
   cx.restore();
 }
 
@@ -33,7 +43,7 @@ const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.eas
 
 /* The view from above: the ground around the player, laid out flat. */
 function draw(){
-  const {save:S,player:p,helpers:hs,junk,time}=G;
+  const {save:S,player:p,companion:h,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
   const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
   const near=at=>isNear(at,p.at,nearby)?fromPlayer(at):null;
@@ -76,10 +86,10 @@ function draw(){
 
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  for(const h of hs){const at=near(h.at);if(!at)continue;drawBot(at.x,at.y,h.a+turnFrom(h),.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}
+  {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
-  drawBot(0,0,p.a,1,1);
+  drawAstronaut(p.a);
   const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 
   for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}

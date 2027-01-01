@@ -7,9 +7,9 @@ import path from 'node:path';
 // The rules in logic/ come first.
 const SCRIPTS = [
   'logic/random.js', 'logic/planet.js', 'logic/regions.js', 'logic/layout.js', 'logic/moves.js', 'logic/driving.js', 'logic/belly.js', 'logic/magnet.js', 'logic/collecting.js', 'logic/aiming.js', 'logic/reaching.js', 'logic/looking.js', 'logic/camera.js',
-  'logic/squish.js', 'logic/helpers.js', 'logic/windmills.js', 'logic/saving-up.js', 'logic/upgrades.js', 'logic/old-rusty.js', 'logic/flat-rusty.js', 'logic/save-format.js', 'logic/game.js',
-  'config.js', 'state.js', 'input.js', 'map.js', 'feedback.js', 'shop.js', 'saves.js', 'game.js', 'draw.js',
-  'shapes3d.js', 'scene3d.js', 'player3d.js', 'input3d.js', 'draw3d.js', 'main.js',
+  'logic/squish.js', 'logic/companion.js', 'logic/looks.js', 'logic/windmills.js', 'logic/saving-up.js', 'logic/upgrades.js', 'logic/old-rusty.js', 'logic/flat-rusty.js', 'logic/old-helpers.js', 'logic/save-format.js', 'logic/game.js',
+  'config.js', 'state.js', 'input.js', 'map.js', 'feedback.js', 'shop.js', 'creator.js', 'saves.js', 'game.js', 'draw.js',
+  'shapes3d.js', 'scene3d.js', 'figures3d.js', 'player3d.js', 'golem3d.js', 'input3d.js', 'draw3d.js', 'main.js',
 ];
 
 /** The rule files are modules, so tests can load them. In the page all files share one script, so this takes out `import` lines and the word `export`. */

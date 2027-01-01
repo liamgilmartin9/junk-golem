@@ -1,8 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { frameAt, placeFrom } from '../src/logic/planet.js';
+import { runGolem } from '../src/logic/companion.js';
+import { loadSave, newGame } from '../src/logic/game.js';
+import { layoutJunk } from '../src/logic/layout.js';
+import { seededRandom } from '../src/logic/random.js';
+import { BASE_FRAME, distanceBetween, frameAt, frameTowards, placeFrom } from '../src/logic/planet.js';
 import { closeTo, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { BOTS, DATA, JUNK, UPGRADES, levels, top } from './helpers/data.js';
+import { BOTS, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
@@ -39,20 +43,36 @@ test(`Windmills make ${UPGRADES.wind.cubesPerSecond} cubes per second per level`
   });
 });
 
-test(`Helper bots collect up to your Scoop level, never past ${JUNK.tierNames[BOTS.helper.maxTier]}, and haul it home`, () => {
-  const earned = (type, scoop, squish = 0) => {
-    // The player waits far away with a full Belly, so only the helper can work.
-    const game = loadGame({ save: makeSave({ left: [first(type)], helpers: 1, scoop, squish, slots: UPGRADES.belly.capacity[0], }) });
-    game.run(90);
+test(`The golem collects cans at first, up to ${JUNK.tierNames.at(UPGRADES.golemTier.tier.at(-1))} with better grabbers, never past your Scoop, and hauls them home`, () => {
+  const earned = (type, scoop, golemTier, squish = 0) => {
+    // The player stands nearby with a full Backpack, so only the golem can work.
+    const { at } = LAYOUT[first(type)];
+    const game = loadGame({ save: makeSave({ left: [first(type)], golemTier, scoop, squish, slots: UPGRADES.belly.capacity[0], ...on(placeFrom(DATA, frameAt(at), 0, 200)) }) });
+    game.run(70);
     return game.save().cubes;
   };
-  const { box, tire } = JUNK.types;
-  assert.equal(earned('box', box.tier - 1), 0);
-  assert.equal(earned('box', box.tier), box.value);
-  assert.equal(earned('tire', tire.tier, 1), Math.round(tire.value * UPGRADES.squish.multiplier[1]), 'the Squisher multiplier counts for helpers too');
-  const tooBig = Object.keys(JUNK.types).filter(type => JUNK.types[type].tier === BOTS.helper.maxTier + 1);
+  const { box, can, tire } = JUNK.types;
+  assert.equal(earned('can', 0, 0), can.value);
+  assert.equal(earned('box', box.tier, 0), 0, 'its grabber is too small');
+  assert.equal(earned('box', 0, 1), 0, 'the Scoop is too small');
+  assert.equal(earned('box', box.tier, 1), box.value);
+  assert.equal(earned('tire', tire.tier, 2, 1), Math.round(tire.value * UPGRADES.squish.multiplier[1]), 'the Squisher multiplier counts for the golem too');
+  const tooBig = Object.keys(JUNK.types).filter(type => JUNK.types[type].tier === UPGRADES.golemTier.tier.at(-1) + 1);
   assert.ok(tooBig.length);
-  for (const type of tooBig) assert.equal(earned(type, top('scoop')), 0, type);
+  for (const type of tooBig) assert.equal(earned(type, top('scoop'), top('golemTier')), 0, type);
+});
+
+test('on the real Rusty the golem finds its way home past the rocks from every pile, and follows the player everywhere', () => {
+  const { rocks } = loadGame().see().game, big = layoutJunk(DATA, seededRandom(RUSTY.layout.seed));
+  const g = loadSave(DATA, newGame(DATA, big.slice(0, 1), rocks), makeSave({ scoop: 4 }));
+  const walk = (game, seconds, until) => { let climbed = false; for (let i = 0; i < seconds * 20; i++) { game = runGolem(DATA, game, { move: { x: 0, y: 0 }, dt: 0.05 }).game; climbed ||= game.companion.climb > 0; if (until(game)) return { game, climbed, seconds: i / 20 }; } return null; };
+  for (const pile of RUSTY.regions.flatMap(r => r.piles)) {
+    const frame = frameTowards(DATA, BASE_FRAME, pile), straight = distanceBetween(DATA, frame.at, BASE_FRAME.at) / UPGRADES.golemSpeed.speed[0];
+    const home = walk({ ...g, player: { ...g.player, ...frame }, companion: { ...g.companion, ...frame }, save: { ...g.save, golemPieces: 2, golemCargo: 2 } }, straight * 1.5 + 10, now => !now.save.golemPieces);
+    assert.ok(home && !home.climbed, `home from ${JSON.stringify(pile)}`);
+    const back = walk(home.game, straight * 1.5 + 10, now => distanceBetween(DATA, now.companion.at, frame.at) < 100);
+    assert.ok(back && !back.climbed, `back to ${JSON.stringify(pile)}`);
+  }
 });
 
 test('Magnet Arm pulls in metal junk you can carry, and nothing else', () => {

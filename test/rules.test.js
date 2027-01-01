@@ -7,7 +7,7 @@ import { canScoop, collectJunk } from '../src/logic/collecting.js';
 import { bellyCapacity, fitsInBelly } from '../src/logic/belly.js';
 import { drivePlayer } from '../src/logic/driving.js';
 import { STEPS, loadSave, newGame, startOver } from '../src/logic/game.js';
-import { chooseTarget, runHelpers } from '../src/logic/helpers.js';
+import { chooseJunk, runGolem, steerAround } from '../src/logic/companion.js';
 import { layoutJunk, layoutPlants } from '../src/logic/layout.js';
 import { magnetPulls } from '../src/logic/magnet.js';
 import { moveFromDrag, moveFromKeys } from '../src/logic/moves.js';
@@ -23,7 +23,10 @@ import { DATA } from './helpers/data.js';
 const TINY = freeze({
   bots: {
     player: { reach: 20, bodyRadius: 10, turnSpeed: 5, startRightOfBase: 50 },
-    helper: { speed: 100, maxTier: 1, reach: 5, dropOffRadius: 30, waitingCircle: 40 },
+    companion: {
+      reach: 5, bodyRadius: 10, turnSpeed: 5, dropOffRadius: 30, grabSeconds: 0.2, workRadius: 300, leash: 700, leaveForPlayer: 40,
+      follow: { distance: 40, side: 180, slack: 30, hurry: 1.5 }, lookAhead: 200, roomAroundRocks: 5, stuckSeconds: 1, climbSeconds: 1,
+    },
   },
   junk: {
     types: {
@@ -45,13 +48,16 @@ const TINY = freeze({
     layout: { seed: 1, triesPerPiece: 40, closeness: 1.2, clearAroundBase: 140, clearAroundWindmills: 40, triesForRocks: 50, gapAroundRocks: 10, gapAtBorders: 10, plants: 8, stones: 4 },
   },
   view3d: { camera: { defaultZoom: 50 } },
+  looks: DATA.looks, species: DATA.species,
   oldrusty: { junk: [[{ type: 'cup', count: 99 }]], topLevels: {} },
   upgrades: {
     scoop: { name: 'Scoop', costs: [10, 20] },
     belly: { name: 'Belly', costs: [10], capacity: [4, 8] },
     wheels: { name: 'Wheels', costs: [10], speed: [100, 200] },
     squish: { name: 'Squisher', costs: [10, 20], multiplier: [1, 1.5, 2.25] },
-    helper: { name: 'Helper bot', costs: [10, 20] },
+    golemTier: { name: 'Grabber', costs: [10, 20], tier: [0, 1, 1] },
+    golemCarry: { name: 'Bin', costs: [30], pieces: [2, 3] },
+    golemSpeed: { name: 'Golem wheels', costs: [40], speed: [100, 200] },
     wind: { name: 'Windmill', costs: [10, 20], cubesPerSecond: 0.5 },
     magnet: { name: 'Magnet Arm', costs: [10], range: 100, pullSpeed: 50, extraReach: 5 },
   },
@@ -62,10 +68,10 @@ const P = (x, y = 500) => placeFrom(TINY, BASE_FRAME, x - 100, y - 500);
 const X = ({ at }) => localSpot(TINY, BASE_FRAME, at).x + 100;
 const near = (a, b) => assert.ok(Math.abs(a - b) < 0.01, `${a} is not ${b}`);
 const piece = (type, x, y = 500) => ({ type, at: P(x, y), region: x < 1000 ? 0 : 1, r: 10, rot: 0, alive: 1 });
-/** A game with this junk and these changes to the save, and the player at x, y. Any rule that changes it instead of returning a new one throws an error. */
-function game({ junk = [piece('cup', 900), piece('sofa', 1900)], x = 500, rocks = [], helpers, ...save } = {}) {
-  const g = loadSave(TINY, newGame(TINY, junk, rocks), { ...save, helpers: helpers?.length ?? 0 });
-  return freeze({ ...g, player: { ...moveFrame(TINY, BASE_FRAME, x - 100, 0), a: 0 }, region: regionAt(TINY, P(x)), helpers: helpers?.map(({ x: hx = 100, ...h }) => ({ ...moveFrame(TINY, BASE_FRAME, hx - 100, 0), a: 0, target: null, carry: 0, ...h })) ?? [] });
+/** A game with this junk and these changes to the save, the player at x and the golem 40 behind them, or as in `golem`. Any rule that changes it instead of returning a new one throws an error. */
+function game({ junk = [piece('cup', 900), piece('sofa', 1900)], x = 500, rocks = [], golem: { x: golemX = x - 40, ...golem } = {}, ...save } = {}) {
+  const g = loadSave(TINY, newGame(TINY, junk, rocks), save);
+  return freeze({ ...g, player: { ...moveFrame(TINY, BASE_FRAME, x - 100, 0), a: 0 }, region: regionAt(TINY, P(x)), companion: { ...g.companion, ...moveFrame(TINY, BASE_FRAME, golemX - 100, 0), a: 0, ...golem } });
 }
 const STILL = { x: 0, y: 0 };
 const types = events => events.map(e => e.type);
@@ -194,37 +200,86 @@ test('rule: taking junk cleans its region, then the planet, and says so once', (
   assert.deepEqual(types(takeJunk(TINY, { ...two.game, save: { ...two.game.save, done: 1 } }, 2).events), ['regionCleaned'], 'a finished planet is not finished again');
 });
 
-test('rule: helpers choose the nearest junk they can carry that no other helper is going to', () => {
-  const junk = [piece('cup', 600), piece('cup', 300), piece('sofa', 200), piece('bus', 150)];
-  const choose = (scoop, others = []) => chooseTarget(TINY, game({ junk, scoop, helpers: [{}, ...others] }), 0);
-  assert.equal(choose(0), 1);
-  assert.equal(choose(1), 2);
-  assert.equal(choose(2), 2, 'never past their own top tier');
-  const far = [piece('cup', 1200), piece('cup', 300)], from = scoop => chooseTarget(TINY, game({ junk: far, scoop, helpers: [{ x: 1100 }] }), 0);
-  assert.deepEqual([from(0), from(1)], [1, 0], 'never in a closed region');
-  assert.equal(choose(0, [{ target: 1 }]), 0);
-  assert.equal(choose(0, [{ target: 1 }, { target: 0 }]), null);
+test('rule: the golem goes to the nearest junk it can lift near the player, and leaves alone what is right next to them', () => {
+  const junk = [piece('cup', 760), piece('cup', 700), piece('sofa', 620), piece('bus', 590), piece('cup', 520)];
+  const choose = changes => chooseJunk(TINY, game({ junk, ...changes }));
+  assert.equal(choose(), 1);
+  assert.equal(choose({ scoop: 2 }), 1, 'only cups without a better grabber');
+  assert.equal(choose({ golemTier: 1 }), 1, 'and only what the player can lift');
+  assert.equal(choose({ scoop: 1, golemTier: 1 }), 2);
+  assert.equal(choose({ scoop: 2, golemTier: 2 }), 2, 'never past its own tier');
+  assert.equal(chooseJunk(TINY, game({ junk: [piece('cup', 1010)], x: 900 })), null, 'never in a closed region');
+  assert.equal(chooseJunk(TINY, game({ junk: [piece('cup', 1010)], x: 900, scoop: 1 })), 0);
 });
 
-test('rule: a helper fetches junk, brings it home and is paid with the multiplier', () => {
-  const start = game({ junk: [piece('cup', 300), piece('sofa', 1900)], squish: 1, helpers: [{ x: 288 }] });
-  const got = runHelpers(TINY, start, { dt: 0.05 });
-  assert.deepEqual(got.events, [{ type: 'helperCollected', at: P(300) }, { type: 'regionCleaned', region: 0 }]);
-  near(X(got.game.helpers[0]), 293);
-  assert.deepEqual([got.game.helpers[0].carry, got.game.helpers[0].target], [2, null]);
-  assert.equal(got.game.junk[0].alive, 0);
-  const home = runHelpers(TINY, game({ squish: 1, helpers: [{ x: 120, carry: 2 }] }), { dt: 0.05 });
-  assert.deepEqual(home.events, [{ type: 'helperDelivered', cubes: 3 }]);
-  assert.equal(home.game.save.cubes, 3);
-  assert.equal(home.game.helpers[0].carry, 0);
+test('rule: the golem goes on with its pile when the player walks home, comes along to a new one, and never stays far behind', () => {
+  const junk = [piece('cup', 800), piece('cup', 150)], choose = (x, more = {}) => chooseJunk(TINY, game({ junk, x, golem: { x: 780 }, ...more }));
+  assert.equal(choose(700), 0);
+  assert.equal(choose(480, { junk: [junk[0]] }), 0, 'the player is gone, but the golem is still at the pile');
+  assert.equal(choose(300), 1, 'there is junk where the player is now');
+  assert.equal(choose(90, { junk: [junk[0]] }), null, 'the player is too far away');
 });
 
-test('rule: a helper picks something else when its junk is gone, and waits by the base when nothing is left', () => {
-  const g = game({ junk: [piece('cup', 300), piece('cup', 700)], helpers: [{ target: 0 }] });
-  assert.equal(runHelpers(TINY, takeJunk(TINY, g, 0).game, { dt: 0.1 }).game.helpers[0].target, 1);
-  const idle = runHelpers(TINY, game({ alive: '00', helpers: [{}] }), { dt: 0.1 }).game.helpers[0];
-  assert.equal(idle.target, null);
-  near(X(idle), 110); // heads for the circle around the base
+test('rule: the golem fills its bin, brings it home, and is paid with the multiplier', () => {
+  const step = (g, dt = 0.05) => runGolem(TINY, g, { move: STILL, dt });
+  const start = game({ junk: [piece('cup', 600), piece('cup', 640), piece('sofa', 1900)], squish: 1, golem: { x: 582 } });
+  const got = step(start);
+  assert.deepEqual(got.events, [{ type: 'golemCollected', at: P(600) }]);
+  assert.deepEqual([got.game.save.golemPieces, got.game.save.golemCargo, got.game.companion.target, got.game.companion.busy], [1, 2, null, 0.2]);
+  assert.deepEqual([got.game.junk[0].alive, got.game.save.cargo], [0, 0], 'it has its own bin');
+  assert.equal(X(step(got.game).game.companion), X(got.game.companion), 'picking up takes a moment');
+  let g = got.game; const events = [];
+  for (let i = 0; i < 300; i++) { const r = step(g); g = freeze(r.game); events.push(...r.events); if (g.companion.homing) assert.equal(g.save.golemPieces, 2, 'not before it is full'); }
+  assert.deepEqual(events.map(e => e.type), ['golemCollected', 'regionCleaned', 'golemDelivered']);
+  assert.deepEqual([g.save.cubes, g.save.golemPieces, g.save.golemCargo], [6, 0, 0], '4 times 1.5');
+  assert.ok(Math.abs(X(g.companion) - 460) < 35, 'and it is back with the player');
+});
+
+test('rule: a bin that is not full goes home too when nothing is left, and a full one does not pick up more', () => {
+  const none = { junk: [piece('sofa', 1900)], golemCargo: 2, golemPieces: 1 };
+  assert.equal(runGolem(TINY, game(none), { move: STILL, dt: 0.1 }).game.companion.homing, true);
+  near(X(runGolem(TINY, game(none), { move: STILL, dt: 0.1 }).game.companion), 450);
+  near(X(runGolem(TINY, game({ ...none, golemSpeed: 1 }), { move: STILL, dt: 0.1 }).game.companion), 440);
+  const full = runGolem(TINY, game({ junk: [piece('cup', 600)], golemCargo: 4, golemPieces: 2, golem: { x: 600 } }), { move: STILL, dt: 0.1 });
+  assert.deepEqual([full.events, full.game.companion.homing], [[], true]);
+  assert.equal(types(runGolem(TINY, game({ junk: [piece('cup', 600)], golemCargo: 4, golemPieces: 2, golemCarry: 1, golem: { x: 600 } }), { move: STILL, dt: 0.1 }).events)[0], 'golemCollected', 'a bigger bin has room');
+});
+
+test('rule: the golem picks something else when its junk is gone', () => {
+  const g = game({ junk: [piece('cup', 600), piece('cup', 700)], golem: { target: 0 } });
+  assert.equal(runGolem(TINY, takeJunk(TINY, g, 0).game, { move: STILL, dt: 0.1 }).game.companion.target, 1);
+});
+
+test('rule: with nothing to do the golem follows the player, faster than they walk, and then stands still', () => {
+  let g = game({ junk: [piece('sofa', 1900)], wheels: 1, golem: { x: 200 } });
+  assert.ok(Math.abs(X(runGolem(TINY, g, { move: STILL, dt: 0.1 }).game.companion) - 230) < 0.01, '1.5 times the speed of the player');
+  for (let i = 0; i < 40; i++) g = runGolem(TINY, g, { move: STILL, dt: 0.1 }).game;
+  near(X(g.companion), X(runGolem(TINY, g, { move: STILL, dt: 0.1 }).game.companion));
+  assert.ok(Math.abs(X(g.companion) - 460) < 5 && g.companion.resting);
+});
+
+test('rule: the golem walks around rocks instead of getting stuck', () => {
+  const walk = rocks => { // from far behind the player, with the rocks exactly in between
+    let g = game({ junk: [piece('sofa', 1900)], x: 800, rocks, golem: { x: 200 } }), closest = Infinity, climbed = false;
+    for (let i = 0; i < 200 && !(i && g.companion.resting); i++) { g = runGolem(TINY, g, { move: STILL, dt: 0.1 }).game; closest = Math.min(closest, ...rocks.map(r => distanceBetween(TINY, g.companion.at, r.at) - r.r)); climbed ||= g.companion.climb > 0; }
+    return { arrived: Math.abs(X(g.companion) - 760) < 30, closest, climbed, seconds: g.time };
+  };
+  for (const rocks of [[{ at: P(480), r: 60 }], [{ at: P(480), r: 150 }], [{ at: P(400, 490), r: 50 }, { at: P(600, 540), r: 60 }]]) {
+    const { arrived, climbed, closest } = walk(rocks);
+    assert.ok(arrived && !climbed && closest >= 10 - 1e-3, `arrived ${arrived}, climbed ${climbed}, came as close as ${closest}`);
+  }
+  const one = [{ at: P(480), r: 60 }], from = game({ rocks: one, golem: { x: 400 } });
+  assert.ok(Math.abs(steerAround(TINY, from, from.companion, 0, 300).angle) > 0.5);
+  assert.equal(steerAround(TINY, from, from.companion, Math.PI, 300).angle, Math.PI, 'a rock behind it does not matter');
+  assert.equal(steerAround(TINY, from, from.companion, 0, 4).angle, 0, 'nor one behind its goal');
+});
+
+test('rule: a golem that still gets stuck climbs over after a moment', () => {
+  // A wall without any gaps.
+  const wall = Array.from({ length: 21 }, (_, i) => ({ at: P(500, 500 + (i - 10) * 50), r: 40 }));
+  let g = game({ junk: [piece('sofa', 1900)], x: 800, rocks: wall, golem: { x: 200 } });
+  for (let i = 0; i < 400 && !(i && g.companion.resting); i++) g = runGolem(TINY, g, { move: STILL, dt: 0.1 }).game;
+  assert.ok(Math.abs(X(g.companion) - 760) < 30, `ended at ${X(g.companion)}`);
 });
 
 test('rule: windmills pay whole cubes and keep the rest for later', () => {
@@ -247,15 +302,9 @@ test('rule: buying takes the cubes and adds one level, or does nothing', () => {
   assert.equal(canBuy(TINY, { scoop: 0, cubes: 10 }, 'scoop'), true);
 });
 
-test('rule: a bought helper bot appears at the base, and the others stay where they are', () => {
-  const after = buyUpgrade(TINY, game({ cubes: 30, helpers: [{ x: 700 }] }), 'helper');
-  assert.equal(after.save.helpers, 2);
-  assert.deepEqual(after.helpers.map(h => Math.round(X(h))), [700, 100]);
-});
-
 test('rule: one frame runs every step, using only the time and moves it is given', () => {
   const play = () => {
-    let g = game({ junk: [piece('cup', 540), piece('sofa', 1900)], wind: 1, helpers: [{}] });
+    let g = game({ junk: [piece('cup', 540), piece('sofa', 1900)], wind: 1 });
     const events = [];
     for (let i = 0; i < 100; i++) {
       for (const step of STEPS) {
@@ -274,9 +323,9 @@ test('rule: one frame runs every step, using only the time and moves it is given
 });
 
 test('rule: starting over puts all junk back and keeps nothing bought', () => {
-  const g = startOver(TINY, game({ cubes: 9, scoop: 2, helpers: [{}], alive: '01', done: 1 }));
-  assert.deepEqual(g.save, { ...newGame(TINY, []).save, seen: 1 });
-  assert.deepEqual([g.junk.map(j => j.alive), g.helpers, g.cleared, distanceBetween(TINY, g.player.at, P(150)) < 100], [[1, 1], [], [0, 0], true]);
+  const g = startOver(TINY, game({ cubes: 9, scoop: 2, golemTier: 2, golemPieces: 1, golemCargo: 2, made: 1, alive: '01', done: 1, look: { ...DATA.looks.astronaut.start, species: 'tinkerkin', visor: 'pink' } }));
+  assert.deepEqual(g.save, { ...newGame(TINY, []).save, seen: 1, look: { ...DATA.looks.astronaut.start, visor: 'pink' } }, 'the look stays, except a species that is locked again');
+  assert.deepEqual([g.junk.map(j => j.alive), g.cleared, distanceBetween(TINY, g.player.at, P(150)) < 100], [[1, 1], [0, 0], true]);
 });
 
 test('rule: seeded randomness repeats, and stays from 0 up to 1', () => {

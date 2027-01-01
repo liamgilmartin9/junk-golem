@@ -27,8 +27,9 @@ const treeSpots=deco.filter(d=>d.k===2);
 const HERE={x:0,y:0}; // the player, in its own frame
 let followAt=null,shownOpen=-1;
 function draw3d(dt){
-  const {camera,here,renderer,scene}=view,{player:p,helpers,junk,save:S,time}=G;
+  const {camera,here,renderer,scene}=view,{player:p,junk,save:S,time}=G;
   freeMouseForMenus();
+  if(making){drawStudio(dt);return}
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
@@ -45,7 +46,7 @@ function draw3d(dt){
   scene.updateMatrixWorld();
   // The haze starts behind the player, so zooming out doesn't hide it.
   scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
-  drawPlayer(dt);drawShip(p);
+  drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   fillAllNear(p,cam.at.y);
@@ -53,14 +54,6 @@ function draw3d(dt){
   view.poles.count=view.blades.count=S.wind;
   for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
   view.blades.instanceMatrix.needsUpdate=true;
-
-  let loads=0;
-  helpers.forEach((h,i)=>{
-    view.helpers.setMatrixAt(i,onGround(h,Math.abs(Math.sin(time*9+i))*1.5,-h.a));
-    if(h.carry)view.loads.setMatrixAt(loads++,spotMatrix);
-  });
-  view.helpers.count=helpers.length;view.loads.count=loads;
-  view.helpers.instanceMatrix.needsUpdate=view.loads.instanceMatrix.needsUpdate=true;
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
@@ -110,7 +103,7 @@ function placeAim(i,dt){
   $('aimAt').style.transform='translate('+across.toFixed(1)+'px,'+(-side(aimShown.y)*view.height).toFixed(1)+'px)';
 }
 
-const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Belly full'};
+const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Backpack full'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);

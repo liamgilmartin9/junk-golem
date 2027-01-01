@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_FRAME, frameTowards, savedPlace } from '../src/logic/planet.js';
 import { loadGame, makeSave, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
+import { SAVE_VERSION } from '../src/logic/save-format.js';
 import { DATA, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
 const FULL = UPGRADES.belly.capacity.at(-1);
@@ -9,9 +10,10 @@ const percentClean = left => Math.floor(100 * (1 - left / TOTAL_JUNK));
 const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7] });
 const OTHER = makeSave({
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
-  squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),
+  squish: top('squish'), golemTier: top('golemTier'), golemCarry: 1, golemSpeed: top('golemSpeed'), golemCargo: 90, golemPieces: UPGRADES.golemCarry.pieces[1], look: { species: 'tinkerkin', body: 'slim', primary: 'plum', secondary: 'sand', accent: 'bone', helmet: 'crest', visor: 'pink', backpack: 'trunk' },
+  golemLook: { body: 'telly', paint: 'lagoon', trim: 'coal', eyes: 'blue', extra: 'cone' }, done: 1, wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),
 });
-const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 4, save, ...extra });
+const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: SAVE_VERSION, save, ...extra });
 
 test('Save to file downloads a file that loads on another device', async () => {
   const from = loadGame({ save: OTHER });
@@ -41,7 +43,7 @@ test('if copying is blocked, the text appears in the box to copy by hand', async
 });
 
 test('importing updates the running game right away', () => {
-  const game = loadGame({ save: makeSave({ cubes: 1, helpers: 0 }) });
+  const game = loadGame({ save: makeSave({ cubes: 1 }) });
   game.importText(asText(OTHER));
   assert.equal(game.text('cubes'), '4321');
   assert.equal(game.text('belly'), `${FULL}/${FULL}`);
@@ -52,16 +54,17 @@ test('importing updates the running game right away', () => {
 
 test('regions already clean in the imported save count towards finishing Rusty', () => {
   const game = loadGame(); // no region is clean yet
+  game.click('creatorDone'); game.click('go');
   game.importText(asText(makeSave({ left: [0], ...on(LAYOUT[0].at) })));
   game.run(0.05); // picks up the last piece
   assert.equal(game.save().done, 1);
 });
 
-test('helpers from the old game do not stay after importing', () => {
-  const game = loadGame({ save: makeSave({ helpers: top('helper'), left: [0] }) });
-  game.importText(asText(makeSave({ helpers: 0, left: [0] })));
+test('the golem of the old game does not stay after importing', () => {
+  const game = loadGame({ save: makeSave({ golemTier: top('golemTier'), golemPieces: 2, golemCargo: 60, left: [] }) });
+  game.importText(asText(makeSave({ left: [] })));
   game.run(30);
-  assert.equal(game.save().cubes, 0);
+  assert.equal(game.save().cubes, 0, 'nothing in its bin to bring home');
 });
 
 test('importing keeps the current progress in the backup slot first', () => {
@@ -76,7 +79,7 @@ const BAD = {
   'text cut off half way': [asText(OTHER).slice(0, 200), /part of it is missing/],
   'other JSON': ['{"cubes":5}', /isn't a Junk Golem save/],
   'null': ['null', /isn't a Junk Golem save/],
-  'a save from a newer game': [asText(OTHER, { version: 5 }), /newer version/],
+  'a save from a newer game': [asText(OTHER, { version: SAVE_VERSION + 1 }), /newer version/],
   'a missing version': [asText(OTHER, { version: undefined }), /damaged/],
   'no save inside': [asText(null), /damaged/],
   'a missing field': [asText({ ...OTHER, wheels: undefined }), /damaged/],
@@ -84,7 +87,10 @@ const BAD = {
   'negative cubes': [asText({ ...OTHER, cubes: -1 }), /damaged/],
   'half a level': [asText({ ...OTHER, belly: 1.5 }), /damaged/],
   'a Scoop level that does not exist': [asText({ ...OTHER, scoop: top('scoop') + 1 }), /damaged/],
-  'too many helpers': [asText({ ...OTHER, helpers: top('helper') + 1 }), /damaged/],
+  'a golem level that does not exist': [asText({ ...OTHER, golemSpeed: top('golemSpeed') + 1 }), /damaged/],
+  'an overfull golem': [asText({ ...OTHER, golemPieces: 4 }), /damaged/],
+  'a look that does not exist': [asText({ ...OTHER, look: { ...OTHER.look, helmet: 'crown' } }), /damaged/],
+  'a species that is still locked': [asText({ ...OTHER, done: 0 }), /damaged/],
   'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: UPGRADES.belly.capacity[0] + 1 }), /damaged/],
   'a spot off the planet': [asText({ ...OTHER, px: OTHER.px + 300 }), /damaged/],
   'a place in only two numbers': [asText({ ...OTHER, pz: undefined }), /damaged/],

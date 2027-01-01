@@ -28,7 +28,7 @@ test('a real junk-golem-v1 save loads with its progress moved to today\'s Rusty,
 
 test('every field of a late-game save survives loading and saving', () => {
   const late = makeSave({
-    left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: 3, squish: 2, helpers: top('helper'),
+    left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: 3, squish: 2, golemTier: 1, golemCarry: top('golemCarry'), golemSpeed: 1, golemCargo: 51, golemPieces: 4, golemLook: { body: 'drum', paint: 'rose', trim: 'bone', eyes: 'lilac', extra: 'flag' },
     wind: 2, magnet: 1, cargo: 97, slots: 13, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 77, bearing: 200 }).at), done: 1, zoom: 80,
   });
   assert.deepEqual(loadGame({ save: late }).save(), late);
@@ -46,10 +46,12 @@ test('the junk list matches old saves, which list junk by position in this order
   assert.equal(hash, 'bd46b9c29746ad10');
 });
 
-test('with no save, a new game starts from zero and shows the intro', () => {
+test('with no save, a new game starts from zero and shows the character creator, then the intro', () => {
   const game = loadGame();
-  assert.equal(game.isOpen('intro'), true);
-  assert.deepEqual(game.save(), makeSave({ ...START, seen: 0 }));
+  assert.deepEqual([game.isOpen('creator'), game.isOpen('intro')], [true, false], 'first the character creator');
+  assert.deepEqual(game.save(), makeSave({ ...START, seen: 0, made: 0 }));
+  game.click('creatorDone');
+  assert.deepEqual([game.isOpen('creator'), game.isOpen('intro'), game.stored().made], [false, true, 1]);
 });
 
 test('an unreadable save starts a new game instead of crashing', () => {
@@ -58,7 +60,7 @@ test('an unreadable save starts a new game instead of crashing', () => {
 
 test('a save with missing fields gets starting values for them', () => {
   const s = loadGame({ save: { cubes: 42, scoop: 2 } }).save();
-  assert.deepEqual(s, makeSave({ cubes: 42, scoop: 2, ...START, seen: 0 }));
+  assert.deepEqual(s, makeSave({ cubes: 42, scoop: 2, ...START, seen: 0, made: 0 }));
 });
 
 test('a junk list of the wrong length is ignored, and the rest still loads', () => {
@@ -82,7 +84,7 @@ test(`the game saves by itself about every ${FEEL.autosaveSeconds} seconds`, () 
 });
 
 test('Start over needs a second tap, then clears all progress', () => {
-  const save = makeSave({ cubes: 500, scoop: 3, helpers: 2, cargo: 4, slots: 4, left: [1, 2], done: 1, zoom: 70 });
+  const save = makeSave({ cubes: 500, scoop: 3, golemSpeed: 2, golemPieces: 1, golemCargo: 1, cargo: 4, slots: 4, left: [1, 2], done: 1, zoom: 70 });
   const game = loadGame({ save });
   game.click('reset');
   assert.deepEqual(game.save(), save);
@@ -91,6 +93,6 @@ test('Start over needs a second tap, then clears all progress', () => {
   game.click('reset');
   assert.deepEqual(game.save(), before);
   game.click('reset');
-  assert.deepEqual(game.stored(), makeSave({ ...START, zoom: 70 }), 'the zoom is how you like to play, not progress');
+  assert.deepEqual(game.stored(), makeSave({ ...START, zoom: 70, made: 0 }), 'the zoom is how you like to play, not progress');
   assert.equal(game.text('pct'), '0%');
 });

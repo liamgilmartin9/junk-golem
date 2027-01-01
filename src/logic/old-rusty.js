@@ -28,8 +28,7 @@ export function updateOldRusty(data, d, start) {
   }));
 
   const save = { ...d, ...start, alive: junk.map(j => j.alive).join('') };
-  const names = { helpers: 'helper' };
-  for (const [id, oldTop] of Object.entries(data.oldrusty.topLevels)) if (d[id] > 0) save[id] = scaleUp(d[id], oldTop, topLevel(data, names[id] ?? id));
+  for (const [id, oldTop] of Object.entries(data.oldrusty.topLevels)) if (d[id] > 0) save[id] = scaleUp(d[id], oldTop, topLevel(data, id));
   const capacity = data.upgrades.belly.capacity[save.belly];
   if (save.slots > capacity) save.slots = capacity;
   // Plays ahead to the next Scoop: a bigger Belly may be needed on the way.

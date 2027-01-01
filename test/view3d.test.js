@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BASE_FRAME, distanceBetween, frameTowards, placeFrom, readPlace, savedPlace } from '../src/logic/planet.js';
-import { before, closeTo, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE, START } from './helpers/load-game.js';
+import { before, closeTo, inFormat4, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE, START } from './helpers/load-game.js';
 import { updateSave } from '../src/logic/save-format.js';
 import { DATA, JUNK, RUSTY, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
@@ -49,26 +49,30 @@ test('an old save opens in 3D with its progress and junk', () => {
   const real = updateSave(DATA, JSON.parse(RAW)), game = loadGame({ save: RAW });
   game.run(0.05);
   assert.deepEqual(game.save(), real);
+  game.click('creatorDone');
+  assert.equal(game.isOpen('intro'), !real.seen);
   game.run(1); // the camera comes out from under the roof of the base
   const { camera, player } = game.see().view;
   assert.ok(camera.position.x < -50 && camera.position.y > VIEW.eyeHeight, 'the camera is behind and above the player');
   assert.equal(player.visible, true);
+  const now = game.save(); // the golem may have picked something up already
   for (const type in JUNK.types) {
-    const all = LAYOUT.filter((j, i) => j.type === type && real.alive[i] === '1').length;
-    assert.ok(showing(game, type) >= near(type, real) && showing(game, type) <= all, type);
+    const all = LAYOUT.filter((j, i) => j.type === type && now.alive[i] === '1').length;
+    assert.ok(showing(game, type) >= near(type, now) && showing(game, type) <= all, type);
   }
 });
 
-test('loading a save shows its junk, helpers and windmills in 3D', () => {
+test('loading a save shows its junk, golem and windmills in 3D', () => {
   const game = empty();
   game.run(0.05);
   assert.equal(showing(game, 'can'), 0);
-  game.importText(JSON.stringify({ game: 'junk-golem', version: 1, save: makeSave({ helpers: 3, wind: 2, ...START, pz: undefined, px: 5 }) }));
+  game.importText(JSON.stringify({ game: 'junk-golem', version: 1, save: inFormat4(makeSave({ wind: 2, ...START, pz: undefined, px: 5 }), 3) }));
   game.run(0.05);
   const { view } = game.see();
   assert.ok(showing(game, 'can') >= near('can', makeSave(START)) && showing(game, 'can') > 300, `${showing(game, 'can')}`);
   assert.equal(showing(game, 'chunk'), 0, 'the far side is hidden behind the planet');
-  assert.equal(view.helpers.count, 3);
+  assert.equal(game.save().golemCarry, 1, 'three helpers became three golem upgrades');
+  assert.equal(view.golem.visible, true);
   assert.equal(view.blades.count, 2);
 });
 
@@ -189,7 +193,7 @@ test('phone: the Collect button collects what is in front of the player, and hol
   held.pointer('pointerdown', 700, 500, { on: 'collectBtn' });
   held.run(0.05);
   assert.equal(held.save().alive[first('can')], '1', 'the Belly is full');
-  assert.equal(held.text('aimText'), 'Belly full');
+  assert.equal(held.text('aimText'), 'Backpack full');
   held.see().game.save.slots = 0; // room again, with the thumb still down
   held.run(VIEW.collectEverySeconds + 0.1);
   assert.equal(held.save().alive[first('can')], '0');
@@ -289,6 +293,8 @@ test('touch buttons are at least 44 pixels', () => {
   assert.ok(width >= 44 && height >= 44);
   const zoom = html.match(/#zoomBtns button\{[^}]*width:(\d+)px;height:(\d+)px/);
   assert.ok(zoom[1] >= 44 && zoom[2] >= 44);
+  const swatch = html.match(/\.swatch\{width:(\d+)px;height:(\d+)px/);
+  assert.ok(swatch[1] >= 44 && swatch[2] >= 44);
   assert.match(html, /button\{[^}]*min-height:44px/);
 });
 
@@ -370,9 +376,9 @@ test('the + and - buttons zoom by a step, and keep going while held', () => {
   assert.equal(game.save().zoom, 0);
 });
 
-test('the player has a body that turns where it walks, rolls its wheels, and fills up', () => {
+test('the player has a body that turns where it walks, swings its legs, and its backpack fills up', () => {
   const game = empty({ save: makeSave({ left: [], cargo: 0, slots: 0 }) }), { view } = game.see();
-  const shape = () => [...view.player.instanceMatrix.array];
+  const shape = () => Object.values(view.player.bones).flatMap(b => b.matrixWorld.toArray().concat(b.rotation.z)).slice(0);
   game.run(0.5);
   const still = shape();
   game.run(0.5);
@@ -415,11 +421,11 @@ test('under the SQUISH roof the camera comes in, so the player is not hidden at 
 test('the words on screen describe the 3D controls, and dragging only in the view from above', () => {
   for (const touch of [true, false]) {
     const game = empty({ touch });
-    for (const id of ['hint', 'introControls']) { assert.match(game.text(id), /zoom/i); assert.doesNotMatch(game.text(id), /to drive/); }
+    for (const id of ['hint', 'introControls']) { assert.match(game.text(id), /zoom/i); assert.doesNotMatch(game.text(id), /to walk/); }
     assert.match(game.text('hint'), touch ? /pinch/i : /wheel/i);
   }
   const above = empty({ address: '?2d' });
-  assert.match(above.text('hint'), /Drag anywhere to drive/);
-  assert.match(above.text('introControls'), /Drag anywhere to drive/);
-  assert.doesNotMatch(fs.readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /to drive/);
+  assert.match(above.text('hint'), /Drag anywhere to walk/);
+  assert.match(above.text('introControls'), /Drag anywhere to walk/);
+  assert.doesNotMatch(fs.readFileSync(new URL('../src/index.html', import.meta.url), 'utf8'), /to walk/);
 });

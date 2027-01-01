@@ -1,6 +1,7 @@
 import { collectJunk } from './collecting.js';
 import { drivePlayer } from './driving.js';
-import { addHelpers, runHelpers } from './helpers.js';
+import { golemBeside, runGolem } from './companion.js';
+import { fixLook } from './looks.js';
 import { BASE_FRAME, localSpot, moveFrame, readPlace } from './planet.js';
 import { freshSave, migrateSave } from './save-format.js';
 import { squishAtBase } from './squish.js';
@@ -9,7 +10,7 @@ import { countByRegion, countLeft, regionAt, regionOpen } from './regions.js';
 
 /* The running game is one object. Rules never change it: they return a new one.
      save: cubes, upgrade levels and Belly load, as in a save file
-     player {at, east, a} (see driving.js), helpers, junk
+     player {at, east, a} (see driving.js), companion: the Junk Golem (see companion.js), junk
      rocks: big things that stay, from layoutRocks
      regionTotal, regionLeft, cleared: one number per region
      region: the region the player is in, or -1 before the first step
@@ -20,7 +21,7 @@ import { countByRegion, countLeft, regionAt, regionOpen } from './regions.js';
 export function newGame(data, junk, rocks = []) {
   const save = freshSave(data), regionTotal = countByRegion(data, junk);
   return {
-    save, player: playerAt(data, save), helpers: [], junk, rocks,
+    save, ...bothAt(data, save), junk, rocks,
     regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0,
   };
 }
@@ -33,19 +34,26 @@ function playerAt(data, save) {
   return { ...back ?? frame, a: 0 };
 }
 
+/** The player where the save says, with the golem beside them. */
+function bothAt(data, save) {
+  const player = playerAt(data, save);
+  return { player, companion: golemBeside(data, player) };
+}
+
 /** Puts a save into the running game. */
 export function loadSave(data, game, saved) {
   const save = migrateSave(data, saved);
   const junk = save.alive && save.alive.length === game.junk.length
     ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
   const regionLeft = countLeft(data, junk), cleared = regionLeft.map(n => n === 0 ? 1 : 0);
-  return addHelpers(data, { ...game, save, player: playerAt(data, save), helpers: [], junk, regionLeft, cleared, region: -1 });
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft, cleared, region: -1 };
 }
 
-/** Starts over on the same planet. The intro is not shown again. */
+/** Starts over on the same planet. The intro is not shown again. The looks stay as the starting choices for the character creator, except a species that is no longer unlocked. */
 export function startOver(data, game) {
-  const save = { ...freshSave(data), seen: 1 }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
-  return { ...game, save, player: playerAt(data, save), helpers: [], junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+  const fresh = freshSave(data), { look, golemLook } = game.save;
+  const save = { ...fresh, seen: 1, look: fixLook(data, fresh, 'astronaut', look), golemLook: fixLook(data, fresh, 'golem', golemLook) }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
@@ -53,4 +61,4 @@ const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + d
 /* One frame of play is all of these, in this order. Each takes (data, game,
    {move, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-export const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runHelpers, runWindmills];
+export const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runGolem, runWindmills];

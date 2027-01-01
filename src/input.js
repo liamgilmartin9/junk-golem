@@ -7,8 +7,8 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);const r=
 cv.addEventListener('pointermove',e=>{if(!joy||e.pointerId!==joy.id)return;const r=cv.getBoundingClientRect();joy.move=moveFromDrag(e.clientX-r.left-joy.ox,e.clientY-r.top-joy.oy,FEEL.joystickRadius)});
 /* the controls in words, for the view from above */
 function showDragControls(){
-  $('introControls').textContent='Drag anywhere to drive, or use W A S D.';
-  $('hint').textContent='Drag anywhere to drive. Scoop junk, then bring it home to squish.';
+  $('introControls').textContent='Drag anywhere to walk, or use W A S D.';
+  $('hint').textContent='Drag anywhere to walk. Scoop junk, then bring it home to squish.';
 }
 const endJoy=e=>{if(joy&&e.pointerId===joy.id)joy=null};
 cv.addEventListener('pointerup',endJoy);cv.addEventListener('pointercancel',endJoy);

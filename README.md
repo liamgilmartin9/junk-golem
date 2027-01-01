@@ -1,10 +1,12 @@
 # Junk Golem
 
-A small cleanup robot restores junk-covered planets, one planet at a time.
+A small astronaut and their Junk Golem, a robot built from scrap, restore junk-covered planets, one planet at a time.
 
-This is planet 1, **Rusty**, in 3D. The camera follows the golem, and Rusty is a small round planet, so you can walk all the way around. You can zoom from first person to high above the golem. The shapes are plain blocks for now; the real look comes later.
+This is planet 1, **Rusty**, in 3D. The camera follows your astronaut, and Rusty is a small round planet, so you can walk all the way around. You can zoom from first person to high above them. The shapes are plain blocks for now; the real look comes later.
 
 ## How to play
+
+First you make your astronaut. Rusty's own people join the choices once you have restored the planet. Your Junk Golem follows you, picks up small junk by itself, and brings it home.
 
 | | PC | Phone |
 | --- | --- | --- |
@@ -15,21 +17,28 @@ This is planet 1, **Rusty**, in 3D. The camera follows the golem, and Rusty is a
 | Shop | E at your base, or the Shop button | Shop button |
 | Free the mouse, close a menu | Esc | |
 
-- Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the golem's eyes and aim the crosshair yourself.
+- Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the astronaut's eyes and aim the crosshair yourself.
 - Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
-- Spend cubes in the Shop on upgrades.
+- Spend cubes in the Shop on upgrades. At your base, the Shop also lets you change your astronaut and restyle your golem, for free.
 - Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each Scoop level opens the next one.
 - The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
 
 ## Upgrades
 
-Your bot (keeps upgrades on every planet):
+Your gear (you keep it on every planet):
 
 - Scoop: 400, 3400, 9000, 42000 cubes. Opens bigger junk and the next region.
-- Belly: 11 levels, from 40 to 110000. Carry more.
-- Wheels: 5 levels, from 80 to 80000. Drive faster.
+- Backpack: 11 levels, from 40 to 110000. Carry more.
+- Boots: 5 levels, from 80 to 80000. Walk faster.
 - Squisher: 11 levels, from 160 to 130000. More cubes per load.
-- Helper bots: 6, from 9000 to 100000.
+
+Your Junk Golem (comes along to every planet):
+
+- Golem grabber: 9000, 16000. Fetches boxes, then tires and bikes.
+- Golem belly bin: 28000, 45000. Carries 3, then 4 pieces.
+- Golem wheels: 70000, 100000. Hauls faster.
+
+Older saves had helper bots. They turn into golem upgrades worth the same cubes.
 
 Rusty only:
 
@@ -93,10 +102,12 @@ Good to know:
 `index.html` is made from the files in `src/`, `data/` and `vendor/`, so don't edit it directly. Change those, then run `npm run build`. It needs only Node, nothing to install.
 
 - `data/upgrades.json`: upgrade names, costs, and what each level gives. The number of costs is the number of levels.
-- `data/junk.json`: junk types: Scoop tier, cube value, Belly space, size, metal.
+- `data/junk.json`: junk types: Scoop tier, cube value, Backpack space, size, metal.
 - `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
 - `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
-- `data/bots.json`: how the golem and helper bots move and reach.
+- `data/bots.json`: how the astronaut and the golem move, reach and work.
+- `data/looks.json`: what there is to choose from in both creators: colors, glows, body shapes, helmets, and the looks everyone starts with.
+- `data/species.json`: the species: name, proportions, head, the colors that suit it, and the planet that unlocks it. Saves name choices by their short names, such as `nubbin`, so don't rename those.
 - `data/feel.json`: joystick size and timings.
 - `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog. `camera` holds the camera: closest and farthest distance, starting zoom, height, smoothing, zoom speed.
 - `src/logic/`: the rules of the game, in small files. They get the game, the time and any randomness handed to them, and give back the new game.

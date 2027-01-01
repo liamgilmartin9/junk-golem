@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Junk Golem">
-<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little cleanup robot on a junk-covered planet called Rusty. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
+<meta name="claude:search" content="A small third-person 3D browser game prototype where you are a little astronaut on a junk-covered planet called Rusty, with a robot built from junk as your helper. You scoop up junk, bring it home to squish into cubes, buy upgrades, and walk all the way around it, and watch each region turn green again. Plays with touch on a phone or with mouse and keyboard. An upgrade-loop, tycoon-style cleanup game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
   <header>
     <h1>Junk Golem</h1>
     <span class="stat"><b id="cubes">0</b> cubes</span>
-    <span class="stat">Belly <span id="belly">0/5</span></span>
+    <span class="stat">Pack <span id="belly">0/5</span></span>
     <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
   <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
@@ -42,7 +42,7 @@
       <button id="collectBtn" type="button">Collect</button>
       <div id="stats"></div>
     </div>
-    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -75,10 +75,19 @@
   </div>
 </div>
 
+<div id="creator">
+  <div id="creatorSheet" role="dialog" aria-labelledby="creatorTitle">
+    <div class="top"><h2 id="creatorTitle">Your astronaut</h2><button class="ghost" id="creatorRandom" type="button">Surprise me</button></div>
+    <p id="creatorText"></p>
+    <div id="creatorParts"></div>
+    <div class="btns" id="creatorBtns"><button class="ghost" id="creatorCancel" type="button">Cancel</button><button id="creatorDone" type="button">Done</button></div>
+  </div>
+</div>
+
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>You're the last little cleanup bot on Rusty. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
+    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>
@@ -86,7 +95,7 @@
 <div class="over" id="win">
   <div class="sheet card">
     <h2>Rusty is green again!</h2>
-    <p>Rain falls, the trees are back, and your ship is ready. Planet Bog comes next, in a later version.</p>
+    <p>Rain falls, the trees are back, and your ship is ready. <span id="winSpecies"></span> Planet Bog comes next, in a later version.</p>
     <button id="keep" type="button">Keep playing</button>
   </div>
 </div>

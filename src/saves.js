@@ -27,8 +27,10 @@ function importSave(text){
   replaceGame(r.save,'loading a save','Save loaded:');
 }
 $('savesBtn').onclick=()=>{saveMsg('');renderBackup();$('saves').classList.add('on')};
-$('closeSaves').onclick=()=>$('saves').classList.remove('on');
-$('saves').addEventListener('click',e=>{if(e.target.id==='saves')$('saves').classList.remove('on')});
+/* An old save that was just loaded goes through the character creator when this closes, so its message can be read first. */
+function closeSaves(){$('saves').classList.remove('on');if(!G.save.made){$('shop').classList.remove('on');creatorIfNew()}}
+$('closeSaves').onclick=closeSaves;
+$('saves').addEventListener('click',e=>{if(e.target.id==='saves')closeSaves()});
 $('exportFile').onclick=()=>{
   const a=document.createElement('a'),t=new Date(),two=n=>String(n).padStart(2,'0');
   a.href=URL.createObjectURL(new Blob([exportSave(packSave(G))],{type:'application/json'}));

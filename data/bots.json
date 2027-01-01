@@ -1,4 +1,9 @@
 {
   "player": { "reach": 22, "bodyRadius": 16, "turnSpeed": 12, "startRightOfBase": 70 },
-  "helper": { "speed": 110, "maxTier": 2, "reach": 8, "dropOffRadius": 40, "waitingCircle": 60 }
+  "companion": {
+    "reach": 8, "bodyRadius": 12, "turnSpeed": 9, "dropOffRadius": 40, "grabSeconds": 0.3,
+    "workRadius": 520, "leash": 3200, "leaveForPlayer": 90,
+    "follow": { "distance": 62, "side": -125, "slack": 55, "hurry": 1.3 },
+    "lookAhead": 320, "roomAroundRocks": 14, "stuckSeconds": 2.5, "climbSeconds": 2
+  }
 }

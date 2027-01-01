@@ -1,0 +1,38 @@
+{
+  "colors": {
+    "bone": { "name": "Bone", "color": "#eee4cf" },
+    "sand": { "name": "Sand", "color": "#cfae7e" },
+    "straw": { "name": "Straw", "color": "#c9a75a" },
+    "clay": { "name": "Clay", "color": "#b5694a" },
+    "rose": { "name": "Dusty rose", "color": "#c48a86" },
+    "plum": { "name": "Plum", "color": "#7d4f63" },
+    "cocoa": { "name": "Cocoa", "color": "#6b4636" },
+    "olive": { "name": "Olive", "color": "#7b7c4e" },
+    "lagoon": { "name": "Lagoon", "color": "#4b8b8a" },
+    "slate": { "name": "Slate", "color": "#5c7086" },
+    "dusk": { "name": "Dusk", "color": "#77709c" },
+    "coal": { "name": "Coal", "color": "#47464a" }
+  },
+  "glows": {
+    "amber": { "name": "Amber", "color": "#ffb04f" },
+    "cream": { "name": "Cream", "color": "#fff0c4" },
+    "pink": { "name": "Pink", "color": "#ff9bb0" },
+    "lilac": { "name": "Lilac", "color": "#bb9cff" },
+    "blue": { "name": "Deep blue", "color": "#6f92ff" }
+  },
+  "astronaut": {
+    "start": { "species": "nubbin", "body": "round", "primary": "bone", "secondary": "clay", "accent": "lagoon", "helmet": "bubble", "visor": "amber", "backpack": "tanks" },
+    "body": {
+      "round": { "name": "Round", "width": 1.1, "height": 0.95, "limbs": 1 },
+      "sturdy": { "name": "Sturdy", "width": 1.2, "height": 1.02, "limbs": 1.25 },
+      "slim": { "name": "Slim", "width": 0.88, "height": 1.14, "limbs": 0.86 }
+    },
+    "helmet": { "bubble": { "name": "Bubble" }, "porthole": { "name": "Porthole" }, "crest": { "name": "Crest" } },
+    "backpack": { "tanks": { "name": "Twin tanks" }, "trunk": { "name": "Trunk and bedroll" } }
+  },
+  "golem": {
+    "start": { "body": "washer", "paint": "straw", "trim": "slate", "eyes": "cream", "extra": "antenna" },
+    "body": { "washer": { "name": "Washing machine" }, "drum": { "name": "Oil drum" }, "telly": { "name": "Old TV" } },
+    "extra": { "none": { "name": "Nothing" }, "antenna": { "name": "Antenna" }, "cone": { "name": "Traffic cone" }, "flag": { "name": "Little flag" } }
+  }
+}

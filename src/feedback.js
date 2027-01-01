@@ -18,17 +18,21 @@ function mix(f,z){const a=[1,3,5].map(i=>parseInt(REGIONS[z].ground.slice(i,i+2)
 const SHOW={
   enteredRegion(e){toast(REGIONS[e.region].name);regionMeter()},
   regionClosed:e=>hint(REGIONS[e.region].name+' needs Scoop level '+REGIONS[e.region].needsScoop),
-  collected(e){pop(e.at,'+'+e.value,'#ffe08a');burst(e.at,'#c9b79a',5);hud()},
+  collected(e){digging=1;pop(e.at,'+'+e.value,'#ffe08a');burst(e.at,'#c9b79a',5);hud()},
   scoopTooSmall:e=>view3d?blockedHint():hint('Need a bigger scoop for '+TIERNAME[e.tier]),
-  bellyFull:()=>hint('Belly full! Drive home to squish'),
+  bellyFull:()=>hint('Backpack full! Walk home to squish'),
   regionCleaned(e){
     toast(REGIONS[e.region].name+' is clean!');
     for(let i=0;i<6;i++)burst(placeFrom(DATA,G.player,(Math.random()-.5)*400,(Math.random()-.5)*400),'#9be36a',10);
   },
-  planetCleaned(){rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000)},
+  planetCleaned(){
+    const people=Object.values(DATA.species).filter(s=>s.home==='Rusty').map(s=>s.name).join(' and the ');
+    $('winSpecies').textContent='The '+people+' came home! You can now play as one: change your astronaut at your base.';
+    rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000);
+  },
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
-  helperCollected(e){burst(e.at,'#c9b79a',4);hud()},
-  helperDelivered(e){pop(BASE_FRAME.at,'+'+e.cubes,'#f2b632');hud();renderShop()},
+  golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
+  golemDelivered(e){pop(BASE_FRAME.at,'Golem +'+e.cubes,'#f2b632');hud();renderShop()},
   windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
 };
 
