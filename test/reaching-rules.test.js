@@ -19,6 +19,8 @@ test('rule: the golem reaches junk in front of it, and nothing behind, beside or
   assert.equal(junkInFront(DATA, game([piece('can', 50)]), 0), 0);
   assert.equal(junkInFront(DATA, game([piece('can', r + aimReach - 1)]), 0), 0);
   assert.equal(junkInFront(DATA, game([piece('can', r + aimReach + 1)]), 0), null, 'too far');
+  const slant = (r + aimReach + 1) * Math.SQRT1_2;
+  assert.equal(junkInFront(DATA, game([piece('can', slant, slant)]), 0), null, 'too far at an angle');
   assert.equal(junkInFront(DATA, game([piece('can', -50)]), 0), null, 'behind');
   assert.equal(junkInFront(DATA, game([{ ...piece('can', 50), alive: 0 }]), 0), null, 'gone');
   const at = degrees => piece('can', 50 * Math.cos(degrees * Math.PI / 180), 50 * Math.sin(degrees * Math.PI / 180));

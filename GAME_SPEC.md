@@ -1,6 +1,6 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty with the prototype's rules: a flat strip of five zones, prototype prices, and no automation. The round planet, longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
+Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty on a flat strip of five zones, with the new pacing and no automation. The round planet, longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
 
 ## Identity and pitch
 
@@ -66,7 +66,20 @@ Proposed timeline for Rusty, by hand only, aiming for about 7 hours:
 
 How automation fits (proposed): after it unlocks at about 2 hours, sloppy automation makes total progress about 1.6 times as fast as by hand, and a good layout about 3.2 times as fast, double the sloppy one. On a 7-hour planet, that finishes in about 5 hours and about 3.5 hours.
 
-All of these numbers go in `data/` and are tuned with a run simulator that plays many complete runs with fixed seeds.
+All of these numbers go in `data/` and are tuned with a run simulator that plays many complete runs with fixed seeds. Run it with `npm run simulate`.
+
+The current build (milestone A), as measured by the simulator. The player in it is made up, so real times will differ:
+
+| Player | Whole planet | Scoop levels 1, 2, 3, 4 at |
+| --- | --- | --- |
+| By hand, brisk | 6:16 | 0:11, 0:33, 1:27, 2:58 |
+| By hand, in no hurry | 7:52 | 0:17, 0:49, 1:58, 3:51 |
+| By hand, always buys the cheapest thing | 6:10 | 0:11, 0:46, 1:47, 3:37 |
+| With today's helpers and windmills | 5:32 | 0:11, 0:33, 1:33, 3:08 |
+
+- The first upgrade comes after about 1 minute. For the brisk player, the longest waits for a reward are about 5, 13, and 21 minutes, a little over the proposed 5, 10, and 20.
+- **Known weakness:** with today's tools the time has to come from trips. After the first hour a trip brings home only about 2 pieces, and there are about 1,050 trips in all. The round planet, new tools, and automation should replace walking with digging.
+- **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Each zone's junk always pays for that upgrade.
 
 ## Life samples
 
@@ -138,19 +151,19 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 
 ## Tools and upgrades ladder
 
-Collecting follows the feel of *A Game About Needle In A Haystack* and Roblox *Clean the Moon*: start small, dig through huge piles, and work slowly up to machines that clear in seconds what once took minutes. Prices and levels marked "today" are the current build's values, which the pacing milestone replaces.
+Collecting follows the feel of *A Game About Needle In A Haystack* and Roblox *Clean the Moon*: start small, dig through huge piles, and work slowly up to machines that clear in seconds what once took minutes. Prices and levels marked "today" are the current build's values, from the pacing milestone.
 
 Rusty's junk (today's values):
 
 | Tier | Junk | Cube value | Belly space | Metal |
 | --- | --- | --- | --- | --- |
 | 0 | can | 1 | 1 | yes |
-| 1 | box | 3 | 1 | no |
-| 2 | tire, bike | 8 | 2 | yes |
-| 3 | car | 25 | 4 | yes |
-| 4 | Big Heap chunk | 80 | 8 | no |
+| 1 | box | 8 | 2 | no |
+| 2 | tire, bike | 30, 36 | 7 | yes |
+| 3 | car | 180 | 11 | yes |
+| 4 | Big Heap chunk | 800 | 20 | no |
 
-Junk gets denser and heavier the farther it is from base: bigger types, deeper piles, and tighter packing that weaker tools cannot dig into. The current build has about 158 pieces across Rusty. The round planet uses many more, in large diggable piles; counts are TBD, tune in data.
+Junk gets denser and heavier the farther it is from base: bigger types, deeper piles, and tighter packing that weaker tools cannot dig into. The current build has 4,210 pieces across Rusty, heaped close together. The round planet uses large diggable piles; counts are TBD, tune in data. Only junk that is too big blocks the way: with a full Belly the golem can always walk home (proposed).
 
 Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens regions: the best tool owned sets it (power levels are proposed).
 
@@ -174,17 +187,17 @@ Bot upgrades, kept on every planet (today's values):
 
 | Upgrade | Costs (cubes) | Effect |
 | --- | --- | --- |
-| Scoop | 15, 50, 200, 800 | Today: tiers 0 → 4. New effect is in the tool ladder |
-| Belly | 10, 30, 90, 270, 800 | Capacity 5 → 10 → 20 → 40 → 80 → 160 |
-| Wheels | 8, 25, 75, 225 | Prototype speeds 130 → 170 → 215 → 265 → 320; keep the same ratios in 3D |
-| Squisher | 20, 60, 180, 540 | Multiplier 1 → 1.5 → 2.25 → 3.4 → 5 |
-| Helper bot | 100, then doubles | Maximum 6. They collect junk up to the player's tier, capped at tires and bikes, and haul it to the SQUISH pad. They become junk drones (see Automation) |
+| Scoop | 400, 3400, 9000, 42000 | Today: tiers 0 → 4. New effect is in the tool ladder |
+| Belly | 40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000 | Capacity 6 → 8 → 10 → 12 → 14 → 16 → 18 → 20 → 22 → 24 → 27 → 30 |
+| Wheels | 80, 2200, 6000, 20000, 80000 | Speed 130 → 144 → 158 → 174 → 191 → 210 |
+| Squisher | 160, 1100, 2500, 4400, 6000, 9000, 36000, 44000, 90000, 120000, 130000 | Multiplier 1 → 1.5 → 2 → 2.5 → 3 → 3.5 → 4 → 4.5 → 5 → 5.5 → 6 → 7 |
+| Helper bot | 9000, 16000, 28000, 45000, 70000, 100000 | Maximum 6. They collect junk up to the player's tier, capped at tires and bikes, and haul it to the SQUISH pad. They become junk drones (see Automation) |
 
 SQUISH gives the cargo's cube value times the Squisher multiplier, rounded, minimum 1.
 
 Rusty only (today's values):
-- Windmill: 40, 120, 360 cubes. Today each level makes 0.5 cubes per second. With automation, windmills make power instead while the planet is being cleaned, then become the first cube farms once it is restored (proposed).
-- Magnet Arm: 100 cubes. Pulls nearby metal junk the player can carry. Extended to also detect buried samples and log fragments (fragments proposed); a scanner upgrade (TBD) improves range. Scanner upgrades for later planets: TBD.
+- Windmill: 4000, 15000, 30000 cubes. Today each level makes 0.5 cubes per second. With automation, windmills make power instead while the planet is being cleaned, then become the first cube farms once it is restored (proposed).
+- Magnet Arm: 11000 cubes. Pulls nearby metal junk the player can carry. Extended to also detect buried samples and log fragments (fragments proposed); a scanner upgrade (TBD) improves range. Scanner upgrades for later planets: TBD.
 
 Cube towers: delivered cubes stack into towers near base. Proposed: towers show the total cubes ever made on that planet and stay standing when cubes are spent; group large totals into fewer rendered stacks for performance.
 
@@ -332,7 +345,7 @@ Avoid:
 - The prototype saves to localStorage under `junk-golem-v1` every 2 seconds, on purchases, and when the page is hidden. It also supports Claude's snapshot saving; keep that working in Claude Artifacts.
 - Old saves must load. Version the save format and migrate every earlier version, preserving cubes, cargo, upgrades, cleaned progress, completed planets, and settings.
 - Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone becomes the region with the same name, with the same share of its junk cleared (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
-- Saves keep every cube and upgrade level they own when prices change. When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills and helpers carry into automation (proposed).
+- Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills and helpers carry into automation (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
 - Validate imports before replacing anything. A bad import leaves the current save untouched and explains the problem in plain words.
@@ -355,6 +368,8 @@ Avoid:
   - Ruins lie under the junk, and hidden log fragments tell why the planet was abandoned. Restoration % counts surface uncovered, junk cleared, and life regrown.
   - Automation with skill: belts, splitters, sorters, compactors, drones with routes, and a limited power budget, unlocked after the first few hours.
   - Everything else already approved stays.
+
+- 2027-01-01: Milestone A built the slower pacing on the current map and tools, with a run simulator. Proposed with it: the Shop keeps enough cubes for the next unlock, and junk the golem could lift no longer blocks it when the Belly is full.
 
 ## Known bugs
 

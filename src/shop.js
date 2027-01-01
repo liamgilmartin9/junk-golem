@@ -5,7 +5,7 @@ const items=[
   {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]:'Picks up everything'},
   {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
   {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
-  {id:'squish',desc:()=>'50% more cubes from every load'},
+  {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
   {id:'helper',desc:()=>'Cleans small junk for you'},
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
@@ -16,7 +16,8 @@ function renderShop(){
     if(it.g)return'<h3>'+it.g+'</h3>';
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id);
     const pips='<span class="pips">'+Array.from({length:max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
-    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+pips+'</div><div class="d">'+it.desc(l)+'</div></div><button type="button" data-id="'+it.id+'"'+(canBuy(DATA,G.save,it.id)?'':' disabled')+'>'+(c===null?'Maxed':c+' cubes')+'</button></div>';
+    const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first;
+    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':it.desc(l))+'</div></div><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':c+' cubes')+'</button></div>';
   }).join('');
 }
 $('rows').addEventListener('click',e=>{

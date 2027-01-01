@@ -36,9 +36,10 @@ const TINY = freeze({
     height: 1000, zoneWidth: 1000, base: { x: 100, y: 500, squishRadius: 50 },
     zones: [{ name: 'A', junk: [{ type: 'cup', count: 3 }] }, { name: 'B', junk: [{ type: 'sofa', count: 2, pile: { x: 1500, y: 500, radius: 200 } }] }],
     windmillSpots: [{ x: 50, y: 250 }],
-    layout: { seed: 1, triesPerPiece: 40, sideMargin: 50, topMargin: 70, gapBetweenJunk: 6, clearAroundBase: 140, clearAroundWindmills: 40, plantsPerZone: 4 },
+    layout: { seed: 1, triesPerPiece: 40, sideMargin: 50, topMargin: 70, closeness: 1.2, clearAroundBase: 140, clearAroundWindmills: 40, plantsPerZone: 4 },
   },
   view3d: { camera: { defaultZoom: 50 } },
+  oldrusty: { junk: [[{ type: 'cup', count: 99 }]], topLevels: {} },
   upgrades: {
     scoop: { name: 'Scoop', costs: [10, 20] },
     belly: { name: 'Belly', costs: [10], capacity: [4, 8] },
@@ -113,7 +114,7 @@ test('rule: collecting picks up everything in reach that fits, in order', () => 
   assert.deepEqual(events, [{ type: 'collected', x: 510, y: 500, value: 2 }, { type: 'collected', x: 490, y: 500, value: 2 }]);
 });
 
-test('rule: junk that is too big or does not fit blocks the way and says why', () => {
+test('rule: junk that is too big blocks the way, junk that does not fit does not, and both say why', () => {
   const at = x => [piece('sofa', x)];
   const small = collectJunk(TINY, game({ junk: at(515) }), { dt: 0.1 });
   assert.deepEqual(small.events, [{ type: 'scoopTooSmall', tier: 1 }]);
@@ -121,6 +122,7 @@ test('rule: junk that is too big or does not fit blocks the way and says why', (
   const full = collectJunk(TINY, game({ junk: at(515), scoop: 1, slots: 4 }), { dt: 0.1 });
   assert.deepEqual(full.events, [{ type: 'bellyFull' }]);
   assert.equal(full.game.save.slots, 4);
+  assert.equal(full.game.golem.x, 500, 'with a full Belly the golem can walk through it, or it could be stuck in close junk for good');
   assert.equal(collectJunk(TINY, game({ junk: at(525) }), { dt: 0.1 }).game.golem.x, 500, 'near but not touching');
 });
 
@@ -215,7 +217,7 @@ test('rule: buying takes the cubes and adds one level, or does nothing', () => {
 });
 
 test('rule: a bought helper bot appears at the base, and the others stay where they are', () => {
-  const after = buyUpgrade(TINY, game({ cubes: 20, helpers: [{ x: 700 }] }), 'helper');
+  const after = buyUpgrade(TINY, game({ cubes: 30, helpers: [{ x: 700 }] }), 'helper');
   assert.equal(after.save.helpers, 2);
   assert.deepEqual(after.helpers.map(h => h.x), [700, 100]);
 });
@@ -262,10 +264,10 @@ test('rule: the layout depends only on the data and the randomness it is given',
   assert.deepEqual(junk.map(j => `${j.type} ${j.zone}`), ['cup 0', 'cup 0', 'cup 0', 'sofa 1', 'sofa 1']);
   assert.ok(junk.filter(j => j.type === 'sofa').every(j => Math.hypot(j.x - 1500, j.y - 500) <= 200), 'heaped in the pile');
   assert.equal(plants.length, 8);
-  // On the crowded real planet, nothing overlaps or blocks the base.
+  // On the crowded real planet, junk is heaped together, but never closer than `closeness`, and none blocks the base.
   const { base, layout } = DATA.rusty, real = layoutJunk(DATA, seededRandom(layout.seed));
   real.forEach((j, i) => {
     assert.ok(Math.hypot(j.x - base.x, j.y - base.y) >= layout.clearAroundBase);
-    assert.ok(real.slice(0, i).every(o => Math.hypot(o.x - j.x, o.y - j.y) >= o.r + j.r + layout.gapBetweenJunk));
+    assert.ok(real.slice(0, i).every(o => Math.hypot(o.x - j.x, o.y - j.y) > (o.r + j.r) * layout.closeness - 1e-9));
   });
 });

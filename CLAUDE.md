@@ -7,6 +7,7 @@ Read `GAME_SPEC.md` before starting. It is the source of truth for design. If th
 - `npm test`: run all tests with zero dependencies.
 - `npm run test:purity`: scan `src/logic/` and fail if a rule file uses the DOM, storage, timers, the clock, or `Math.random`. `npm test` includes it.
 - `npm run test:break`: plant bugs one at a time in a temporary copy and confirm the tests catch each one. A missed bug fails the run.
+- `npm run simulate`: play whole games with made-up players and report how long progress takes. `npm run simulate -- 5` plays five per player.
 - `npm run build`: build one playable `index.html` from source and copy it to `dist/`.
 
 `index.html` at the root is built from `src/` and `data/` and committed, so the game opens directly. After changing either folder, run `npm run build` and commit the result; a test fails if it is out of date.
@@ -50,9 +51,9 @@ Break checks must leave the working files unchanged.
 4. Move rules into pure logic files and add automated purity checks.
 5. 3D greybox of Rusty with both PC and touch controls, including migration of old saves. First-person at first, now third-person with zoom.
 
-Milestones 1–5 are done. Next, in this order, one PR each:
+Milestones 1–5 and A are done. Next, in this order, one PR each:
 
-- **A. Pacing and economy rebalance, with a run simulator.** Tune prices, values, and junk counts in `data/*.json` on the current map and tools.
+- **A. Pacing and economy rebalance, with a run simulator (done).** Tune prices, values, and junk counts in `data/*.json` on the current map and tools.
 - **B. Round planet map with regions.** Walk all the way around Rusty; regions replace the five strip zones; old saves move over.
 - **C. Longer tool ladder.** Compactor arm, junk blaster, vacuum, and rideable diggers; regions gated by tool power.
 - **D. Buried past reveal and log fragments.** Ruins under the junk, fragments in the log, and the surface part of Restoration %. The life part joins the meter when samples are built (proposed).

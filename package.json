@@ -10,6 +10,7 @@
     "icons": "node scripts/make-icons.js",
     "test": "node --test --test-reporter=spec test/*.test.js",
     "test:purity": "node scripts/purity-check.js",
-    "test:break": "node scripts/break-check.js"
+    "test:break": "node scripts/break-check.js",
+    "simulate": "node scripts/simulate.js"
   }
 }

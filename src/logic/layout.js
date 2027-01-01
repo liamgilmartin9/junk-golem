@@ -5,6 +5,15 @@
 export function layoutJunk(data, random) {
   const { base, height, layout, windmillSpots, zones, zoneWidth } = data.rusty;
   const junk = [];
+  /* The pieces placed so far, by the square of the map they are in, so a new piece is only compared with the ones around it. */
+  const square = 2 * Math.max(...Object.values(data.junk.types).map(type => type.radius)) * layout.closeness, placed = new Map();
+  const squareOf = (x, y) => `${Math.floor(x / square)},${Math.floor(y / square)}`;
+  const crowded = (x, y, radius) => {
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      for (const j of placed.get(squareOf(x + a * square, y + b * square)) ?? []) if (Math.hypot(j.x - x, j.y - y) < (j.r + radius) * layout.closeness) return true;
+    }
+    return false;
+  };
   /* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
   function place(type, zone, pile) {
     const { radius } = data.junk.types[type];
@@ -19,8 +28,9 @@ export function layoutJunk(data, random) {
       }
       if (Math.hypot(x - base.x, y - base.y) < layout.clearAroundBase) continue;
       if (windmillSpots.some(m => Math.hypot(m.x - x, m.y - y) < layout.clearAroundWindmills)) continue;
-      if (junk.some(j => Math.hypot(j.x - x, j.y - y) < j.r + radius + layout.gapBetweenJunk)) continue;
-      junk.push({ type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 });
+      if (crowded(x, y, radius)) continue;
+      const piece = { type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 }, near = squareOf(x, y);
+      junk.push(piece); placed.set(near, [...placed.get(near) ?? [], piece]);
       return;
     }
   }
