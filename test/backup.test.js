@@ -1,16 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, makeSave, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { TOTAL_JUNK, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
+import { BASE_FRAME, frameTowards, savedPlace } from '../src/logic/planet.js';
+import { loadGame, makeSave, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
+import { DATA, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
 const FULL = UPGRADES.belly.capacity.at(-1);
 const percentClean = left => Math.floor(100 * (1 - left / TOTAL_JUNK));
 const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7] });
 const OTHER = makeSave({
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
-  squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, px: 1234, py: 567,
+  squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),
 });
-const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 3, save, ...extra });
+const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 4, save, ...extra });
 
 test('Save to file downloads a file that loads on another device', async () => {
   const from = loadGame({ save: OTHER });
@@ -49,16 +50,16 @@ test('importing updates the running game right away', () => {
   assert.ok(game.text('saveMsg').includes(`${percentClean(2)}% green`));
 });
 
-test('zones already clean in the imported save count towards finishing Rusty', () => {
-  const game = loadGame(); // no zone is clean yet
-  game.importText(asText(makeSave({ left: [0], px: Math.round(LAYOUT[0].x), py: Math.round(LAYOUT[0].y) })));
+test('regions already clean in the imported save count towards finishing Rusty', () => {
+  const game = loadGame(); // no region is clean yet
+  game.importText(asText(makeSave({ left: [0], ...on(LAYOUT[0].at) })));
   game.run(0.05); // picks up the last piece
   assert.equal(game.save().done, 1);
 });
 
 test('helpers from the old game do not stay after importing', () => {
-  const game = loadGame({ save: makeSave({ helpers: top('helper'), left: [0], px: WIDTH - 100, py: 50 }) });
-  game.importText(asText(makeSave({ helpers: 0, left: [0], px: WIDTH - 100, py: 50 })));
+  const game = loadGame({ save: makeSave({ helpers: top('helper'), left: [0] }) });
+  game.importText(asText(makeSave({ helpers: 0, left: [0] })));
   game.run(30);
   assert.equal(game.save().cubes, 0);
 });
@@ -75,7 +76,7 @@ const BAD = {
   'text cut off half way': [asText(OTHER).slice(0, 200), /part of it is missing/],
   'other JSON': ['{"cubes":5}', /isn't a Junk Golem save/],
   'null': ['null', /isn't a Junk Golem save/],
-  'a save from a newer game': [asText(OTHER, { version: 4 }), /newer version/],
+  'a save from a newer game': [asText(OTHER, { version: 5 }), /newer version/],
   'a missing version': [asText(OTHER, { version: undefined }), /damaged/],
   'no save inside': [asText(null), /damaged/],
   'a missing field': [asText({ ...OTHER, wheels: undefined }), /damaged/],
@@ -85,7 +86,8 @@ const BAD = {
   'a Scoop level that does not exist': [asText({ ...OTHER, scoop: top('scoop') + 1 }), /damaged/],
   'too many helpers': [asText({ ...OTHER, helpers: top('helper') + 1 }), /damaged/],
   'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: UPGRADES.belly.capacity[0] + 1 }), /damaged/],
-  'a spot off the map': [asText({ ...OTHER, px: WIDTH + 1 }), /damaged/],
+  'a spot off the planet': [asText({ ...OTHER, px: OTHER.px + 300 }), /damaged/],
+  'a place in only two numbers': [asText({ ...OTHER, pz: undefined }), /damaged/],
   'a junk list that is too short': [asText({ ...OTHER, alive: '01' }), /damaged/],
   'a junk list with odd characters': [asText({ ...OTHER, alive: 'x'.repeat(TOTAL_JUNK) }), /damaged/],
 };
@@ -191,7 +193,8 @@ test('typing in the save box does not drive the golem', () => {
   game.key('d', true, 'TEXTAREA');
   game.key('w', true, 'TEXTAREA');
   game.run(1);
-  assert.deepEqual([game.save().px, game.save().py], [MIDDLE.px, MIDDLE.py]);
+  const { px, py, pz } = game.save();
+  assert.deepEqual({ px, py, pz }, MIDDLE);
 });
 
 test('backups and save files from before the camera could zoom still load, at the default zoom', () => {

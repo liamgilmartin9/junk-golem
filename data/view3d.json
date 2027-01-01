@@ -11,8 +11,11 @@
   "junkHeight": { "can": 16, "box": 24, "tire": 14, "bike": 30, "car": 42, "chunk": 120 },
   "upDownView": 70,
   "narrowestSidewaysView": 56,
-  "fogStartsAt": 350,
-  "fogEndsAt": 2400,
+  "fogStartsAt": 400,
+  "fogEndsAt": 3000,
+  "mostHaze": 0.72,
+  "farthestThings": 5200,
+  "groundSquares": 40,
   "sharpestPixels": 2,
   "camera": {
     "minDistance": 75,

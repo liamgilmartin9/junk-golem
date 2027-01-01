@@ -1,6 +1,7 @@
 import { addToBelly, fitsInBelly } from './belly.js';
-import { canScoop } from './collecting.js';
-import { takeJunk } from './zones.js';
+import { canScoop, widestJunk } from './collecting.js';
+import { isNear, localSpot, nearnessOf } from './planet.js';
+import { takeJunk } from './regions.js';
 
 /* First person: collecting the junk under the crosshair. Walking into junk
    collects it too, with the same rules (collecting.js). */
@@ -10,9 +11,11 @@ export function aimedJunk(data, game, look) {
   const { aimForgiveness, aimReach, eyeHeight, junkHeight } = data.view3d;
   const cos = Math.cos(look.yaw), sin = Math.sin(look.yaw), slope = Math.tan(look.pitch);
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
+  const nearby = nearnessOf(data, aimReach + widestJunk(data));
   game.junk.forEach((j, i) => {
-    const dx = j.x - game.golem.x, dy = j.y - game.golem.y;
-    if (!j.alive || Math.hypot(dx, dy) > j.r + aimReach) return;
+    if (!j.alive || !isNear(j.at, game.golem.at, nearby)) return;
+    const { x: dx, y: dy } = localSpot(data, game.golem, j.at);
+    if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
     // The line of sight passes over the junk between these two distances.
     const half = aside < j.r ? Math.sqrt(j.r * j.r - aside * aside) : 0;
@@ -32,8 +35,8 @@ export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoop
 export function collectAimed(data, game, look) {
   const i = aimedJunk(data, game, look);
   if (i === null) return { game, events: [] };
-  const { type, x, y } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
+  const { type, at } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
   const taken = takeJunk(data, { ...game, save: addToBelly(data, game.save, type) }, i);
-  return { game: taken.game, events: [{ type: 'collected', x, y, value }, ...taken.events] };
+  return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
 }

@@ -27,58 +27,71 @@ function drawBot(x,y,a,s,main){
   cx.restore();
 }
 
+let groundMark=null; // a spot the squares of ground are lined up with
+/* how far something's frame is turned from the golem's, when it is near */
+const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.golem)),dot(frame.east,G.golem.east));
+
+/* The view from above: the ground around the golem, laid out flat. */
 function draw(){
-  const {save:S,golem:p,helpers:hs,junk,cleared,time}=G;
+  const {save:S,golem:p,helpers:hs,junk,time}=G;
   cx.setTransform(dpr,0,0,dpr,0,0);
-  const zm=Math.max(.7,Math.min(1.25,ch/560));
-  const vw=cw/zm,vh=ch/zm;
-  const camX=Math.max(0,Math.min(W-vw,p.x-vw/2)),camY=vh>=H?(H-vh)/2:Math.max(0,Math.min(H-vh,p.y-vh/2));
+  const zm=Math.max(.7,Math.min(1.25,ch/560)),vw=cw/zm,vh=ch/zm,half=Math.hypot(vw,vh)/2+60,nearby=nearnessOf(DATA,half);
+  const near=at=>isNear(at,p.at,nearby)?fromGolem(at):null;
   cx.fillStyle='#2a2018';cx.fillRect(0,0,cw,ch);
-  cx.save();cx.scale(zm,zm);cx.translate(-camX,-camY);
+  cx.save();cx.scale(zm,zm);cx.translate(vw/2,vh/2);
 
-  for(let z=0;z<ZONES.length;z++){cx.fillStyle=mix(frac(z));cx.fillRect(z*ZW,0,ZW,H)}
-  cx.strokeStyle='#00000030';cx.lineWidth=3;cx.setLineDash([10,10]);
-  for(let z=1;z<ZONES.length;z++){cx.beginPath();cx.moveTo(z*ZW,0);cx.lineTo(z*ZW,H);cx.stroke()}
-  cx.setLineDash([]);
-
-  for(const d of deco){
-    const f=frac(d.z);if(f<d.th)continue;
-    if(d.k===0){cx.strokeStyle='#3f8f36';cx.lineWidth=2;cx.beginPath();cx.moveTo(d.x-4,d.y);cx.lineTo(d.x-1,d.y-8);cx.moveTo(d.x,d.y);cx.lineTo(d.x+2,d.y-9);cx.moveTo(d.x+4,d.y);cx.lineTo(d.x+5,d.y-6);cx.stroke()}
-    else if(d.k===1){cx.fillStyle=d.c;for(let i=0;i<5;i++){const a=i*1.257;cx.beginPath();cx.arc(d.x+Math.cos(a)*3.5,d.y+Math.sin(a)*3.5,2.6,0,6.28);cx.fill()}cx.fillStyle='#f2b632';cx.beginPath();cx.arc(d.x,d.y,2,0,6.28);cx.fill()}
-    else{cx.fillStyle='#00000025';cx.beginPath();cx.ellipse(d.x+4,d.y+6,16*d.s,8*d.s,0,0,6.28);cx.fill();cx.fillStyle='#2f7a32';cx.beginPath();cx.arc(d.x,d.y,15*d.s,0,6.28);cx.fill();cx.fillStyle='#45a046';cx.beginPath();cx.arc(d.x-4*d.s,d.y-4*d.s,9*d.s,0,6.28);cx.fill()}
+  if(!groundMark||apart(groundMark.at,p.at)>4*half)groundMark=p;
+  // The ground is painted in squares that stay in place while the golem moves over them.
+  const square=40,home=fromGolem(groundMark.at);
+  const shift=n=>((n%square)+square)%square-square;
+  for(let x=-vw/2+shift(home.x+vw/2);x<vw/2;x+=square)for(let y=-vh/2+shift(home.y+vh/2);y<vh/2;y+=square){
+    const z=regionAt(DATA,placeFrom(DATA,p,x+square/2,y+square/2));cx.fillStyle=mix(frac(z),z);cx.fillRect(x,y,square+.5,square+.5);
   }
 
-  cx.font='800 22px "Baloo 2",sans-serif';cx.textAlign='center';
-  for(let z=0;z<ZONES.length;z++){cx.fillStyle='#00000055';cx.fillText(ZONES[z].name+(cleared[z]?'  (clean)':''),z*ZW+ZW/2,34)}
+  for(const d of deco){
+    const at=near(d.at);if(!at)continue;
+    const f=frac(d.region);if(f<d.th||f===0)continue;
+    const {x,y}=at;
+    if(d.k===0){cx.strokeStyle='#3f8f36';cx.lineWidth=2;cx.beginPath();cx.moveTo(x-4,y);cx.lineTo(x-1,y-8);cx.moveTo(x,y);cx.lineTo(x+2,y-9);cx.moveTo(x+4,y);cx.lineTo(x+5,y-6);cx.stroke()}
+    else if(d.k===1){cx.fillStyle=d.c;for(let i=0;i<5;i++){const a=i*1.257;cx.beginPath();cx.arc(x+Math.cos(a)*3.5,y+Math.sin(a)*3.5,2.6,0,6.28);cx.fill()}cx.fillStyle='#f2b632';cx.beginPath();cx.arc(x,y,2,0,6.28);cx.fill()}
+    else{cx.fillStyle='#00000025';cx.beginPath();cx.ellipse(x+4,y+6,16*d.s,8*d.s,0,0,6.28);cx.fill();cx.fillStyle='#2f7a32';cx.beginPath();cx.arc(x,y,15*d.s,0,6.28);cx.fill();cx.fillStyle='#45a046';cx.beginPath();cx.arc(x-4*d.s,y-4*d.s,9*d.s,0,6.28);cx.fill()}
+  }
 
-  cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(BASE.x,BASE.y,66,0,6.28);cx.fill();
-  cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.setLineDash([12,8]);cx.stroke();cx.setLineDash([]);
-  cx.fillStyle='#4d5a52';rr(BASE.x-26,BASE.y-30,52,44,8);cx.fill();
-  cx.fillStyle='#f2b632';for(let i=0;i<4;i++)cx.fillRect(BASE.x-22+i*12,BASE.y-26,6,8);
-  cx.fillStyle='#2a2f2b';cx.fillRect(BASE.x-16,BASE.y-12,32,18);
-  cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',BASE.x,BASE.y+32);
+  // the big things that stay, and the ridges around closed regions
+  const disc=(at,r,c)=>{cx.fillStyle=c;cx.beginPath();cx.arc(at.x,at.y,r,0,6.28);cx.fill();cx.strokeStyle='#0005';cx.lineWidth=3;cx.stroke()};
+  for(const r of ridges){const at=near(r.at);if(at&&ridgeStands(r))disc(at,42*r.size,'#4b3a2f')}
+  for(const r of rocks){const at=fromGolem(r.at);if(Math.hypot(at.x,at.y)<half+r.r)disc(at,r.r,r.shape==='landmark'?'#8d8f94':'#5d5049')}
 
-  for(let i=0;i<S.wind;i++){const m=MILLS[i];cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
+  const base=near(BASE_FRAME.at);
+  if(base){
+    cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(base.x,base.y,66,0,6.28);cx.fill();
+    cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.setLineDash([12,8]);cx.stroke();cx.setLineDash([]);
+    cx.fillStyle='#4d5a52';rr(base.x-26,base.y-30,52,44,8);cx.fill();
+    cx.fillStyle='#f2b632';for(let i=0;i<4;i++)cx.fillRect(base.x-22+i*12,base.y-26,6,8);
+    cx.fillStyle='#2a2f2b';cx.fillRect(base.x-16,base.y-12,32,18);
+    cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',base.x,base.y+32);
+  }
 
-  const L=camX-60,Rr=camX+vw+60,Tt=camY-60,B=camY+vh+60;
-  for(const j of junk)if(j.alive&&j.x>L&&j.x<Rr&&j.y>Tt&&j.y<B)drawJunk(j);
+  for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
-  for(const h of hs){drawBot(h.x,h.y,h.a,.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(h.x-4,h.y-16,8,6)}}
+  for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(p.x,p.y,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
-  drawBot(p.x,p.y,p.a,1,1);
-  const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(p.x-18,p.y-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(p.x-18,p.y-30,36*Math.min(1,fill),6);
+  for(const h of hs){const at=near(h.at);if(!at)continue;drawBot(at.x,at.y,h.a+turnFrom(h),.6,0);if(h.carry){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}
 
-  for(const q of parts){cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(q.x-q.s/2,q.y-q.s/2,q.s,q.s)}
+  if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
+  drawBot(0,0,p.a,1,1);
+  const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
+
+  for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}
   cx.globalAlpha=1;
-  cx.font='800 17px "Baloo 2",sans-serif';
-  for(const t of texts){cx.globalAlpha=Math.max(0,Math.min(1,t.life));cx.fillStyle='#000a';cx.fillText(t.txt,t.x+1,t.y+1);cx.fillStyle=t.c;cx.fillText(t.txt,t.x,t.y)}
+  cx.font='800 17px "Baloo 2",sans-serif';cx.textAlign='center';
+  for(const t of texts){const at=near(t.at);if(!at)continue;const y=at.y-10-38*(1-t.life);cx.globalAlpha=Math.max(0,Math.min(1,t.life));cx.fillStyle='#000a';cx.fillText(t.txt,at.x+1,y+1);cx.fillStyle=t.c;cx.fillText(t.txt,at.x,y)}
   cx.globalAlpha=1;
   cx.restore();
 
-  if(S.cargo>0&&Math.hypot(p.x-BASE.x,p.y-BASE.y)>vw*.5){
-    const a=Math.atan2(BASE.y-p.y,BASE.x-p.x),px=(p.x-camX)*zm,py=(p.y-camY)*zm;
-    const ax=Math.max(24,Math.min(cw-24,px+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,py+Math.sin(a)*90));
+  const way=fromGolem(BASE_FRAME.at);
+  if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
+    const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }
 

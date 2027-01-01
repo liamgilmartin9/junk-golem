@@ -1,3 +1,5 @@
+import { localSpot, placeFrom } from './planet.js';
+
 /* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
 
 /** How far the golem reaches, from its middle to the edge of the junk. */
@@ -12,6 +14,6 @@ export function magnetPulls(data, save, junk, distance) {
 /** The junk, moved closer to the golem. */
 export function pullJunk(data, junk, golem, dt) {
   const { pullSpeed } = data.upgrades.magnet;
-  const dx = junk.x - golem.x, dy = junk.y - golem.y, d = Math.hypot(dx, dy) || 1;
-  return { ...junk, x: junk.x - dx / d * pullSpeed * dt, y: junk.y - dy / d * pullSpeed * dt };
+  const { x, y } = localSpot(data, golem, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
+  return { ...junk, at: placeFrom(data, golem, x * left, y * left) };
 }

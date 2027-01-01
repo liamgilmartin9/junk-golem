@@ -20,25 +20,25 @@ function golemParts(full,roll){
 function makeGolem(){
   const count=golemParts(0,0).length,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshLambertMaterial(),count),color=new THREE.Color();
   golemParts(0,0).forEach((p,i)=>mesh.setColorAt(i,Array.isArray(p[6])?color.setRGB(...p[6]):color.set(p[6])));
-  mesh.frustumCulled=false;view.scene.add(mesh);view.golem=mesh;
+  mesh.frustumCulled=false;view.here.add(mesh);view.golem=mesh;
 }
 
 const golemPlace=new THREE.Matrix4(),golemPart=new THREE.Matrix4(),ROLL_AXIS=new THREE.Vector3(0,0,1);
 function drawGolem(dt){
-  const {x,y,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
-  const moved=golemWas?Math.hypot(x-golemWas.x,y-golemWas.y):0;golemWas={x,y};
+  const {at:place,a}=G.golem,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.golem;
+  const moved=golemWas?apart(place,golemWas):0;golemWas=place;
   if(moved<60)golemRoll-=moved/WHEEL_HIGH; // more than that is a loaded game, not driving
   const turn=Math.atan2(Math.sin(a-golemTurn),Math.cos(a-golemTurn));
   golemTurn=Math.abs(turn)<.001?a:golemTurn+turn*(1-Math.exp(-dt*18));
 
   // Close to the camera it fades away, and in first person it is gone.
-  const away=Math.hypot(at.x-x,at.y-VIEW.eyeHeight,at.z-y),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
+  const away=Math.hypot(at.x,at.y-VIEW.eyeHeight,at.z),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
   mesh.visible=seen>0;if(!mesh.visible)return;
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
 
   view.golemFill=Math.min(1,G.save.slots/cap());
-  golemPlace.copy(spot(x,0,y,-golemTurn));
+  golemPlace.copy(spot(0,0,0,-golemTurn));
   golemParts(view.golemFill,golemRoll).forEach(([w,h,d,px,py,pz,,roll=0],i)=>{
     golemPart.compose(spotAt.set(px,py,pz),spotTurn.setFromAxisAngle(ROLL_AXIS,roll),spotSize.set(w,Math.max(.01,h),d));
     mesh.setMatrixAt(i,golemPart.premultiply(golemPlace));

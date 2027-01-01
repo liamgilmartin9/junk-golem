@@ -3,15 +3,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { collectInFront, junkInFront } from '../src/logic/reaching.js';
 import { loadSave, newGame } from '../src/logic/game.js';
+import { BASE_FRAME, frameTowards, placeFrom } from '../src/logic/planet.js';
 import { freeze } from './helpers/freeze.js';
 import { DATA, JUNK, VIEW } from './helpers/data.js';
 
-const { aimReach, frontDegrees } = VIEW, AT = { x: 1000, y: 400 }, BACK = Math.PI;
-const piece = (type, ahead, right = 0) => ({ type, zone: 1, x: AT.x + ahead, y: AT.y + right, r: JUNK.types[type].radius, rot: 0, alive: 1 });
+const { aimReach, frontDegrees } = VIEW, AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 }), BACK = Math.PI;
+const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
 /** A golem that faces east, or `a`. */
 function game(junk, { a = 0, ...save } = {}) {
-  const g = loadSave(DATA, newGame(DATA, junk), { px: AT.x, py: AT.y, ...save });
-  return freeze({ ...g, golem: { ...g.golem, a } });
+  const g = loadSave(DATA, newGame(DATA, junk), save);
+  return freeze({ ...g, golem: { ...AT, a } });
 }
 
 test('rule: the golem reaches junk in front of it, and nothing behind, beside or too far', () => {
@@ -47,9 +48,10 @@ test('rule: collecting in front follows the Scoop and Belly rules, and turns the
   const car = JUNK.types.car, top = DATA.upgrades.belly.capacity.length - 1;
   const g = game([piece('car', 0, 55), piece('can', 900)], { scoop: car.tier, belly: top, a: Math.PI / 2 - 0.5 });
   const got = collectInFront(DATA, g, 0);
-  assert.deepEqual(got.events, [{ type: 'collected', x: AT.x, y: AT.y + 55, value: car.value }]);
+  assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 0, 55), value: car.value }]);
   assert.deepEqual([got.game.save.cargo, got.game.save.slots, got.game.junk[0].alive, got.game.junk[1].alive], [car.value, car.space, 0, 1]);
-  assert.deepEqual(got.game.golem, { ...AT, a: Math.PI / 2 });
+  assert.deepEqual({ ...got.game.golem, a: 0 }, { ...AT, a: 0 });
+  assert.ok(Math.abs(got.game.golem.a - Math.PI / 2) < 1e-9);
 
   const small = game([piece('car', 60)], { scoop: car.tier - 1, belly: top });
   assert.deepEqual(collectInFront(DATA, small, 0), { game: small, events: [{ type: 'scoopTooSmall', tier: car.tier }] });
@@ -61,6 +63,6 @@ test('rule: collecting in front follows the Scoop and Belly rules, and turns the
 
 test('rule: collecting the last piece in front finishes the planet too', () => {
   const { events, game: done } = collectInFront(DATA, { ...game([piece('can', 50)]), cleared: [1, 0, 1, 1, 1] }, 0);
-  assert.deepEqual(events.map(e => e.type), ['collected', 'zoneCleaned', 'planetCleaned']);
+  assert.deepEqual(events.map(e => e.type), ['collected', 'regionCleaned', 'planetCleaned']);
   assert.equal(done.save.done, 1);
 });

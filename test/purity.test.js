@@ -35,7 +35,7 @@ for (const [what, examples] of Object.entries(IMPURE)) {
 test('the purity check allows ordinary rules', () => {
   for (const code of [
     'export const a = (state, dt, random) => Math.floor(random() * state.top) + dt;',
-    "import { a } from './zones.js';",
+    "import { a } from './regions.js';",
     "// Date.now() and Math.random() are not allowed\n/* nor document */ const s = 'window', t = `Date ${s} document`;",
     '/^document$/.test(s) && s.length / 2 > Math.PI',
     'const update = game.window, { x } = game?.location;',

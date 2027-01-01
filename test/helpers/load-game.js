@@ -5,7 +5,8 @@
 // part that needs a graphics card is replaced.
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { BASE, BOTS, RUSTY, VIEW, WIDTH } from './data.js';
+import { BASE_FRAME, distanceBetween, frameAt, frameTowards, localSpot, moveFrame, placeFrom, readPlace, savedPlace } from '../../src/logic/planet.js';
+import { BOTS, DATA, RUSTY, VIEW } from './data.js';
 
 const HTML = fs.readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
 export const SAVE_KEY = 'junk-golem-v1';
@@ -16,7 +17,8 @@ function gameScript() {
   if (scripts.length !== 1) throw new Error(`Expected 1 game script in index.html, found ${scripts.length}`);
   const code = scripts[0][1];
   const end = code.lastIndexOf('}'); // the script is one { ... } block
-  return new vm.Script(code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G, target: collectTarget() });\n' + code.slice(end), {
+  // Looking up Math in a pretend page is slow, so the script gets it once.
+  return new vm.Script('const Math = globalThis.Math; ' + code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G, target: collectTarget() });\n' + code.slice(end), {
     filename: 'index.html (game script)',
   });
 }
@@ -74,7 +76,7 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   if (backup !== undefined) storage.set(BACKUP_KEY, typeof backup === 'string' ? backup : JSON.stringify(backup));
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
-  els.map.children = RUSTY.zones.map(() => fakeElement());
+  els.map.children = RUSTY.regions.map(() => fakeElement());
 
   const windowListeners = {}, documentListeners = {};
   const tell = (listeners, type, e = {}) => (listeners[type] ?? []).forEach(fn => fn(e));
@@ -167,6 +169,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     see: () => page.__see(),
     has: (id, name) => (id === 'body' ? page.document.body : els[id]).classList.contains(name),
     style: id => els[id].style,
+    /** The parts of the meter, one for each region. */
+    segments: () => els.map.children,
     click,
     /** Press an item's button in the Shop. */
     buy(id) {
@@ -189,8 +193,9 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       return this.stored();
     },
     storedBackup: () => JSON.parse(storage.get(BACKUP_KEY) ?? 'null'),
-    /** The copy of a save from before Rusty got more junk. */
+    /** The copy of a save from before Rusty got more junk, and from before it was round. */
     storedOld: () => JSON.parse(storage.get('junk-golem-old-rusty') ?? 'null'),
+    storedFlat: () => JSON.parse(storage.get('junk-golem-flat-rusty') ?? 'null'),
     downloads,
     copied,
     importText(text) { els.saveText.value = text; click('importText'); },
@@ -207,13 +212,34 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
 }
 
 /** Where the golem starts a new game, as saved. */
-export const START = { px: BASE.x + BOTS.golem.startRightOfBase, py: BASE.y };
-/** The middle of the map, where makeSave puts the golem. */
-export const MIDDLE = { px: WIDTH / 2, py: BASE.y };
+export const START = savedPlace(placeFrom(DATA, BASE_FRAME, BOTS.golem.startRightOfBase, 0));
 
-const layout = loadGame().junk.map(({ type, zone, x, y }) => ({ type, zone, x, y }));
+const layout = loadGame().junk.map(({ type, region, at }) => ({ type, region, at }));
 /** Every junk piece at the start of the game, in save-file order. */
 export const LAYOUT = layout;
+
+/** An open spot in Rust Flats with nothing near, where makeSave puts the golem. */
+const { rocks } = loadGame().see().game;
+export const MIDDLE = (() => {
+  for (let bearing = 0; bearing < 360; bearing += 5) for (const away of [7, 9, 11, 13]) {
+    const { at } = frameTowards(DATA, BASE_FRAME, { away, bearing });
+    if (rocks.every(r => distanceBetween(DATA, r.at, at) > r.r + 330) && layout.every(j => distanceBetween(DATA, j.at, at) > 330)) return savedPlace(at);
+  }
+  throw new Error('No open spot in Rust Flats');
+})();
+/** The golem's frame right after loading a save with this place. */
+export const loadedFrame = place => { const { x, y } = localSpot(DATA, BASE_FRAME, readPlace(place)); return moveFrame(DATA, BASE_FRAME, x, y); };
+/** How far a save's golem is from where another one started: [ahead, right] in whole map units, as that one sees it. */
+export function movedFrom(place, save) { const { x, y } = localSpot(DATA, loadedFrame(place), readPlace(save)); return [x, y]; }
+/** Checks a move, to within the rounding of saves. */
+export const closeTo = (a, b, room = 1.5) => a.length === b.length && a.every((n, i) => Math.abs(n - b[i]) <= room);
+/** The place this far from another one, on the side away from the crashed ship. A loaded golem looks at the ship, so it looks at that place too. */
+export function before(at, distance) {
+  const frame = frameAt(at), ship = localSpot(DATA, frame, frameTowards(DATA, BASE_FRAME, RUSTY.landmark).at), d = Math.hypot(ship.x, ship.y);
+  return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
+}
+/** Right on top of a place. */
+export const on = at => savedPlace(at);
 
 /** A complete save. `left` lists the junk pieces (by number) still on the ground. */
 export function makeSave({ left = layout.keys(), ...changes } = {}) {

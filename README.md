@@ -2,7 +2,7 @@
 
 A small cleanup robot restores junk-covered planets, one planet at a time.
 
-This is planet 1, **Rusty**, in 3D. The camera follows the golem, and you can zoom from first person to a whole zone. The shapes are plain blocks for now; the real look comes later.
+This is planet 1, **Rusty**, in 3D. The camera follows the golem, and Rusty is a small round planet, so you can walk all the way around. You can zoom from first person to high above the golem. The shapes are plain blocks for now; the real look comes later.
 
 ## How to play
 
@@ -18,13 +18,14 @@ This is planet 1, **Rusty**, in 3D. The camera follows the golem, and you can zo
 - Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the golem's eyes and aim the crosshair yourself.
 - Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
 - Spend cubes in the Shop on upgrades.
-- Clean all 5 zones to turn Rusty green again.
+- Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each Scoop level opens the next one.
+- The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
 
 ## Upgrades
 
 Your bot (keeps upgrades on every planet):
 
-- Scoop: 400, 3400, 9000, 42000 cubes. Opens bigger junk and the next zone.
+- Scoop: 400, 3400, 9000, 42000 cubes. Opens bigger junk and the next region.
 - Belly: 11 levels, from 40 to 110000. Carry more.
 - Wheels: 5 levels, from 80 to 80000. Drive faster.
 - Squisher: 11 levels, from 160 to 130000. More cubes per load.
@@ -35,7 +36,7 @@ Rusty only:
 - Windmill: 4000, 15000, 30000. Free cubes over time.
 - Magnet Arm: 11000. Pulls nearby metal junk.
 
-Cleaning all of Rusty by hand takes about 6 to 8 hours. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
+Cleaning all of Rusty by hand takes about 14 hours for now, because the round planet has longer walks and prices are not balanced for them yet. The goal is 6 to 8. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
 
 ## Save and backup
 
@@ -93,7 +94,7 @@ Good to know:
 
 - `data/upgrades.json`: upgrade names, costs, and what each level gives. The number of costs is the number of levels.
 - `data/junk.json`: junk types: Scoop tier, cube value, Belly space, size, metal.
-- `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
+- `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
 - `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
 - `data/bots.json`: how the golem and helper bots move and reach.
 - `data/feel.json`: joystick size and timings.

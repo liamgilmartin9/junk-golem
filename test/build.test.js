@@ -52,7 +52,7 @@ test('the build refuses code that would break when all files share one script', 
   };
   assert.throws(() => buildWith('game.js', code => `${code}\nfunction addHelpers() {}\n`), /both have something called addHelpers/);
   assert.throws(() => buildWith('logic/random.js', code => `import { newGame } from './game.js';\n${code}`), /must come before/);
-  assert.throws(() => buildWith('logic/random.js', code => `import * as zones from './zones.js';\n${code}`), /can't read/);
+  assert.throws(() => buildWith('logic/random.js', code => `import * as regions from './regions.js';\n${code}`), /can't read/);
   assert.throws(() => buildWith('logic/extra.js', () => 'export const a = 1;\n'), /Add to SCRIPTS.*logic\/extra\.js/);
 });
 

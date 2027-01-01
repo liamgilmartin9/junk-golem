@@ -1,0 +1,34 @@
+/* the restore meter at the top, and the small round map. The map shows the whole planet, flattened around the base:
+   the base in the middle, the far side all around the edge, and the crashed ship towards the top. */
+const MAP_CELLS=42;let mapRegions=null,mapShown='';
+/* the place on the map, from -1 to 1 */
+function mapSpot(at){const {away,bearing}=fromBase(DATA,at);return{x:away/180*Math.sin(bearing*RADIANS),y:-away/180*Math.cos(bearing*RADIANS)}}
+
+function regionMeter(){
+  const segs=$('map').children,open=REGIONS.map((_,z)=>regionOpen(DATA,G.save,z));
+  for(let z=0;z<REGIONS.length;z++){
+    const share=Math.floor(frac(z)*100);
+    segs[z].style.background='linear-gradient(to right,#74c650 '+share+'%,'+REGIONS[z].ground+' '+share+'%)';
+    segs[z].className=(open[z]?'':'closed')+(z===G.region?' here':'');
+  }
+  if(G.region>=0)$('where').textContent=REGIONS[G.region].name+' '+Math.floor(frac(G.region)*100)+'% green';
+  drawMap(open);
+}
+function drawMap(open){
+  const look=REGIONS.map((_,z)=>mix(Math.floor(frac(z)*20)/20,z)+(open[z]?'':'x')).join();
+  if(look===mapShown)return;mapShown=look;
+  const c=$('globe').getContext('2d'),n=MAP_CELLS,cell=$('globe').width/n||4;
+  const at=(i,j)=>{const x=(i+.5)/n*2-1,y=(j+.5)/n*2-1,d=Math.hypot(x,y);return d>1?null:frameTowards(DATA,BASE_FRAME,{away:d*180,bearing:Math.atan2(x,-y)/RADIANS}).at};
+  mapRegions??=Array.from({length:n*n},(_,k)=>{const place=at(k%n,Math.floor(k/n));return place?regionAt(DATA,place):-1});
+  mapRegions.forEach((z,k)=>{
+    if(z<0)return;
+    c.globalAlpha=1;c.fillStyle='#16231d';c.fillRect(k%n*cell,Math.floor(k/n)*cell,cell,cell);
+    c.globalAlpha=open[z]?1:.55;c.fillStyle=mix(frac(z),z);c.fillRect(k%n*cell,Math.floor(k/n)*cell,cell,cell);
+  });
+  c.globalAlpha=1;
+}
+function moveMapDot(){
+  const {golem}=G,one=mapSpot(golem.at),two=mapSpot(placeFrom(DATA,golem,Math.cos(golem.a)*60,Math.sin(golem.a)*60)),s=$('dot').style;
+  s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
+}
+{const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}

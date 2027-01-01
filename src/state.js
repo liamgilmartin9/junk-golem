@@ -6,6 +6,8 @@ let view3d=!/[?&]2d\b/.test(location.search);
 let G=null;
 
 const planetRandom=seededRandom(RUSTY.layout.seed);
-const startingJunk=layoutJunk(DATA,planetRandom), deco=layoutPlants(DATA,planetRandom);
+const startingJunk=layoutJunk(DATA,planetRandom), rocks=layoutRocks(DATA,planetRandom), deco=layoutPlants(DATA,planetRandom);
+const stones=layoutStones(DATA,planetRandom), ridges=layoutRidges(DATA,planetRandom), signSpots=layoutBorders(DATA,RUSTY.ridge.signsEvery);
 
 const cap=()=>bellyCapacity(DATA,G.save), frac=z=>cleanFraction(G,z);
+const ridgeStands=ridge=>!regionOpen(DATA,G.save,ridge.region);

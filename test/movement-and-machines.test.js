@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, makeSave, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { BOTS, JUNK, RUSTY, UPGRADES, WIDTH, levels, top } from './helpers/data.js';
+import { frameAt, placeFrom } from '../src/logic/planet.js';
+import { closeTo, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
+import { BOTS, DATA, JUNK, UPGRADES, levels, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
@@ -12,7 +13,7 @@ test(`Wheels drive at ${UPGRADES.wheels.speed.join(', ')}`, () => {
     game.run(1);
     game.key('d', false);
     game.run(1);
-    assert.equal(game.save().px, MIDDLE.px + speed);
+    assert.ok(closeTo(movedFrom(MIDDLE, game.save()), [speed, 0]), `${movedFrom(MIDDLE, game.save())}`);
   });
 });
 
@@ -21,12 +22,12 @@ test('view from above: dragging drives the same as the keys, and holding still s
     const game = loadGame({ address: '?2d', save: makeSave({ left: [] }) });
     start(game);
     game.run(1);
-    const { px, py } = game.save();
-    return { px, py };
+    const { px, py, pz } = game.save();
+    return { px, py, pz };
   };
   assert.deepEqual(end(g => g.drag(300, 0)), end(g => g.key('d', true)));
   assert.deepEqual(end(g => g.drag(0, -300)), end(g => g.key('ArrowUp', true)));
-  assert.deepEqual(end(g => g.drag(300, 0)), { px: MIDDLE.px + UPGRADES.wheels.speed[0], py: MIDDLE.py });
+  assert.ok(closeTo(movedFrom(MIDDLE, end(g => g.drag(300, 0))), [UPGRADES.wheels.speed[0], 0]));
   assert.deepEqual(end(g => g.drag(0, 0)), MIDDLE);
 });
 
@@ -41,8 +42,8 @@ test(`Windmills make ${UPGRADES.wind.cubesPerSecond} cubes per second per level`
 test(`Helper bots collect up to your Scoop level, never past ${JUNK.tierNames[BOTS.helper.maxTier]}, and haul it home`, () => {
   const earned = (type, scoop, squish = 0) => {
     // The golem waits far away with a full Belly, so only the helper can work.
-    const game = loadGame({ save: makeSave({ left: [first(type)], helpers: 1, scoop, squish, slots: UPGRADES.belly.capacity[0], px: WIDTH - 100, py: 50 }) });
-    game.run(50);
+    const game = loadGame({ save: makeSave({ left: [first(type)], helpers: 1, scoop, squish, slots: UPGRADES.belly.capacity[0], }) });
+    game.run(90);
     return game.save().cubes;
   };
   const { box, tire } = JUNK.types;
@@ -60,8 +61,7 @@ test('Magnet Arm pulls in metal junk you can carry, and nothing else', () => {
   assert.ok(away < UPGRADES.magnet.range, 'inside the magnet range');
   const pickedUp = (type, changes) => {
     const i = first(type);
-    const side = LAYOUT[i].y > RUSTY.height / 2 ? -away : away; // towards the middle of the map
-    const game = loadGame({ save: makeSave({ left: [i], px: LAYOUT[i].x, py: LAYOUT[i].y + side, ...changes }) });
+    const game = loadGame({ save: makeSave({ left: [i], ...on(placeFrom(DATA, frameAt(LAYOUT[i].at), 0, away)), ...changes }) });
     game.run(1);
     return !game.save().alive.includes('1');
   };
