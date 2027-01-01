@@ -49,9 +49,18 @@ Break checks must leave the working files unchanged.
 3. Move game data into `data/*.json` and add the build script.
 4. Move rules into pure logic files and add automated purity checks.
 5. 3D greybox of Rusty with both PC and touch controls, including migration of old saves. First-person at first, now third-person with zoom.
-6. Then, as separate milestones: art; tools ladder; content (life samples, lab/greenhouse, collection log, Bog); restored-planet building; balance.
 
-During balance, simulate many complete runs across several planets with fixed seeds. Report time to first upgrade, time per zone and planet, gaps between rewards, sample discovery, and whether returning to old planets stays worthwhile. Tune values in `data/*.json`.
+Milestones 1–5 are done. Next, in this order, one PR each:
+
+- **A. Pacing and economy rebalance, with a run simulator.** Tune prices, values, and junk counts in `data/*.json` on the current map and tools.
+- **B. Round planet map with regions.** Walk all the way around Rusty; regions replace the five strip zones; old saves move over.
+- **C. Longer tool ladder.** Compactor arm, junk blaster, vacuum, and rideable diggers; regions gated by tool power.
+- **D. Buried past reveal and log fragments.** Ruins under the junk, fragments in the log, and the surface part of Restoration %. The life part joins the meter when samples are built (proposed).
+- **E. Automation.** Belts, splitters, sorters, compactor machines, drones with routes, power, and rate numbers.
+
+After E, as separate milestones (order proposed): life samples with lab/greenhouse and collection log; restored-planet building; Bog; art. Visual work in A–E still follows the art direction.
+
+The simulator plays many complete runs with fixed seeds. Proposed steps: milestone A builds it for hand-only play, E adds sloppy and well-optimized automation, and runs across several planets come with Bog. Run it again and retune at the end of B, C, D, and E, and check the results against Pacing in `GAME_SPEC.md`. Report time to first upgrade, time per region (zone until B) and planet, and gaps between rewards, plus sample discovery and whether returning to old planets stays worthwhile once those exist. Tune values in `data/*.json`.
 
 ## Review Block
 
