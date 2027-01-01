@@ -5,14 +5,16 @@ import fs from 'node:fs';
 import { loadSave, newGame } from '../src/logic/game.js';
 import { layoutJunk } from '../src/logic/layout.js';
 import { seededRandom } from '../src/logic/random.js';
-import { addZoom, describeSave, exportSave, freshSave, hasProgress, migrateSave, packSave, readImport, validSave } from '../src/logic/save-format.js';
+import { SAVE_VERSION, addZoom, describeSave, exportSave, freshSave, hasProgress, migrateSave, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
 import { freeze } from './helpers/freeze.js';
-import { DATA, VIEW } from './helpers/data.js';
+import { isOldRusty } from '../src/logic/old-rusty.js';
+import { cubesMissing } from '../src/logic/saving-up.js';
+import { DATA, OLD_RUSTY, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
 
 freeze(DATA);
 const OLD = freeze(JSON.parse(fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8')));
 /** The same save in today's format. */
-const REAL = freeze({ ...OLD, zoom: VIEW.camera.defaultZoom });
+const REAL = freeze(updateSave(DATA, OLD));
 const NEW = freeze(newGame(DATA, layoutJunk(DATA, seededRandom(DATA.rusty.layout.seed))));
 const COUNT = NEW.junk.length;
 const valid = changes => validSave(DATA, { ...REAL, ...changes }, COUNT);
@@ -21,6 +23,7 @@ test('save rule: a real old save loads into the game and packs back the same', (
   const g = loadSave(DATA, NEW, OLD);
   assert.deepEqual(packSave(g), REAL);
   assert.deepEqual(g.golem, { x: REAL.px, y: REAL.py, a: 0 });
+  assert.deepEqual(loadSave(DATA, NEW, { ...REAL, px: 700, py: 300 }).golem, { x: 700, y: 300, a: 0 });
   assert.equal(g.zoneLeft.reduce((a, b) => a + b), REAL.alive.replaceAll('0', '').length);
 });
 
@@ -28,7 +31,7 @@ test('save rule: missing fields and missing saves get starting values', () => {
   assert.deepEqual(migrateSave(DATA, null), freshSave(DATA));
   assert.deepEqual(migrateSave(DATA, { cubes: 5 }), { ...freshSave(DATA), cubes: 5 });
   assert.deepEqual(migrateSave(DATA, REAL), REAL);
-  assert.deepEqual(migrateSave(DATA, { ...OLD, zoom: 0 }), { ...OLD, zoom: 0 }, 'first person is kept');
+  assert.deepEqual(migrateSave(DATA, { ...OLD, zoom: 0 }), { ...REAL, zoom: 0 }, 'first person is kept');
 });
 
 test('save rule: loading replaces helpers and clean zones, and starts nothing twice', () => {
@@ -46,14 +49,14 @@ test('save rule: a junk list that does not match the planet is not used', () => 
 
 test('save rule: only complete saves with possible values are valid', () => {
   assert.equal(valid(), true);
-  for (const bad of [{ cubes: -1 }, { cubes: '5' }, { cubes: 1.5 }, { scoop: 5 }, { helpers: 7 }, { slots: 11 }, { px: 3001 }, { py: 901 }, { done: 2 }, { wheels: undefined }, { zoom: undefined }, { zoom: -1 }, { zoom: 101 }, { zoom: 3.5 },
+  for (const bad of [{ cubes: -1 }, { cubes: '5' }, { cubes: 1.5 }, { scoop: 5 }, { helpers: 7 }, { slots: 31 }, { px: WIDTH + 1 }, { py: 901 }, { done: 2 }, { wheels: undefined }, { zoom: undefined }, { zoom: -1 }, { zoom: 101 }, { zoom: 3.5 },
     { alive: '01' }, { alive: 'x'.repeat(COUNT) }, { alive: [...REAL.alive] }]) assert.equal(valid(bad), false, JSON.stringify(bad));
   for (const bad of [null, undefined, 5, 'save']) assert.equal(validSave(DATA, bad, COUNT), false);
 });
 
 test('save rule: exported text reads back the same, without extra fields', () => {
   assert.deepEqual(readImport(DATA, ` ${exportSave({ ...REAL, extra: 1 })}\n`, COUNT), { save: REAL });
-  assert.deepEqual(JSON.parse(exportSave(REAL)), { game: 'junk-golem', version: 2, save: REAL });
+  assert.deepEqual(JSON.parse(exportSave(REAL)), { game: 'junk-golem', version: SAVE_VERSION, save: REAL });
 });
 
 test('save rule: version 1 saves, from before the camera could zoom, start at the default zoom', () => {
@@ -65,9 +68,9 @@ test('save rule: version 1 saves, from before the camera could zoom, start at th
 });
 
 test('save rule: a bad import gives only a problem in plain words', () => {
-  const text = changes => JSON.stringify({ game: 'junk-golem', version: 2, save: REAL, ...changes });
+  const text = changes => JSON.stringify({ game: 'junk-golem', version: SAVE_VERSION, save: REAL, ...changes });
   for (const [bad, message] of [['  ', /Paste/], ['{', /part of it is missing/], ['null', /isn't a Junk Golem save/], [text({ game: 'x' }), /isn't a Junk Golem save/],
-    [text({ version: 3 }), /newer version/], [text({ version: 0 }), /damaged/], [text({ save: { cubes: 1 } }), /damaged/], [text({ save: OLD }), /damaged/], [text({ version: 1, save: { cubes: 1 } }), /damaged/], [text({ version: 1, save: null }), /damaged/]]) {
+    [text({ version: SAVE_VERSION + 1 }), /newer version/], [text({ version: 0 }), /damaged/], [text({ save: { cubes: 1 } }), /damaged/], [text({ save: OLD }), /damaged/], [text({ version: 1, save: { cubes: 1 } }), /damaged/], [text({ version: 1, save: null }), /damaged/]]) {
     const result = readImport(DATA, bad, COUNT);
     assert.deepEqual(Object.keys(result), ['problem'], bad);
     assert.match(result.problem, message);
@@ -83,4 +86,54 @@ test('save rule: a new game has no progress, and anything cleaned, earned or bou
 
 test('save rule: a save is described by its percent, rounded down, and cubes', () => {
   assert.equal(describeSave({ alive: '110', cubes: 7 }), '33% green, 7 cubes');
+});
+
+// Saves from when Rusty had 158 pieces of junk.
+const OLD_LIST = OLD_RUSTY.junk.flatMap((zone, z) => zone.flatMap(({ type, count }) => Array.from({ length: count }, () => ({ type, zone: z }))));
+/** An old save. cleared: says of each old piece whether it is gone. */
+const old = (cleared, changes) => ({ ...OLD, alive: OLD_LIST.map(j => cleared(j) ? '0' : '1').join(''), ...changes });
+const left = (save, test) => NEW.junk.filter((j, i) => test(j) && save.alive[i] === '1').length;
+
+test('old Rusty: the junk of the old save fixture is recognised, and today\'s is not', () => {
+  assert.equal(OLD_LIST.length, 158);
+  assert.equal(isOldRusty(DATA, OLD), true);
+  for (const other of [REAL, null, {}, { alive: '01' }, { alive: 'x'.repeat(158) }]) assert.equal(isOldRusty(DATA, other), false);
+  assert.equal(updateSave(DATA, REAL), REAL);
+});
+
+test('old Rusty: clean zones stay clean, others keep their share, and nothing else is clean', () => {
+  const s = updateSave(DATA, old(j => j.zone < 2 || j.zone === 2 && j.type === 'box', { scoop: 2 }));
+  assert.equal(left(s, j => j.zone < 2), 0);
+  assert.equal(left(s, j => j.zone === 2 && j.type === 'box'), 0);
+  const kept = j => j.zone === 2 && j.type !== 'box' || j.zone > 2;
+  assert.equal(left(s, kept), NEW.junk.filter(kept).length);
+  const almost = updateSave(DATA, { ...OLD, scoop: 1, alive: OLD_LIST.map((j, i) => j.zone > 0 || i === 7 ? '1' : '0').join('') });
+  assert.ok(left(almost, j => j.zone === 0) > 0, 'one can left is not a clean zone');
+  const all = updateSave(DATA, old(() => true, { done: 1 }));
+  assert.equal(left(all, () => true), 0);
+  assert.equal(all.done, 1);
+});
+
+test('old Rusty: upgrades never go down, the top stays the top, and a load that is too big is cut to fit', () => {
+  const tops = OLD_RUSTY.topLevels, s = updateSave(DATA, old(() => false, { ...tops, cargo: 300, slots: 150, cubes: 1234 }));
+  for (const [id, name] of [['scoop', 'scoop'], ['belly', 'belly'], ['wheels', 'wheels'], ['squish', 'squish'], ['helpers', 'helper'], ['wind', 'wind'], ['magnet', 'magnet']]) assert.equal(s[id], top(name), id);
+  assert.deepEqual([s.cubes, s.cargo, s.slots], [1234, 300, UPGRADES.belly.capacity.at(-1)]);
+  assert.equal(validSave(DATA, s, COUNT), true);
+  const low = updateSave(DATA, old(() => false, { belly: 2, squish: 1, wheels: 0 }));
+  assert.ok(low.belly >= 2 && low.squish >= 1 && low.wheels === 0);
+});
+
+test('old Rusty: nobody is left without the cubes for the next Scoop', () => {
+  // Everything the Scoop could lift was collected and spent.
+  for (let scoop = 0; scoop < 4; scoop++) {
+    const s = updateSave(DATA, old(j => DATA.junk.types[j.type].tier <= scoop, { scoop, belly: 0, cubes: 3 }));
+    assert.ok(s.cubes >= UPGRADES.scoop.costs[scoop], `Scoop level ${scoop}`);
+    assert.equal(cubesMissing(DATA, s, NEW.junk.map((j, i) => ({ ...j, alive: Number(s.alive[i]) }))), 0);
+  }
+});
+
+test('old Rusty: save files from versions 1 and 2 are moved over too', () => {
+  const file = (version, save) => JSON.stringify({ game: 'junk-golem', version, save });
+  assert.deepEqual(readImport(DATA, file(1, OLD), COUNT), { save: REAL });
+  assert.deepEqual(readImport(DATA, file(2, { ...OLD, zoom: 80 }), COUNT), { save: { ...REAL, zoom: 80 } });
 });

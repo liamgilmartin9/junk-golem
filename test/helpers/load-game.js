@@ -179,6 +179,7 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       return m && { enabled: !m[1], label: m[2] };
     },
     text: id => String(els[id].textContent),
+    html: id => els[id].innerHTML,
     isOpen: id => els[id].classList.contains('on'),
     /** Hide the page, which makes the game save, then read that save. */
     save() {
@@ -188,6 +189,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       return this.stored();
     },
     storedBackup: () => JSON.parse(storage.get(BACKUP_KEY) ?? 'null'),
+    /** The copy of a save from before Rusty got more junk. */
+    storedOld: () => JSON.parse(storage.get('junk-golem-old-rusty') ?? 'null'),
     downloads,
     copied,
     importText(text) { els.saveText.value = text; click('importText'); },

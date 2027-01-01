@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadGame, makeSave, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { BASE, JUNK, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
+import { updateSave } from '../src/logic/save-format.js';
+import { BASE, DATA, JUNK, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
 const SPEED = UPGRADES.wheels.speed[0];
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
@@ -40,10 +41,11 @@ test('without 3D graphics the view from above opens instead', () => {
   assert.equal(game.save().px, MIDDLE.px + SPEED);
 });
 
-test('an old save opens in 3D with the same progress, junk and place', () => {
-  const real = JSON.parse(RAW), game = loadGame({ save: RAW });
+test('an old save opens in 3D with its progress and junk', () => {
+  const real = updateSave(DATA, JSON.parse(RAW)), game = loadGame({ save: RAW });
   game.run(0.05);
-  assert.deepEqual(game.save(), { ...real, zoom: ZOOM });
+  assert.deepEqual(game.save(), real);
+  game.run(1); // the camera comes out from under the roof of the base
   const { camera, golem } = game.see().view;
   assert.ok(camera.position.x < real.px - 50 && camera.position.y > VIEW.eyeHeight, 'the camera is behind and above the golem');
   assert.equal(golem.visible, true);
@@ -324,7 +326,7 @@ test('the golem has a body that turns where it walks, rolls its wheels, and fill
   assert.ok(Math.abs(Math.cos(game.see().game.golem.a) + 1) < 0.01, 'turned to the camera');
   assert.notDeepEqual(shape(), still);
   const fill = slots => { const g = empty({ save: makeSave({ left: [], cargo: 1, slots }) }); g.run(0.05); return g.see().view.golemFill; };
-  assert.deepEqual([0, 2, 5].map(fill), [0, 2 / 5, 1]);
+  assert.deepEqual([0, 2, UPGRADES.belly.capacity[0]].map(fill), [0, 2 / UPGRADES.belly.capacity[0], 1]);
 });
 
 test('the crosshair sits on the junk in front of the golem at any zoom, and in the middle in first person', () => {

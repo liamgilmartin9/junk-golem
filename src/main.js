@@ -2,9 +2,11 @@ function start(data){
   G=newGame(DATA,startingJunk);
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
+  // Before an old save moves to today's Rusty, a copy is kept as it was.
+  if(isOldRusty(DATA,d)){try{localStorage.setItem('junk-golem-old-rusty',JSON.stringify(d))}catch(e){}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
-  if(backup)backup={...backup,save:addZoom(DATA,backup.save)};
+  if(backup)backup={...backup,save:updateSave(DATA,backup.save)};
   if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
   if(view3d)start3d();

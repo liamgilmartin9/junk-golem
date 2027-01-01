@@ -24,16 +24,18 @@ This is planet 1, **Rusty**, in 3D. The camera follows the golem, and you can zo
 
 Your bot (keeps upgrades on every planet):
 
-- Scoop: 15, 50, 200, 800 cubes. Opens bigger junk and the next zone.
-- Belly: 10, 30, 90, 270, 800. Carry more.
-- Wheels: 8, 25, 75, 225. Drive faster.
-- Squisher: 20, 60, 180, 540. More cubes per load.
-- Helper bots: 100, then double each time.
+- Scoop: 400, 3400, 9000, 42000 cubes. Opens bigger junk and the next zone.
+- Belly: 11 levels, from 40 to 110000. Carry more.
+- Wheels: 5 levels, from 80 to 80000. Drive faster.
+- Squisher: 11 levels, from 160 to 130000. More cubes per load.
+- Helper bots: 6, from 9000 to 100000.
 
 Rusty only:
 
-- Windmill: 40, 120, 360. Free cubes over time.
-- Magnet Arm: 100. Pulls nearby metal junk.
+- Windmill: 4000, 15000, 30000. Free cubes over time.
+- Magnet Arm: 11000. Pulls nearby metal junk.
+
+Cleaning all of Rusty by hand takes about 6 to 8 hours. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
 
 ## Save and backup
 
@@ -91,7 +93,8 @@ Good to know:
 
 - `data/upgrades.json`: upgrade names, costs, and what each level gives. The number of costs is the number of levels.
 - `data/junk.json`: junk types: Scoop tier, cube value, Belly space, size, metal.
-- `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens.
+- `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
+- `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
 - `data/bots.json`: how the golem and helper bots move and reach.
 - `data/feel.json`: joystick size and timings.
 - `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog. `camera` holds the camera: closest and farthest distance, starting zoom, height, smoothing, zoom speed.
@@ -101,5 +104,5 @@ Good to know:
 - `scripts/make-icons.js`: draws the icons. Change it, then run `npm run icons`.
 - `vendor/three/`: Three.js, which draws the 3D. The build puts it inside `index.html`.
 
-`npm test` checks the game, including that `index.html` is up to date. `npm run test:purity` (part of `npm test`) checks that the rule files don't touch the page, storage, timers, the clock or `Math.random`. `npm run test:break` checks the tests.
+`npm test` checks the game, including that `index.html` is up to date. `npm run test:purity` (part of `npm test`) checks that the rule files don't touch the page, storage, timers, the clock or `Math.random`. `npm run test:break` checks the tests. `npm run simulate` plays whole games by itself and tells how long everything takes; run it after changing numbers in `data/`.
 Live build check: January 1, 2027.

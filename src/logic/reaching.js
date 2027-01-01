@@ -11,8 +11,9 @@ export function junkInFront(data, game, yaw) {
   const widest = Math.cos(frontDegrees * Math.PI / 180);
   let best = null, bestRank = Infinity, bestGap = Infinity;
   game.junk.forEach((j, i) => {
+    if (!j.alive || Math.abs(j.x - golem.x) > j.r + aimReach) return;
     const dx = j.x - golem.x, dy = j.y - golem.y, d = Math.hypot(dx, dy) || 1, gap = d - j.r;
-    if (!j.alive || gap > aimReach) return;
+    if (gap > aimReach) return;
     const faces = angle => (dx * Math.cos(angle) + dy * Math.sin(angle)) / d >= widest;
     const side = faces(golem.a) ? 0 : faces(yaw) ? 1 : null;
     if (side === null) return;

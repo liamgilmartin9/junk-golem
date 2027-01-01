@@ -1,9 +1,9 @@
 {
-  "scoop": { "name": "Scoop", "costs": [15, 50, 200, 800] },
-  "belly": { "name": "Belly", "costs": [10, 30, 90, 270, 800], "capacity": [5, 10, 20, 40, 80, 160] },
-  "wheels": { "name": "Wheels", "costs": [8, 25, 75, 225], "speed": [130, 170, 215, 265, 320] },
-  "squish": { "name": "Squisher", "costs": [20, 60, 180, 540], "multiplier": [1, 1.5, 2.25, 3.4, 5] },
-  "helper": { "name": "Helper bot", "costs": [100, 200, 400, 800, 1600, 3200] },
-  "wind": { "name": "Windmill", "costs": [40, 120, 360], "cubesPerSecond": 0.5 },
-  "magnet": { "name": "Magnet Arm", "costs": [100], "range": 130, "pullSpeed": 180, "extraReach": 6 }
+  "scoop": { "name": "Scoop", "costs": [400, 3400, 9000, 42000] },
+  "belly": { "name": "Belly", "costs": [40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000], "capacity": [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30] },
+  "wheels": { "name": "Wheels", "costs": [80, 2200, 6000, 20000, 80000], "speed": [130, 144, 158, 174, 191, 210] },
+  "squish": { "name": "Squisher", "costs": [160, 1100, 2500, 4400, 6000, 9000, 36000, 44000, 90000, 120000, 130000], "multiplier": [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7] },
+  "helper": { "name": "Helper bot", "costs": [9000, 16000, 28000, 45000, 70000, 100000] },
+  "wind": { "name": "Windmill", "costs": [4000, 15000, 30000], "cubesPerSecond": 0.5 },
+  "magnet": { "name": "Magnet Arm", "costs": [11000], "range": 130, "pullSpeed": 180, "extraReach": 6 }
 }

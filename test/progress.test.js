@@ -28,7 +28,7 @@ test('cleaned percent rounds down and shows 100% only when nothing is left', () 
 test('junk counts as cleaned when picked up, before it is squished', () => {
   const [a] = numbers;
   // Picking one up moves the planet from just under half clean to half clean.
-  const left = [a, ...numbers.slice(-Math.floor(TOTAL_JUNK / 2))];
+  const left = [a, ...numbers.slice(-Math.floor(TOTAL_JUNK / 2))]; // one more than half
   const game = loadGame({ save: makeSave({ left, px: LAYOUT[a].x, py: LAYOUT[a].y }) });
   assert.equal(game.text('pct'), '49%');
   game.run(0.05);

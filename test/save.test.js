@@ -2,21 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createHash } from 'node:crypto';
+import { updateSave } from '../src/logic/save-format.js';
 import { loadGame, makeSave, LAYOUT, START } from './helpers/load-game.js';
-import { FEEL, HEIGHT, TOTAL_JUNK, UPGRADES, VIEW, WIDTH, top } from './helpers/data.js';
+import { DATA, FEEL, HEIGHT, TOTAL_JUNK, UPGRADES, WIDTH, top } from './helpers/data.js';
 
 // A real save, written by the unchanged prototype while it was played in Chromium.
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
 const REAL = JSON.parse(RAW);
 
-test('a real junk-golem-v1 save loads with everything intact', () => {
-  const game = loadGame({ save: RAW });
-  assert.equal(game.text('cubes'), '5');
-  assert.equal(game.text('belly'), `0/${UPGRADES.belly.capacity[REAL.belly]}`);
-  const cleaned = REAL.alive.split('0').length - 1;
-  assert.equal(game.text('pct'), `${Math.floor(100 * cleaned / TOTAL_JUNK)}%`);
+test('a real junk-golem-v1 save loads with its progress moved to today\'s Rusty, and keeps a copy', () => {
+  const game = loadGame({ save: RAW }), now = updateSave(DATA, REAL);
+  const s = game.save();
+  assert.deepEqual(s, now);
+  assert.equal(s.alive.length, TOTAL_JUNK);
+  assert.ok(s.cubes >= REAL.cubes && s.belly >= REAL.belly && s.wheels >= REAL.wheels);
+  const canShare = text => text.split('0').length - 1;
+  assert.equal(canShare(s.alive.slice(0, 800)), Math.floor(800 * canShare(REAL.alive.slice(0, 40)) / 40), 'the same share of Can Pile is clean');
+  assert.equal(game.text('belly'), `0/${UPGRADES.belly.capacity[s.belly]}`);
   assert.equal(game.isOpen('intro'), false);
-  assert.deepEqual(game.save(), { ...REAL, zoom: VIEW.camera.defaultZoom });
+  assert.deepEqual(game.storedOld(), REAL);
+  assert.deepEqual(loadGame({ save: s }).save(), s, 'and it is only moved once');
+  assert.equal(loadGame({ save: s }).storedOld(), null);
 });
 
 test('every field of a late-game save survives loading and saving', () => {
@@ -28,12 +34,13 @@ test('every field of a late-game save survives loading and saving', () => {
 });
 
 test('the junk layout matches old saves, which list junk by position in this order', () => {
-  // Old saves store only a 1 or 0 per piece. If the order or places change,
+  // Saves store only a 1 or 0 per piece. If the order or places change,
   // old saves would bring back the wrong junk. So this one is NOT read from
-  // data/: changing Rusty's junk counts or layout there must fail here.
+  // data/: changing Rusty's junk counts or layout there must fail here. Then saves
+  // from before have to be moved over, as src/logic/old-rusty.js does.
   const text = LAYOUT.map(j => `${j.type},${j.zone},${Math.round(j.x)},${Math.round(j.y)}`).join(';');
   const hash = createHash('sha256').update(text).digest('hex').slice(0, 16);
-  assert.equal(hash, '54db2888f9319e92');
+  assert.equal(hash, '74a558556210d692');
 });
 
 test('with no save, a new game starts from zero and shows the intro', () => {

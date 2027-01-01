@@ -203,9 +203,10 @@ const{Matrix3:e,Vector2:t,Color:n,Vector3:i,mergeUniforms:r,CubeUVReflectionMapp
 const DATA={
 "bots":{"golem":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"helper":{"speed":110,"maxTier":2,"reach":8,"dropOffRadius":40,"waitingCircle":60}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
-"junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":3,"space":1,"radius":14,"metal":false},"tire":{"tier":2,"value":8,"space":2,"radius":15,"metal":true},"bike":{"tier":2,"value":8,"space":2,"radius":18,"metal":true},"car":{"tier":3,"value":25,"space":4,"radius":30,"metal":true},"chunk":{"tier":4,"value":80,"space":8,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
-"rusty":{"height":900,"zoneWidth":600,"base":{"x":110,"y":450,"squishRadius":78},"zones":[{"name":"Can Pile","junk":[{"type":"can","count":40}]},{"name":"Old Street","junk":[{"type":"box","count":30},{"type":"can","count":10}]},{"name":"Scrap Fields","junk":[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}]},{"name":"Car Dump","junk":[{"type":"car","count":18},{"type":"tire","count":8}]},{"name":"The Big Heap","junk":[{"type":"car","count":6},{"type":"chunk","count":12,"pile":{"x":2690,"y":450,"radius":240}}]}],"windmillSpots":[{"x":55,"y":250},{"x":55,"y":650},{"x":240,"y":110}],"layout":{"seed":7,"triesPerPiece":40,"sideMargin":50,"topMargin":70,"gapBetweenJunk":6,"clearAroundBase":140,"clearAroundWindmills":40,"plantsPerZone":80}},
-"upgrades":{"scoop":{"name":"Scoop","costs":[15,50,200,800]},"belly":{"name":"Belly","costs":[10,30,90,270,800],"capacity":[5,10,20,40,80,160]},"wheels":{"name":"Wheels","costs":[8,25,75,225],"speed":[130,170,215,265,320]},"squish":{"name":"Squisher","costs":[20,60,180,540],"multiplier":[1,1.5,2.25,3.4,5]},"helper":{"name":"Helper bot","costs":[100,200,400,800,1600,3200]},"wind":{"name":"Windmill","costs":[40,120,360],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[100],"range":130,"pullSpeed":180,"extraReach":6}},
+"junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":8,"space":2,"radius":14,"metal":false},"tire":{"tier":2,"value":30,"space":7,"radius":15,"metal":true},"bike":{"tier":2,"value":36,"space":7,"radius":18,"metal":true},"car":{"tier":3,"value":180,"space":11,"radius":30,"metal":true},"chunk":{"tier":4,"value":800,"space":20,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
+"oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"helpers":6,"wind":3,"magnet":1}},
+"rusty":{"height":900,"zoneWidth":600,"base":{"x":110,"y":450,"squishRadius":78},"zones":[{"name":"Can Pile","junk":[{"type":"can","count":800}]},{"name":"Old Street","junk":[{"type":"box","count":640},{"type":"can","count":600}]},{"name":"Scrap Fields","junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}]},{"name":"Car Dump","junk":[{"type":"car","count":270},{"type":"tire","count":400}]},{"name":"The Big Heap","junk":[{"type":"chunk","count":105,"pile":{"x":2690,"y":450,"radius":280}},{"type":"car","count":150},{"type":"tire","count":285}]}],"windmillSpots":[{"x":55,"y":250},{"x":55,"y":650},{"x":240,"y":110}],"layout":{"seed":7,"triesPerPiece":400,"sideMargin":50,"topMargin":70,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"plantsPerZone":80}},
+"upgrades":{"scoop":{"name":"Scoop","costs":[400,3400,9000,42000]},"belly":{"name":"Belly","costs":[40,110,260,1400,4200,5000,6500,32000,40000,54000,110000],"capacity":[6,8,10,12,14,16,18,20,22,24,27,30]},"wheels":{"name":"Wheels","costs":[80,2200,6000,20000,80000],"speed":[130,144,158,174,191,210]},"squish":{"name":"Squisher","costs":[160,1100,2500,4400,6000,9000,36000,44000,90000,120000,130000],"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7]},"helper":{"name":"Helper bot","costs":[9000,16000,28000,45000,70000,100000]},"wind":{"name":"Windmill","costs":[4000,15000,30000],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[11000],"range":130,"pullSpeed":180,"extraReach":6}},
 "view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":350,"fogEndsAt":2400,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60}
 };
 
@@ -228,6 +229,15 @@ function seededRandom(s) {
 function layoutJunk(data, random) {
   const { base, height, layout, windmillSpots, zones, zoneWidth } = data.rusty;
   const junk = [];
+  /* The pieces placed so far, by the square of the map they are in, so a new piece is only compared with the ones around it. */
+  const square = 2 * Math.max(...Object.values(data.junk.types).map(type => type.radius)) * layout.closeness, placed = new Map();
+  const squareOf = (x, y) => `${Math.floor(x / square)},${Math.floor(y / square)}`;
+  const crowded = (x, y, radius) => {
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) {
+      for (const j of placed.get(squareOf(x + a * square, y + b * square)) ?? []) if (Math.hypot(j.x - x, j.y - y) < (j.r + radius) * layout.closeness) return true;
+    }
+    return false;
+  };
   /* pile: {x,y,radius} to heap junk there, or nothing to scatter it over the zone */
   function place(type, zone, pile) {
     const { radius } = data.junk.types[type];
@@ -242,8 +252,9 @@ function layoutJunk(data, random) {
       }
       if (Math.hypot(x - base.x, y - base.y) < layout.clearAroundBase) continue;
       if (windmillSpots.some(m => Math.hypot(m.x - x, m.y - y) < layout.clearAroundWindmills)) continue;
-      if (junk.some(j => Math.hypot(j.x - x, j.y - y) < j.r + radius + layout.gapBetweenJunk)) continue;
-      junk.push({ type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 });
+      if (crowded(x, y, radius)) continue;
+      const piece = { type, zone, x, y, r: radius, rot: random() * 6.28, alive: 1 }, near = squareOf(x, y);
+      junk.push(piece); placed.set(near, [...placed.get(near) ?? [], piece]);
       return;
     }
   }
@@ -384,14 +395,14 @@ function pullJunk(data, junk, golem, dt) {
 /** Each Scoop level picks up one more tier of junk, which opens the next zone. */
 const canScoop = (data, save, type) => data.junk.types[type].tier <= save.scoop;
 
-/** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that can't be carried. */
+/** Step: picks up junk in reach, pulls metal with the magnet, and bumps into junk that is too big. */
 function collectJunk(data, game, { dt }) {
   const { bodyRadius } = data.bots.golem;
   const reach = golemReach(data, game.save), near = Math.max(reach, data.upgrades.magnet.range);
   const events = [];
   for (let i = 0; i < game.junk.length; i++) {
     let j = game.junk[i];
-    if (!j.alive) continue;
+    if (!j.alive || Math.abs(j.x - game.golem.x) > j.r + near) continue; // most junk is far away, so that is checked first
     let dx = j.x - game.golem.x, dy = j.y - game.golem.y, d = Math.hypot(dx, dy) || 1;
     if (d > j.r + near) continue;
     const can = canScoop(data, game.save, j.type), fits = fitsInBelly(data, game.save, j.type);
@@ -409,8 +420,9 @@ function collectJunk(data, game, { dt }) {
       events.push(...taken.events);
     } else {
       events.push(can ? { type: 'bellyFull' } : { type: 'scoopTooSmall', tier: data.junk.types[j.type].tier });
+      // Only junk that is too big blocks the way. With a full Belly the golem can always walk home.
       const touching = j.r + bodyRadius;
-      if (d < touching) game = { ...game, golem: { ...game.golem, x: j.x - dx / d * touching, y: j.y - dy / d * touching } };
+      if (!can && d < touching) game = { ...game, golem: { ...game.golem, x: j.x - dx / d * touching, y: j.y - dy / d * touching } };
     }
   }
   return { game, events };
@@ -463,8 +475,9 @@ function junkInFront(data, game, yaw) {
   const widest = Math.cos(frontDegrees * Math.PI / 180);
   let best = null, bestRank = Infinity, bestGap = Infinity;
   game.junk.forEach((j, i) => {
+    if (!j.alive || Math.abs(j.x - golem.x) > j.r + aimReach) return;
     const dx = j.x - golem.x, dy = j.y - golem.y, d = Math.hypot(dx, dy) || 1, gap = d - j.r;
-    if (!j.alive || gap > aimReach) return;
+    if (gap > aimReach) return;
     const faces = angle => (dx * Math.cos(angle) + dy * Math.sin(angle)) / d >= widest;
     const side = faces(golem.a) ? 0 : faces(yaw) ? 1 : null;
     if (side === null) return;
@@ -729,6 +742,35 @@ function runWindmills(data, game, { dt }) {
   };
 }
 
+/* ===== src/logic/saving-up.js ===== */
+/* Junk never comes back, so cubes can run out for good. These rules keep enough
+   of them for the upgrade that opens the next junk. */
+
+/** What it takes to collect more kinds of junk: {cost, ids: the upgrades it needs}. Costs 0 when everything left can be collected. */
+function nextUnlock(data, save, junk) {
+  const { belly, scoop } = data.upgrades;
+  let best = null;
+  for (const type of new Set(junk.filter(j => j.alive).map(j => j.type))) {
+    const { space, tier } = data.junk.types[type], fits = belly.capacity.findIndex(capacity => capacity >= space);
+    const scoops = scoop.costs.slice(save.scoop, tier), bellies = belly.costs.slice(save.belly, Math.max(save.belly, fits));
+    const cost = [...scoops, ...bellies].reduce((a, b) => a + b, 0);
+    if (cost && (!best || cost < best.cost)) best = { cost, ids: [...scoops.length ? ['scoop'] : [], ...bellies.length ? ['belly'] : []] };
+  }
+  return best ?? { cost: 0, ids: [] };
+}
+
+/** All the cubes the player can surely still get without another upgrade: owned, in the Belly, and lying around.
+    Junk that can't be collected blocks the way, so its zone and the ones after it don't count. */
+function cubesInReach(data, save, junk) {
+  const capacity = data.upgrades.belly.capacity[save.belly], { types } = data.junk, left = junk.filter(j => j.alive);
+  const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.zone));
+  const around = left.reduce((sum, { type, zone }) => sum + (zone < blocked ? types[type].value : 0), 0);
+  return save.cubes + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
+}
+
+/** How many cubes are missing for the next unlock, even after collecting everything in reach. 0 when there are enough. */
+const cubesMissing = (data, save, junk) => Math.max(0, Math.ceil(nextUnlock(data, save, junk).cost - cubesInReach(data, save, junk)));
+
 /* ===== src/logic/upgrades.js ===== */
 /* What each upgrade is called in a save, when that is not its name in data/upgrades.json. */
 const SAVED_AS = { helper: 'helpers' };
@@ -745,30 +787,86 @@ function canBuy(data, save, id) {
   return cost !== null && save.cubes >= cost;
 }
 
+const afterBuying = (data, save, id) => ({ ...save, cubes: save.cubes - upgradeCost(data, save, id), [SAVED_AS[id] ?? id]: upgradeLevel(save, id) + 1 });
+
+/** Would buying this leave too few cubes for the upgrade that opens the next junk, with no way to earn them? Returns the upgrade to save up for, or null.
+    The first windmill is always fine, because it goes on earning. */
+function saveUpFor(data, { junk, save }, id) {
+  const { ids } = nextUnlock(data, save, junk);
+  if (upgradeCost(data, save, id) === null || ids.includes(id) || id === 'wind' && !save.wind) return null;
+  return cubesMissing(data, afterBuying(data, save, id), junk) > 0 ? ids[0] ?? null : null;
+}
+
 /** The game after buying one level, or null if that isn't possible. */
 function buyUpgrade(data, game, id) {
   const { save } = game;
-  if (!canBuy(data, save, id)) return null;
-  const bought = { ...save, cubes: save.cubes - upgradeCost(data, save, id), [SAVED_AS[id] ?? id]: upgradeLevel(save, id) + 1 };
+  if (!canBuy(data, save, id) || saveUpFor(data, game, id)) return null;
+  const bought = afterBuying(data, save, id);
   return addHelpers(data, { ...game, save: bought });
+}
+
+/* ===== src/logic/old-rusty.js ===== */
+/* Rusty used to have 158 pieces of junk, and fewer upgrade levels. This moves a
+   save from then to today's Rusty. data/oldrusty.json says what there was. */
+
+const count = entries => entries.reduce((sum, entry) => sum + entry.count, 0);
+const scaleUp = (level, oldTop, newTop) => oldTop > newTop ? Math.min(level, newTop) : Math.ceil(level * newTop / oldTop);
+
+/** Saves don't say how old they are, but the length of their junk list does. */
+const isOldRusty = (data, d) => typeof d?.alive === 'string' && d.alive.length === count(data.oldrusty.junk.flat()) && /^[01]+$/.test(d.alive);
+
+/** The same progress on today's Rusty. Leaves any other save as it is.
+    Each zone keeps the same share of each kind of junk cleared, rounded down, so only a clean zone stays clean.
+    Upgrades keep their level or go up, so the top level stays the top. Cubes are only ever added, when there would be too few to go on.
+    The golem starts at its base, because there may be junk where it stood. */
+function updateOldRusty(data, d, start) {
+  if (!isOldRusty(data, d)) return d;
+  let at = 0;
+  const old = data.oldrusty.junk.map(zone => zone.map(({ type, count }) => {
+    const left = d.alive.slice(at, at += count).replaceAll('0', '').length;
+    return { type, count, cleared: count - left };
+  }));
+  const junk = data.rusty.zones.flatMap((zone, z) => zone.junk.flatMap(({ type, count: pieces }) => {
+    const same = old[z].filter(entry => entry.type === type), from = same.length ? same : old[z];
+    const cleared = Math.floor(pieces * from.reduce((sum, entry) => sum + entry.cleared, 0) / count(from));
+    return Array.from({ length: pieces }, (_, i) => ({ type, zone: z, alive: i < cleared ? 0 : 1 }));
+  }));
+
+  const save = { ...d, ...start, alive: junk.map(j => j.alive).join('') };
+  const names = { helpers: 'helper' };
+  for (const [id, oldTop] of Object.entries(data.oldrusty.topLevels)) if (d[id] > 0) save[id] = scaleUp(d[id], oldTop, topLevel(data, names[id] ?? id));
+  const capacity = data.upgrades.belly.capacity[save.belly];
+  if (save.slots > capacity) save.slots = capacity;
+  // Plays ahead to the next Scoop: a bigger Belly may be needed on the way.
+  for (let ahead = save; ;) {
+    const missing = cubesMissing(data, ahead, junk), { ids } = nextUnlock(data, ahead, junk);
+    save.cubes += missing;
+    if (!ids.length || ids.includes('scoop')) return save;
+    ahead = { ...ahead, cubes: ahead.cubes + missing - data.upgrades.belly.costs[ahead.belly], belly: ahead.belly + 1 };
+  }
 }
 
 /* ===== src/logic/save-format.js ===== */
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-const SAVE_VERSION = 2; // 2 added zoom
+const SAVE_VERSION = 3; // 2 added zoom, 3 has today's Rusty with much more junk
+
+const startPlace = data => ({ px: data.rusty.base.x + data.bots.golem.startRightOfBase, py: data.rusty.base.y });
 
 /** The save of a new game. */
 const freshSave = data => ({
   cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, helpers: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '',
-  px: data.rusty.base.x + data.bots.golem.startRightOfBase, py: data.rusty.base.y, done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
+  ...startPlace(data), done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
 });
 
 /** From format 1 to 2: a save from before the camera could zoom starts at the default zoom. Leaves anything else as it is. */
 const addZoom = (data, d) => d && typeof d === 'object' && d.zoom === undefined ? { ...d, zoom: data.view3d.camera.defaultZoom } : d;
 
+/** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
+const updateSave = (data, d) => updateOldRusty(data, addZoom(data, d), startPlace(data));
+
 /** Turns any stored save, or nothing, into a complete save in today's format.
     Fields that are missing, such as zoom in a format 1 save, get starting values. */
-const migrateSave = (data, saved) => Object.assign(freshSave(data), saved || {});
+const migrateSave = (data, saved) => Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom }));
 
 /** The running game as a save. */
 function packSave(game) {
@@ -801,7 +899,7 @@ function readImport(data, text, junkCount) {
   try { d = JSON.parse(text); } catch (e) { return { problem: 'That isn\'t a Junk Golem save, or part of it is missing. Copy all of it and try again.' }; }
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
-  if (d.version === 1) d = { ...d, version: SAVE_VERSION, save: addZoom(data, d.save) };
+  if (d.version === 1 || d.version === 2) d = { ...d, version: SAVE_VERSION, save: d.version === 1 ? updateSave(data, d.save) : updateOldRusty(data, d.save, startPlace(data)) };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   const save = {};
   for (const k in freshSave(data)) save[k] = d.save[k];
@@ -945,7 +1043,7 @@ const items=[
   {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]:'Picks up everything'},
   {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
   {id:'wheels',desc:()=>'Drive faster, fewer slow trips'},
-  {id:'squish',desc:()=>'50% more cubes from every load'},
+  {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
   {id:'helper',desc:()=>'Cleans small junk for you'},
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
@@ -956,7 +1054,8 @@ function renderShop(){
     if(it.g)return'<h3>'+it.g+'</h3>';
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id);
     const pips='<span class="pips">'+Array.from({length:max},(_,i)=>'<i class="'+(i<l?'f':'')+'"></i>').join('')+'</span>';
-    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+pips+'</div><div class="d">'+it.desc(l)+'</div></div><button type="button" data-id="'+it.id+'"'+(canBuy(DATA,G.save,it.id)?'':' disabled')+'>'+(c===null?'Maxed':c+' cubes')+'</button></div>';
+    const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first;
+    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':it.desc(l))+'</div></div><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':c+' cubes')+'</button></div>';
   }).join('');
 }
 $('rows').addEventListener('click',e=>{
@@ -1174,16 +1273,16 @@ function join(parts){
 }
 const boxShape=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 const tube=(top,bottom,h,sides=10)=>new THREE.CylinderGeometry(top,bottom,h,sides);
-const ring=(r,thick,around=12)=>new THREE.TorusGeometry(r,thick,5,around);
+const ring=(r,thick,around=8,sides=4)=>new THREE.TorusGeometry(r,thick,sides,around); // simple, because there are hundreds of tires
 const FLAT=Math.PI/2;
 
 /* junk, standing on the ground at 0,0,0. About as wide as its radius in data/junk.json, and as high as junkHeight in data/view3d.json */
 const JUNK_SHAPES={
-  can:()=>join([[tube(6,6,16),'#a3a19c',[0,8,0]],[tube(6.3,6.3,6),'#7d6a58',[0,8,0]]]),
+  can:()=>join([[tube(6,6,16,8),'#a3a19c',[0,8,0]],[tube(6.3,6.3,6,8),'#7d6a58',[0,8,0]]]),
   box:()=>join([[boxShape(24,24,24),'#a08562',[0,12,0]],[boxShape(25,2,6),'#7b6447',[0,24,0]],[boxShape(6,25,25),'#8c7353',[0,12,0]]]),
   tire:()=>join([[ring(10,5),'#4a4541',[0,5,0],[FLAT,0,0]],[ring(9.5,4),'#5a544e',[2,11,1],[FLAT+.12,0,0]]]),
   bike:()=>join([
-    [ring(9,1.6),'#4a4541',[-10,10,0]],[ring(9,1.6),'#4a4541',[10,10,0]],
+    [ring(9,1.6,10,3),'#4a4541',[-10,10,0]],[ring(9,1.6,10,3),'#4a4541',[10,10,0]],
     [boxShape(18,2.4,2.4),'#8a6a50',[-1,17,0],[0,0,-.3]],[boxShape(2.4,18,2.4),'#8a6a50',[-5,18,0],[0,0,.2]],[boxShape(2.4,20,2.4),'#8a6a50',[8,19,0],[0,0,.2]],
     [boxShape(8,2.5,4),'#5a544e',[-7,27,0]],[boxShape(2.4,2.4,16),'#5a544e',[6,28.5,0]],
   ]),
@@ -1698,9 +1797,11 @@ function start(data){
   G=newGame(DATA,startingJunk);
   let d=data&&data.state;
   if(!d){try{d=JSON.parse(localStorage.getItem('junk-golem-v1')||'null')}catch(e){d=null}}
+  // Before an old save moves to today's Rusty, a copy is kept as it was.
+  if(isOldRusty(DATA,d)){try{localStorage.setItem('junk-golem-old-rusty',JSON.stringify(d))}catch(e){}}
   backup=data&&data.backup;
   if(!backup){try{backup=JSON.parse(localStorage.getItem('junk-golem-backup'))}catch(e){}}
-  if(backup)backup={...backup,save:addZoom(DATA,backup.save)};
+  if(backup)backup={...backup,save:updateSave(DATA,backup.save)};
   if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
   if(view3d)start3d();

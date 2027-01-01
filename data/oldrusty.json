@@ -1,0 +1,10 @@
+{
+  "junk": [
+    [{ "type": "can", "count": 40 }],
+    [{ "type": "box", "count": 30 }, { "type": "can", "count": 10 }],
+    [{ "type": "tire", "count": 14 }, { "type": "bike", "count": 12 }, { "type": "box", "count": 8 }],
+    [{ "type": "car", "count": 18 }, { "type": "tire", "count": 8 }],
+    [{ "type": "car", "count": 6 }, { "type": "chunk", "count": 12 }]
+  ],
+  "topLevels": { "scoop": 4, "belly": 5, "wheels": 4, "squish": 4, "helpers": 6, "wind": 3, "magnet": 1 }
+}

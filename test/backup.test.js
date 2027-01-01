@@ -10,7 +10,7 @@ const OTHER = makeSave({
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
   squish: top('squish'), helpers: top('helper'), wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, px: 1234, py: 567,
 });
-const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 2, save, ...extra });
+const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: 3, save, ...extra });
 
 test('Save to file downloads a file that loads on another device', async () => {
   const from = loadGame({ save: OTHER });
@@ -75,7 +75,7 @@ const BAD = {
   'text cut off half way': [asText(OTHER).slice(0, 200), /part of it is missing/],
   'other JSON': ['{"cubes":5}', /isn't a Junk Golem save/],
   'null': ['null', /isn't a Junk Golem save/],
-  'a save from a newer game': [asText(OTHER, { version: 3 }), /newer version/],
+  'a save from a newer game': [asText(OTHER, { version: 4 }), /newer version/],
   'a missing version': [asText(OTHER, { version: undefined }), /damaged/],
   'no save inside': [asText(null), /damaged/],
   'a missing field': [asText({ ...OTHER, wheels: undefined }), /damaged/],

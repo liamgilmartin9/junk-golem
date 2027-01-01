@@ -19,16 +19,16 @@ function join(parts){
 }
 const boxShape=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
 const tube=(top,bottom,h,sides=10)=>new THREE.CylinderGeometry(top,bottom,h,sides);
-const ring=(r,thick,around=12)=>new THREE.TorusGeometry(r,thick,5,around);
+const ring=(r,thick,around=8,sides=4)=>new THREE.TorusGeometry(r,thick,sides,around); // simple, because there are hundreds of tires
 const FLAT=Math.PI/2;
 
 /* junk, standing on the ground at 0,0,0. About as wide as its radius in data/junk.json, and as high as junkHeight in data/view3d.json */
 const JUNK_SHAPES={
-  can:()=>join([[tube(6,6,16),'#a3a19c',[0,8,0]],[tube(6.3,6.3,6),'#7d6a58',[0,8,0]]]),
+  can:()=>join([[tube(6,6,16,8),'#a3a19c',[0,8,0]],[tube(6.3,6.3,6,8),'#7d6a58',[0,8,0]]]),
   box:()=>join([[boxShape(24,24,24),'#a08562',[0,12,0]],[boxShape(25,2,6),'#7b6447',[0,24,0]],[boxShape(6,25,25),'#8c7353',[0,12,0]]]),
   tire:()=>join([[ring(10,5),'#4a4541',[0,5,0],[FLAT,0,0]],[ring(9.5,4),'#5a544e',[2,11,1],[FLAT+.12,0,0]]]),
   bike:()=>join([
-    [ring(9,1.6),'#4a4541',[-10,10,0]],[ring(9,1.6),'#4a4541',[10,10,0]],
+    [ring(9,1.6,10,3),'#4a4541',[-10,10,0]],[ring(9,1.6,10,3),'#4a4541',[10,10,0]],
     [boxShape(18,2.4,2.4),'#8a6a50',[-1,17,0],[0,0,-.3]],[boxShape(2.4,18,2.4),'#8a6a50',[-5,18,0],[0,0,.2]],[boxShape(2.4,20,2.4),'#8a6a50',[8,19,0],[0,0,.2]],
     [boxShape(8,2.5,4),'#5a544e',[-7,27,0]],[boxShape(2.4,2.4,16),'#5a544e',[6,28.5,0]],
   ]),
