@@ -64,10 +64,18 @@ function baseShape(){
 }
 
 /* everything that never changes: far ground, walls round the map, gates between zones, the base and small stones */
+const SOLIDS=[]; // the walls and blocks that can hide the golem from the camera (see clearShare in src/logic/camera.js)
 function worldShape(){
+  // turned blocks count as the box around them
+  const solid=(w,h,d,color,[x,y,z],turn=0)=>{
+    const c=Math.abs(Math.cos(turn)),s=Math.abs(Math.sin(turn)),wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;
+    SOLIDS.push({x0:x-wide,x1:x+wide,y0:y-h/2,y1:y+h/2,z0:z-deep,z1:z+deep});
+    return[boxShape(w,h,d),color,[x,y,z],[0,turn,0]];
+  };
+  const post=BASE.squishRadius*.72;solid(post*2+16,12,post*2+16,'',[BASE.x,122,BASE.y]);solid(56,12,56,'',[BASE.x,90,BASE.y]); // the roof and press of the base, drawn by baseShape
   const gateHalf=95,edge='#6e5744',parts=[
     [boxShape(W+6000,4,H+6000),'#7a6350',[W/2,-6,H/2]],
-    [boxShape(W+120,46,50),edge,[W/2,20,-27]],[boxShape(W+120,46,50),edge,[W/2,20,H+27]],[boxShape(50,46,H),edge,[-27,20,H/2]],[boxShape(50,46,H),edge,[W+27,20,H/2]],
+    solid(W+120,46,50,edge,[W/2,20,-27]),solid(W+120,46,50,edge,[W/2,20,H+27]),solid(50,46,H,edge,[-27,20,H/2]),solid(50,46,H,edge,[W+27,20,H/2]),
     ...baseShape(),
   ];
   for(let z=1;z<ZONES.length;z++)for(const side of[-1,1])parts.push([boxShape(12,150,12),'#5f5348',[z*ZW,75,H/2+side*gateHalf]]);
@@ -75,7 +83,7 @@ function worldShape(){
   const random=seededRandom(RUSTY.layout.seed);
   for(let i=0;i<26;i++){
     const h=80+random()*200,x=-300+(W+600)*i/25;
-    parts.push([boxShape(90+random()*160,h,120),i%2?'#8a7461':'#7d6858',[x,h/2-6,i%2?-230-random()*200:H+230+random()*200],[0,random()*.6-.3,0]]);
+    parts.push(solid(90+random()*160,h,120,i%2?'#8a7461':'#7d6858',[x,h/2-6,i%2?-230-random()*200:H+230+random()*200],random()*.6-.3));
   }
   for(let i=0;i<260;i++)parts.push([boxShape(3+random()*6,2+random()*2,3+random()*5),i%3?'#7b6650':'#8f7a62',[random()*W,1,random()*H],[0,random()*3,0]]);
   return join(parts);

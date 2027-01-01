@@ -31,7 +31,7 @@ let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');
-  G=startOver(DATA,G);lookAhead();
+  const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
   hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};

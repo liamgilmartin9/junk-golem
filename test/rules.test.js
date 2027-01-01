@@ -38,6 +38,7 @@ const TINY = freeze({
     windmillSpots: [{ x: 50, y: 250 }],
     layout: { seed: 1, triesPerPiece: 40, sideMargin: 50, topMargin: 70, gapBetweenJunk: 6, clearAroundBase: 140, clearAroundWindmills: 40, plantsPerZone: 4 },
   },
+  view3d: { camera: { defaultZoom: 50 } },
   upgrades: {
     scoop: { name: 'Scoop', costs: [10, 20] },
     belly: { name: 'Belly', costs: [10], capacity: [4, 8] },

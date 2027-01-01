@@ -13,5 +13,30 @@
   "narrowestSidewaysView": 56,
   "fogStartsAt": 350,
   "fogEndsAt": 2400,
-  "sharpestPixels": 2
+  "sharpestPixels": 2,
+  "camera": {
+    "minDistance": 75,
+    "maxDistance": 1200,
+    "defaultZoom": 35,
+    "height": 0.22,
+    "shoulder": 16,
+    "farTilt": 0.6,
+    "steepestDegrees": 80,
+    "lookUpDegrees": 10,
+    "zoomSmoothing": 9,
+    "followSmoothing": 14,
+    "pullInSmoothing": 9,
+    "letOutSmoothing": 1.5,
+    "liftSmoothing": 5,
+    "squeezedLift": 2,
+    "padding": 6,
+    "keepDistance": 0.5,
+    "fadeBodyFrom": 48,
+    "hideBodyUnder": 30,
+    "wheelZoom": 0.07,
+    "pinchZoom": 1.5,
+    "buttonZoom": 10,
+    "buttonZoomPerSecond": 50
+  },
+  "frontDegrees": 60
 }

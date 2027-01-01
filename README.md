@@ -2,19 +2,20 @@
 
 A small cleanup robot restores junk-covered planets, one planet at a time.
 
-This is planet 1, **Rusty**, in first-person 3D. The shapes are plain blocks for now; the real look comes later.
+This is planet 1, **Rusty**, in 3D. The camera follows the golem, and you can zoom from first person to a whole zone. The shapes are plain blocks for now; the real look comes later.
 
 ## How to play
 
 | | PC | Phone |
 | --- | --- | --- |
 | Look | Click the game, then move the mouse | Drag on the right side |
+| Zoom | Mouse wheel, or + and − | Pinch, or + and − |
 | Move | W A S D or arrow keys | Joystick on the left side |
 | Collect | Left click, or hold it | Collect button, or hold it |
 | Shop | E at your base, or the Shop button | Shop button |
 | Free the mouse, close a menu | Esc | |
 
-- Walk into junk, or aim the crosshair at it and collect. A gold ring means you can pick it up.
+- Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the golem's eyes and aim the crosshair yourself.
 - Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
 - Spend cubes in the Shop on upgrades.
 - Clean all 5 zones to turn Rusty green again.
@@ -91,7 +92,7 @@ Good to know:
 - `data/rusty.json`: Rusty's size, zones, junk counts, base, and windmill spots. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens.
 - `data/bots.json`: how the golem and helper bots move and reach.
 - `data/feel.json`: joystick size and timings.
-- `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog.
+- `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog. `camera` holds the camera: closest and farthest distance, starting zoom, height, smoothing, zoom speed.
 - `src/logic/`: the rules of the game, in small files. They get the game, the time and any randomness handed to them, and give back the new game.
 - `src/`: the page, style, drawing, controls, messages and saving. These use the rules but don't contain any. The 3D view is in the files ending in `3d.js`.
 - `public/`: the home screen icons and `manifest.webmanifest`, which holds the app's name, colors and full screen setting.
