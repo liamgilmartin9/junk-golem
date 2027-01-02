@@ -1,6 +1,10 @@
-/* What the astronaut and the Junk Golem look like. A look is a list of choices, such as
+/* What the astronaut, the Junk Golem and the vehicles look like. A look is a list of choices, such as
    {species: 'nubbin', body: 'round', ...}. What there is to choose from is in data/looks.json and data/species.json. */
 
+/** Every vehicle has the same choices, each with its own list. */
+function vehicleChoices(id) {
+  return { paint: data => data.looks.colors, trim: data => data.looks.colors, decal: data => data.looks[id].decal, ornament: data => data.looks[id].ornament };
+}
 const CHOICES = {
   astronaut: {
     species: data => data.species, body: data => data.looks.astronaut.body,
@@ -11,9 +15,10 @@ const CHOICES = {
     body: data => data.looks.golem.body, paint: data => data.looks.colors, trim: data => data.looks.colors,
     eyes: data => data.looks.glows, extra: data => data.looks.golem.extra,
   },
+  rover: vehicleChoices('rover'),
 };
 
-/** What can be chosen for one part of a look: {id: {name, ...}}. who: 'astronaut' or 'golem' */
+/** What can be chosen for one part of a look: {id: {name, ...}}. who: 'astronaut', 'golem' or a vehicle */
 export const choicesFor = (data, who, part) => CHOICES[who][part](data);
 export const startLook = (data, who) => ({ ...data.looks[who].start });
 

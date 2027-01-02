@@ -26,7 +26,7 @@ export function sweepJunk(data, game, { move, sweep, dt }) {
   around.sort((p, q) => p.gap - q.gap || p.i - q.i);
 
   const standing = !move.x && !move.y;
-  let a = sweep.free && !standing ? game.player.a : sweep.yaw;
+  let a = sweep.free && (!standing || game.save.driving) ? game.player.a : sweep.yaw;
   const inFront = () => around.filter(({ angle }) => Math.abs(shortWay(angle - a)) <= half);
   let found = inFront();
   if (!found.length && around.length && sweep.free && standing) {
@@ -34,7 +34,8 @@ export function sweepJunk(data, game, { move, sweep, dt }) {
     a += shortWay(around[0].angle - a) * Math.min(1, dt * data.bots.player.turnSpeed);
     found = inFront();
   }
-  game = { ...game, player: { ...game.player, a } };
+  // From the seat of a vehicle only the sweep turns, not the vehicle.
+  game = game.save.driving ? { ...game, drive: { ...game.drive, aim: a } } : { ...game, player: { ...game.player, a } };
 
   if (!found.length) return { game, events: [] };
   if (!canCarry(data, game.save)) return { game, events: [{ type: 'bellyFull' }] };

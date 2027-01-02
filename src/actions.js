@@ -1,4 +1,4 @@
-/* The buttons that come up on the main screen when there is something to do: buy an upgrade, hand the load to the golem, and build a sell pad. On a PC they also have keys: Q, G and E. */
+/* The buttons that come up on the main screen when there is something to do: buy an upgrade, hand the load to the golem, and build a sell pad. On a PC they also have keys: Q, G and E. The buttons for vehicles are in garage-screen.js. */
 let offered=null; // the upgrade on the buy button
 /* the region whose sell pad can be built from here, or null */
 function padHere(){const z=padToBuild(DATA,G);return z!==null&&atPadSpot(DATA,G,z)?z:null}
@@ -11,7 +11,7 @@ function showActions(){
   }
   setClass('golemBtn','on',!handOverProblem(DATA,G));
   const z=padHere(),problem=z===null?null:padProblem(DATA,G,z);
-  setClass('padBtn','on',z!==null);
+  setClass('padBtn','on',z!==null);setClass('padBtn','later',nearestThing(DATA,G)?.kind!=='pad'); // E is for the nearest thing
   if(z!==null){setText('padCost',problem==='saveUp'?'Save up for Tool power':shortNumber(REGIONS[z].pad.cost)+' cubes');$('padBtn').disabled=Boolean(problem)}
 }
 function buyOffered(){if(offered!==null&&!menuOpen()&&!building)buy(offered)}
@@ -21,7 +21,7 @@ function buildPadHere(){
   G=next;const {at}=padSpot(DATA,z);toast('Sell pad built! Step on it to sell');padSound();burst(at,'#f2b632',24);nudge(FEEL.shake.crunch);hud();save();return true;
 }
 /* These work for a second finger too, while the first one sweeps. */
-for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere]]){
+for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide]]){
   let finger=null;const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault?.();finger=e.pointerId;b.setPointerCapture?.(e.pointerId)});
   b.addEventListener('pointerup',e=>{

@@ -18,6 +18,10 @@ import { seededRandom } from '../src/logic/random.js';
 import { cubesMissing } from '../src/logic/saving-up.js';
 import { planetFraction, regionOpen } from '../src/logic/regions.js';
 import { factoryPlayer } from './factory-player.js';
+import { buildVehicle, buyTrack, missingParts, trackProblem } from '../src/logic/garage.js';
+import { garagePlace } from '../src/logic/garage-place.js';
+import { callVehicle, canCall, enterVehicle, exitVehicle } from '../src/logic/riding.js';
+import { topSpeed, trackCost, vehicleKind } from '../src/logic/vehicle-ladder.js';
 import { buyUpgrade, canBuy, saveUpFor, upgradeCost, upgradeLevel } from '../src/logic/upgrades.js';
 
 export function readData() {
@@ -29,6 +33,7 @@ export function readData() {
      machines: buys golem upgrades and windmills. "By hand" means without them, with only the golem everyone starts with.
      factory: builds extractors, belts, compactors and windmills once it can (see factory-player.js)
      sweeps: false taps for one piece at a time, pads: false never builds a sell pad, hauls: false never hands the load to the golem
+     drives: false never builds a vehicle. Everyone else builds each one as soon as its parts are found and there are enough cubes, and then goes everywhere in it
      walks: the share of full speed, pauses: how many times as long it stops, when not as in PERSON
      shops: 'plan' likes tools best and saves up for a new one when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
 export const PLAYERS = {
@@ -41,7 +46,7 @@ export const PLAYERS = {
 const MACHINES = ['golem', 'wind'];
 
 /* How a person differs from a perfect player, in seconds and shares. */
-const PERSON = { dt: 0.1, walks: 0.93, looksAround: [0.3, 1.2], looksEvery: 6, atThePad: [0.4, 1.2], shopping: [0.8, 2], picksAnother: 0.25 };
+const PERSON = { dt: 0.1, walks: 0.93, looksAround: [0.3, 1.2], looksEvery: 6, atThePad: [0.4, 1.2], shopping: [0.8, 2], picksAnother: 0.25, getsIn: [0.8, 1.6], builds: [4, 8] };
 /* Seconds of play that count as "just before" and "just after" moving to a new region. */
 export const MOVING = { before: 600, after: 600 };
 
@@ -63,7 +68,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   const { junk, rocks } = startingPlanet(data);
   let game = newGame(data, junk, rocks);
   const run = {
-    bought: [], regions: [], patches: 0, milestones: 0, pads: [], trips: 0, hauls: 0, bites: 0, pieces: 0, mostCubes: 0, seconds: 0, finished: false, stuck: false,
+    bought: [], parts: [], vehicles: [], regions: [], patches: 0, milestones: 0, pads: [], trips: 0, hauls: 0, bites: 0, pieces: 0, mostCubes: 0, seconds: 0, finished: false, stuck: false,
     spent: { home: 0, walking: 0, sweeping: 0, standing: 0 }, sweepBites: 0, first: {}, arrived: [], marks: [], worked: data.rusty.regions.map(() => ({ seconds: 0, worth: 0, bites: 0, sweeping: 0 })),
     factory: { from: null, outposts: 0, pieces: 0, cubes: 0 },
   };
@@ -78,6 +83,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
         if (e.type === 'regionCleaned') run.regions.push({ region: e.region, at: game.time });
         if (e.type === 'milestone') run.milestones++;
         if (e.type === 'patchCleared') run.patches++;
+        if (e.type === 'partFound') run.parts.push({ part: e.part, at: game.time });
         if (e.type === 'extracted') run.factory.pieces++;
         if (e.type === 'compacted') run.factory.cubes += e.cubes;
         if (e.type === 'collected') { run.bites++; if (e.gone) run.pieces++; }
@@ -97,7 +103,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   const wait = seconds => as('standing', () => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, null); });
   const gap = to => distanceBetween(data, game.player.at, to.at);
   const towards = to => { const { x, y } = localSpot(data, game.player, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
-  const speed = () => bootSpeed(data, game.save);
+  const speed = () => game.save.driving ? Math.max(200, topSpeed(data, game.save, game.save.driving)) : bootSpeed(data, game.save);
 
   /** Walks there, collecting on the way if asked. Goes around a little when something is in the way. */
   function walkTo(to, near, collect, enough = () => false) {
@@ -105,6 +111,8 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     while (gap(to) > near && !enough()) {
       let move = towards(to);
       if (since > 0.5) { const side = (Math.floor(since * 1.5) % 2 ? 1 : -1) * 1.3, c = Math.cos(side), s = Math.sin(side); move = { x: move.x * c - move.y * s, y: move.x * s + move.y * c }; }
+      // A vehicle rolls on, so the player lets go a little earlier.
+      if (game.save.driving && gap(to) < 160) move = { x: move.x * Math.max(0.3, gap(to) / 160), y: move.y * Math.max(0.3, gap(to) / 160) };
       if (gap(to) < speed() * PERSON.dt) move = { x: move.x * gap(to) / (speed() * PERSON.dt), y: move.y * gap(to) / (speed() * PERSON.dt) };
       const { x, y } = towards(to);
       step(move, collect ? Math.atan2(y, x) : null);
@@ -128,8 +136,22 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     if (newTool && best !== 'scoop' && game.save.cubes > newTool * 0.4 && best && cost(best) > newTool * 0.1) return canHave.includes('scoop') ? 'scoop' : null;
     return best;
   }
+  /** The next level of a vehicle that is cheapest now: {id, track, cost}, or null. */
+  function betterVehicle() {
+    const levels = Object.keys(game.save.vehicles).flatMap(id => Object.keys(vehicleKind(data, id).tracks).filter(track => !trackProblem(data, game, id, track)).map(track => ({ id, track, cost: trackCost(data, game.save, id, track) })));
+    return levels.sort((a, b) => a.cost - b.cost)[0] ?? null;
+  }
   function shop() {
-    for (let id = choose(); id; id = choose()) {
+    for (let id = choose(), level = betterVehicle(); id || level; id = choose(), level = betterVehicle()) {
+      // Vehicle upgrades are for when they are cheap beside everything else. Saving up for a new tool comes first.
+      const newTool = (game.save.scoop + 1) % data.tools.levelsEach === 0 && upgradeCost(data, game.save, 'scoop');
+      if (level && (id ? level.cost < upgradeCost(data, game.save, id) : !newTool || level.cost < newTool * 0.1)) {
+        wait(between(PERSON.shopping));
+        game = buyTrack(data, game, level.id, level.track) ?? game;
+        run.bought.push({ id: `${level.id} ${level.track}`, level: game.save.vehicles[level.id][level.track], paid: level.cost, at: game.time });
+        continue;
+      }
+      if (!id) return;
       const paid = upgradeCost(data, game.save, id);
       wait(between(PERSON.shopping));
       game = buyUpgrade(data, game, id) ?? game;
@@ -162,6 +184,24 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     if (built) { game = built; run.pads.push({ region, at: game.time, paid: data.rusty.regions[region].pad.cost }); }
   }
 
+  /** Builds a vehicle as soon as it can, and gets in. */
+  function vehicleWork() {
+    if (player.drives === false) return;
+    for (const id of Object.keys(data.vehicles.kinds)) {
+      if (game.save.vehicles[id] || missingParts(data, game.save, id).length || game.save.cubes < vehicleKind(data, id).cost) continue;
+      if (game.save.driving) game = exitVehicle(data, game).game;
+      as('walking', () => walkTo(garagePlace(data), 40, false) || (walkTo({ at: [0, 1, 0] }, 60, false), walkTo(garagePlace(data), 40, false)));
+      wait(between(PERSON.builds));
+      const built = buildVehicle(data, game, id);
+      if (built) { game = built; run.vehicles.push({ vehicle: id, at: game.time, paid: vehicleKind(data, id).cost }); }
+    }
+    if (!game.save.driving && game.save.last) {
+      if (canCall(data, game)) game = callVehicle(data, game).game;
+      as('walking', () => walkTo(game.parked[game.save.last], 60, false)); wait(between(PERSON.getsIn));
+      game = enterVehicle(data, game, game.save.last).game;
+    }
+  }
+
   const factory = player.factory && factoryPlayer(data, {
     run, wait, between, distance: gap, get: () => game, set: next => { game = next; },
     walk: (to, near) => as('walking', () => walkTo(to, near, false) || (walkTo({ at: [0, 1, 0] }, data.rusty.base.squishRadius * 0.8, false), walkTo(to, near, false))),
@@ -170,6 +210,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   while (game.time < stopAfter && !until(run, game)) {
     if (factory?.()) continue;
     padWork();
+    vehicleWork();
     if (!game.regionLeft.some(Boolean) && !(game.save.slots > 0) && !game.save.golemUnits) { run.finished = true; break; }
 
     let target = null, best = Infinity;
@@ -182,7 +223,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     });
     if (target === null) {
       const before = run.bought.length;
-      if (game.save.slots > 0) { toPad(); continue; }
+      if (game.save.slots > 0 || game.companion.riding && game.save.golemUnits) { toPad(); continue; }
       shop();
       if (run.bought.length > before) continue;
       // Nothing to collect and nothing to buy. Machines may still be earning, and the golem may be on its way.
@@ -229,8 +270,8 @@ export const incomeAtMoves = run => run.arrived.slice(1).map(({ at, region }, i)
 /** Cubes a minute over the whole time in each region. */
 export const incomeByRegion = run => run.worked.map(({ seconds, worth }) => seconds ? worth * 60 / seconds : 0);
 
-/** When something good happened: an upgrade, a sell pad or a clean region. In seconds, in order. */
-export const rewards = run => [...run.bought, ...run.pads, ...run.regions].map(r => r.at).sort((a, b) => a - b);
+/** When something good happened: an upgrade, a sell pad, a part, a vehicle or a clean region. In seconds, in order. */
+export const rewards = run => [...run.bought, ...run.pads, ...run.parts, ...run.vehicles, ...run.regions].map(r => r.at).sort((a, b) => a - b);
 
 /** The longest time between two rewards that started from `from` up to `to` seconds. */
 export function longestWait(run, from, to) {

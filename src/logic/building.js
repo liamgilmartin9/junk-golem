@@ -2,6 +2,7 @@ import { nextSquare, sideTowards, squarePath, squarePlace } from './build-grid.j
 import { costHere, factoryNet } from './factory-net.js';
 import { newLine, pileAround } from './factory.js';
 import { sell } from './earning.js';
+import { garagePlace } from './garage-place.js';
 import { padSpot } from './pads.js';
 import { junkNear } from './patches.js';
 import { BASE_FRAME, distanceBetween, placeFrom } from './planet.js';
@@ -25,7 +26,7 @@ export function squareProblem(data, game, kind, square) {
   const at = squarePlace(data, square), { bySquare, places } = factoryNet(data, built), near = (place, distance) => distanceBetween(data, at, place) < distance;
   if (bySquare.has(square)) return 'taken';
   if (!regionOpen(data, game.save, regionAt(data, at))) return 'closed';
-  if (near(BASE_FRAME.at, layout.clearAroundBase) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius)) || data.rusty.regions.some(({ pad }, region) => pad && near(padSpot(data, region).at, data.cleaning.pads.clearAround))) return 'base';
+  if (near(BASE_FRAME.at, layout.clearAroundBase) || near(garagePlace(data).at, data.vehicles.garage.clearAround) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius)) || data.rusty.regions.some(({ pad }, region) => pad && near(padSpot(data, region).at, data.cleaning.pads.clearAround))) return 'base';
   if (game.rocks.some(rock => near(rock.at, rock.r + room.aroundRocks))) return 'rock';
   if (!near(BASE_FRAME.at, range.base) && !places.some(place => near(place, range.pieces))) return 'far';
   if (kind === 'extractor' && pileAround(data, game, at).length < data.automation.pieces.extractor.fewestJunk) return 'noPile';

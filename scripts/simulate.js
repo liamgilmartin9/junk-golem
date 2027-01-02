@@ -42,6 +42,7 @@ function report(jobs) {
     console.log(`\n${PLAYERS[kind].name}`);
     console.log(`  Whole planet: ${runs.map(r => r.finished ? time(r.seconds) : `NOT FINISHED, ${r.stuck ? 'stuck' : 'stopped'} at ${time(r.seconds)}`).join(', ')}   (hours:minutes, one for each game)`);
     console.log(`  First upgrade: ${runs.map(r => `${Math.round(r.bought[0]?.at)} s`).join(', ')}. ${run.bought.length} upgrades, ${run.pads.length} sell pads, ${run.milestones} milestones, ${run.patches} patches.`);
+    console.log(`  Parts found at ${run.parts.map(p => time(p.at)).join(', ')}. Rover built at ${run.vehicles.map(v => time(v.at)).join(', ')}, with ${run.bought.filter(b => b.id.startsWith('rover')).length} upgrades. All of these count as rewards.`);
     console.log(`  Longest wait for a reward: ${minutes(longestWait(run, 0, 15 * MINUTE))} in the first 15 minutes, ${minutes(longestWait(run, 15 * MINUTE, 2 * HOUR))} up to 2 hours, ${minutes(longestWait(run, 2 * HOUR, Infinity))} after`);
     console.log(`  Time: ${share('home')} walking home to sell, ${share('walking')} walking to junk, ${share('sweeping')} sweeping, ${share('standing')} standing (shopping, looking around, waiting)`);
     console.log(`  ${run.trips} trips to a pad and ${run.hauls} loads given to the golem. ${(run.sweepBites / run.spent.sweeping).toFixed(1)} bites a second while sweeping, ${(run.pieces / run.spent.sweeping).toFixed(1)} pieces a second gone for good. Most cubes at once: ${shortNumber(run.mostCubes)}.`);

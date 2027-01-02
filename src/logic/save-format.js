@@ -5,14 +5,15 @@ import { fixLook, startLook, validLook } from './looks.js';
 import { addLooks, helpersToGolem } from './old-helpers.js';
 import { updateOldRusty } from './old-rusty.js';
 import { toBigNumbers } from './old-numbers.js';
-import { carryLimit } from './belly.js';
+import { mostCarried } from './belly.js';
+import { ownedVehicles } from './vehicle-ladder.js';
 import { golemRoom, toolOf, topLevel } from './ladder.js';
 import { shortNumber } from './numbers.js';
 import { topPieces } from './piles.js';
 import { BASE_FRAME, SAVED_LENGTH, placeFrom, savedPlace } from './planet.js';
 
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-export const SAVE_VERSION = 8; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem, 6 has what was built, 7 has crunched cubes on the player's back, 8 has layers, big numbers, sell pads and milestones
+export const SAVE_VERSION = 9; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem, 6 has what was built, 7 has crunched cubes on the player's back, 8 has layers, big numbers, sell pads and milestones, 9 has vehicles and their parts
 
 const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
@@ -23,12 +24,14 @@ const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.play
     alive: 1 or 0 for every piece, is it on the ground? piles: [layers left, junk the top one rose with, junk below it] for every patch, see piles.js.
     bitten: [piece, junk left in it] for pieces that are partly gone. Without piles, `alive` alone says how much is left.
     pads: is the sell pad of each region built? boosts: how many milestones each region reached
+    parts: what was found for vehicles, see finds.js. vehicles: {name: {speed, cargo, power, look, px, py, pz: where it stands}}, driving, last: see riding.js
     built: machines and belts, see factory-net.js. carried, worths: the type of junk on each of them, or '', and what it is worth. tripped: is the power out? */
 export const freshSave = data => ({
   cubes: 0, crumbs: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golem: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '', piles: [], bitten: [],
   ...startPlace(data), done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
   golemCargo: 0, golemUnits: 0, made: 0, look: startLook(data, 'astronaut'), golemLook: startLook(data, 'golem'),
   built: [], carried: [], worths: [], tripped: 0, pads: data.rusty.regions.map(() => 0), boosts: data.rusty.regions.map(() => 0),
+  parts: [], vehicles: {}, driving: '', last: '',
 });
 
 /** From format 1 to 2: a save from before the camera could zoom starts at the default zoom. Leaves anything else as it is. */
@@ -40,15 +43,19 @@ export const addFactory = d => d && typeof d === 'object' && d.built === undefin
 /** From format 6 to 7: nothing was crunched yet. Leaves anything else as it is. Format 8 has pads, and counts cubes on the back in `slots`. */
 export const addCrunched = d => d && typeof d === 'object' && d.crunched === undefined && d.pads === undefined ? { ...d, crunched: [] } : d;
 
+/** From format 8 to 9: there were no vehicles yet. Parts from patches that are already clear are found when it is loaded, see loadSave in game.js. */
+export const addVehicles = d => d && typeof d === 'object' && d.parts === undefined ? { ...d, parts: [], vehicles: {}, driving: '', last: '' } : d;
+
 /** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
-export const updateSave = (data, d) => toBigNumbers(data, addCrunched(addFactory(addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data)))))));
+export const updateSave = (data, d) => addVehicles(toBigNumbers(data, addCrunched(addFactory(addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data))))))));
 
 /** Turns any stored save, or nothing, into a complete save in today's format.
     Fields that are missing, such as zoom in a format 1 save, get starting values. So do looks that don't exist. A factory that can't be right is left out. */
 export function migrateSave(data, saved) {
   const fresh = freshSave(data), save = Object.assign(freshSave(data), updateSave(data, { ...fresh, ...saved, zoom: saved?.zoom, pz: saved?.pz, pads: saved ? saved.pads : fresh.pads }));
   const factory = validFactory(data, save) ? {} : { built: [], carried: [], worths: [], tripped: 0 };
-  const whole = { ...save, ...factory, ...validRegionList(data, save.pads, 1) ? {} : { pads: fresh.pads }, ...validRegionList(data, save.boosts, data.cleaning.milestones.length) ? {} : { boosts: fresh.boosts }, ...validPiles(save) ? {} : { piles: [], bitten: [] },
+  const vehicles = mendVehicles(data, save), owned = id => Object.hasOwn(vehicles, id) ? id : '';
+  const whole = { ...save, ...factory, parts: validParts(data, save.parts) ? save.parts : [], vehicles, driving: owned(save.driving), last: owned(save.last) || owned(save.driving), ...validRegionList(data, save.pads, 1) ? {} : { pads: fresh.pads }, ...validRegionList(data, save.boosts, data.cleaning.milestones.length) ? {} : { boosts: fresh.boosts }, ...validPiles(save) ? {} : { piles: [], bitten: [] },
     look: fixLook(data, save, 'astronaut', save.look), golemLook: fixLook(data, save, 'golem', save.golemLook) };
   return Object.fromEntries(Object.keys(fresh).map(k => [k, whole[k]])); // leaves out what only older formats had
 }
@@ -60,7 +67,7 @@ const bittenPieces = ({ junk, patches, piles }) => patches.flatMap((patch, p) =>
 export function packSave(game) {
   return JSON.parse(JSON.stringify({
     ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), piles: game.piles.map(({ below, layers, upper }) => [layers, upper, below]), bitten: bittenPieces(game),
-    ...savedPlace(game.player.at), carried: carriedBy(game.line), worths: worthsOf(game.line),
+    ...savedPlace(game.player.at), vehicles: Object.fromEntries(Object.entries(game.save.vehicles).map(([id, vehicle]) => [id, { ...vehicle, ...savedPlace((id === game.save.driving ? game.player : game.parked[id]).at) }])), carried: carriedBy(game.line), worths: worthsOf(game.line),
   }));
 }
 
@@ -69,6 +76,21 @@ const validRegionList = (data, list, most) => Array.isArray(list) && list.length
 /** Do these look like piles? Whether they fit the planet is checked when they are loaded (see loadSave in game.js). */
 const validPiles = ({ bitten, piles }) => Array.isArray(piles) && piles.every(pile => Array.isArray(pile) && pile.length === 3 && pile.every(n => wholeNumber(n)))
   && Array.isArray(bitten) && bitten.every(one => Array.isArray(one) && one.length === 2 && one.every(n => wholeNumber(n)));
+
+/** Is this a place on the ground? */
+const validPlace = d => ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2;
+/** Only parts that exist, each once. */
+const validParts = (data, parts) => Array.isArray(parts) && new Set(parts).size === parts.length && parts.every(id => typeof id === 'string' && Object.hasOwn(data.vehicles.parts, id));
+const validVehicle = (data, d, id) => Object.hasOwn(data.vehicles.kinds, id) && Boolean(d.vehicles[id]) && typeof d.vehicles[id] === 'object' && validPlace(d.vehicles[id]) && validLook(data, d, id, d.vehicles[id].look)
+  && Object.entries(data.vehicles.kinds[id].tracks).every(([track, { levels }]) => wholeNumber(d.vehicles[id][track], levels));
+const isObject = d => Boolean(d) && typeof d === 'object' && !Array.isArray(d);
+const validVehicles = (data, d) => isObject(d.vehicles) && ownedVehicles(d).every(id => validVehicle(data, d, id)) && [d.driving, d.last].every(id => id === '' || typeof id === 'string' && Object.hasOwn(d.vehicles, id));
+/** The vehicles of a save, without what can't be right. A look that doesn't exist becomes the starting one. */
+const mendVehicles = (data, d) => {
+  const known = Object.entries(isObject(d.vehicles) ? d.vehicles : {}).filter(([id, one]) => isObject(one) && Object.hasOwn(data.vehicles.kinds, id));
+  const vehicles = Object.fromEntries(known.map(([id, one]) => [id, { ...one, look: fixLook(data, d, id, one.look) }]));
+  return Object.fromEntries(Object.entries(vehicles).filter(([id]) => validVehicle(data, { ...d, vehicles }, id)));
+};
 
 /** Could this factory have been built? Each piece on its own square, no more than the limits, and only belts and compactors carry junk. */
 export function validFactory(data, { built, carried, tripped, worths }) {
@@ -89,9 +111,9 @@ export function validSave(data, d, junkCount) {
     ...Object.fromEntries(['scoop', 'belly', 'wheels', 'squish', 'golem', 'wind', 'magnet'].map(id => [id, highest(id)])),
   };
   return Object.keys(max).every(k => wholeNumber(d[k], max[k])) && validRegionList(data, d.pads, 1) && validRegionList(data, d.boosts, data.cleaning.milestones.length) && validPiles(d)
-    && wholeNumber(d.slots, carryLimit(data, d)) && wholeNumber(d.golemUnits, golemRoom(data, d))
+    && validParts(data, d.parts) && validVehicles(data, d) && wholeNumber(d.slots, mostCarried(data, d)) && wholeNumber(d.golemUnits, golemRoom(data, d))
     && validLook(data, d, 'astronaut', d.look) && validLook(data, d, 'golem', d.golemLook) && validFactory(data, d)
-    && ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2 // on the ground
+    && validPlace(d)
     && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
 }
 
@@ -106,7 +128,7 @@ export function readImport(data, text, junkCount) {
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
   // Each older format is brought up to date. Only the first may lack a zoom.
-  if ([1, 2, 3, 4, 5, 6, 7].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.save?.pads === undefined && (d.version === 1 || d.save?.zoom !== undefined) ? updateSave(data, d.save) : null };
+  if ([1, 2, 3, 4, 5, 6, 7, 8].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.save?.parts === undefined && (d.save?.pads === undefined) === (d.version < 8) && (d.version === 1 || d.save?.zoom !== undefined) ? updateSave(data, d.save) : null };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   return { save: migrateSave(data, d.save) };
 }
@@ -114,7 +136,7 @@ export function readImport(data, text, junkCount) {
 /** Has anything been cleaned, earned or bought? */
 export function hasProgress(data, d) {
   const fresh = freshSave(data), counts = Object.keys(fresh).filter(k => typeof fresh[k] === 'number' && !['px', 'py', 'pz', 'seen', 'zoom', 'made'].includes(k));
-  return d.alive.includes('0') || d.built.length > 0 || d.bitten.length > 0 || counts.some(k => d[k] !== fresh[k]);
+  return d.alive.includes('0') || d.built.length > 0 || d.parts.length > 0 || d.bitten.length > 0 || counts.some(k => d[k] !== fresh[k]);
 }
 
 export const describeSave = (data, d) => `${toolOf(data, d).name}, tool power level ${d.scoop}, ${shortNumber(d.cubes)} cubes`;

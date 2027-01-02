@@ -26,7 +26,7 @@
   <header>
     <h1>Junk Golem</h1>
     <span class="stat"><b id="cubes">0</b> cubes <span id="perMinute"><span id="income">+0</span>/min</span></span>
-    <span class="stat">Pack <span id="belly">0/5</span><span id="load" aria-hidden="true"></span></span>
+    <span class="stat"><span id="packName">Pack</span> <span id="belly">0/5</span><span id="load" aria-hidden="true"></span></span>
   </header>
   <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
   <div id="where"><span id="whereName"></span> <b id="wherePct">0%</b><small>Rusty <span id="pct">0%</span></small></div>
@@ -35,13 +35,14 @@
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
       <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
-      <div id="useText"><kbd>E</kbd> Open Shop</div>
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
-      <div id="acts"><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
+      <div id="acts"><div id="useText"></div><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Sweep</button>
+      <button id="boostBtn" type="button">Boost</button><button id="exitBtn" type="button">Exit</button>
+      <button id="resetBtn" type="button">Reset<kbd>R</kbd></button><button id="callBtn" type="button"><span id="callName"></span><kbd>C</kbd></button>
       <div id="flags" aria-hidden="true"></div>
       <div id="buildBar">
         <div id="buildTop"><span id="buildText" role="status"></span><span id="buildPower"></span></div>
@@ -51,7 +52,7 @@
       <button id="powerAlert" type="button"></button>
       <div id="stats"></div>
     </div>
-    <div id="mapBox" role="img" aria-label="Map of Rusty. Your base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><span id="padDots"><i></i><i></i><i></i><i></i><i></i></span><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. Your base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><span id="partDots"></span><span id="padDots"><i></i><i></i><i></i><i></i><i></i></span><i id="shipDot"></i><i id="rideDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -66,6 +67,13 @@
     <div class="top"><h2>Shop</h2><span class="stat"><b id="cubes2">0</b> cubes</span><button class="ghost" id="closeShop" type="button">Close</button></div>
     <div id="rows"></div>
     <div class="btns" style="margin-top:16px"><button class="ghost" id="settingsBtn" type="button">Settings</button><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+  </div>
+</div>
+
+<div class="over" id="garage">
+  <div class="sheet" role="dialog" aria-label="Garage">
+    <div class="top"><h2>Garage</h2><span class="stat"><b id="cubes3">0</b> cubes</span><button class="ghost" id="closeGarage" type="button">Close</button></div>
+    <div id="garageRows"></div>
   </div>
 </div>
 

@@ -61,6 +61,22 @@ function milestoneSound(){[0,5,9,12].forEach((step,i)=>note(659*2**(step/12),{wa
 function padSound(){for(let i=0;i<3;i++)puff(700-i*120,{wait:i*.12,lasts:.1,loud:.5,sharp:2});note(140,{to:280,wait:.36,lasts:.3,loud:.35});note(988,{wait:.5,lasts:.3,loud:.1})}
 function handOverSound(){note(330,{to:220,lasts:.14,loud:.25,shape:'square'});note(440,{to:660,wait:.14,lasts:.14,loud:.12,shape:'square'});puff(600,{lasts:.12,loud:.4})}
 function layerSound(){note(196,{to:262,lasts:.22,loud:.16});puff(380,{lasts:.28,loud:.25})}
+function partSound(){[0,7,12,19,24].forEach((step,i)=>note(740*2**(step/12),{wait:i*.07,lasts:.55,loud:.14,shape:'sine'}));puff(6400,{lasts:.5,loud:.07})}
+function engineStart(){for(let i=0;i<3;i++)note(70+i*12,{to:58,wait:i*.11,lasts:.1,loud:.25,shape:'square'});note(60,{to:130,wait:.34,lasts:.4,loud:.22,shape:'sawtooth'})}
+/* The putter of the engine while driving: higher with speed. share: of its top speed, or less than 0 when nobody drives. */
+function engineSound(share){
+  if(share>=0&&!canSound()||!speaker)return;
+  const {context,out}=speaker;
+  if(share>=0){
+    if(!speaker.engine){
+      const o=context.createOscillator(),beat=context.createOscillator(),f=context.createBiquadFilter(),g=context.createGain(),deep=context.createGain();
+      o.type='sawtooth';o.frequency.value=48;beat.type='square';beat.frequency.value=11;deep.gain.value=.03;f.type='lowpass';f.frequency.value=420;g.gain.value=0;
+      o.connect(f);f.connect(g);beat.connect(deep);deep.connect(g.gain);g.connect(out);o.start();beat.start();speaker.engine={o,beat,f,g};
+    }
+    const {o,beat,f,g}=speaker.engine,now=context.currentTime;
+    o.frequency.setTargetAtTime(48+62*share,now,.08);beat.frequency.setTargetAtTime(11+16*share,now,.08);f.frequency.setTargetAtTime(300+700*share,now,.1);g.gain.setTargetAtTime(.05+.05*Math.min(1,share),now,.1);
+  }else if(speaker.engine){const {o,beat,g}=speaker.engine;speaker.engine=null;g.gain.setTargetAtTime(0,context.currentTime,.08);o.stop(context.currentTime+.5);beat.stop(context.currentTime+.5)}
+}
 /* the hum of the tool in hand, with a soft rush of air, while sweeping */
 function sweepSound(on){
   if(on&&!canSound()||!speaker)return;

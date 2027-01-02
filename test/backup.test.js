@@ -8,8 +8,9 @@ import { inFormat4, loadGame, makeOldSave, makeSave, on, LAYOUT, MIDDLE } from '
 import { SAVE_VERSION } from '../src/logic/save-format.js';
 import { DATA, TOTAL_JUNK, VIEW, top } from './helpers/data.js';
 
-const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7] });
-const OTHER = makeSave({
+const PARTS = Object.keys(DATA.vehicles.parts); // their regions are clean, so loading gives the parts
+const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7], parts: PARTS });
+const OTHER = makeSave({ parts: PARTS,
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
   squish: top('squish'), golem: 11, golemCargo: 90, golemUnits: 9, pads: [0, 1, 1, 0, 1], look: { species: 'tinkerkin', body: 'slim', primary: 'plum', secondary: 'sand', accent: 'bone', helmet: 'crest', visor: 'pink', backpack: 'trunk' },
   golemLook: { body: 'telly', paint: 'lagoon', trim: 'coal', eyes: 'blue', extra: 'cone' }, done: 1, wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: 96, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),

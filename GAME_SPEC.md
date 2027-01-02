@@ -66,6 +66,7 @@ In the game's text, "golem" now always means this companion, never the player.
 - It goes on with its pile while the player walks home, and catches up when there is nothing to do, so it is never left behind (proposed).
 - It walks around rocks. If it still gets stuck, it climbs over after a moment. Small junk in its way it simply drives over.
 - It is the first step of automation. Later automation builds on it (see Automation).
+- **Riding along:** it hops on the back of the player's vehicle when that is close. From there it grabs junk nearby, and driving onto a sell pad sells its bin too. It gets off to sell when its bin is full or the player hands it a load, and then catches up.
 - It has its own ladder, Golem power, bought with cubes (see Tools and upgrades ladder). Every level gives a bigger bin and more speed, and every 10th level a new look: pincers and then long claws, a bigger belly bin with its load showing, chunky wheels and then tracks with exhausts.
 - **Customization**, free, from the Shop while at the base, and kept in the save: a body from 3 junk-built presets (Washing machine, Oil drum, Old TV), paint and trim from the same palette, eye glow, and one thing on top: an antenna, a traffic cone, or a little flag, or nothing.
 
@@ -100,21 +101,22 @@ Progress is a slow, satisfying grind: upgrades are earned, and each step up is w
 | With well-optimized automation | About 3–4 hours |
 
 - The first upgrade comes within 2 minutes. Rewards then get further apart.
-- Proposed gaps between rewards (an upgrade, tool, region, sample, ruin, or log fragment): about 5 minutes at most in the first 15 minutes, 10 minutes at most in the first 2 hours, and 20 minutes at most after that.
+- Proposed gaps between rewards (an upgrade, tool, region, sample, ruin, or log fragment): about 5 minutes at most in the first 15 minutes, 10 minutes at most in the first 2 hours, and, decided by the owner, 10 minutes at most after that as well. A part, a vehicle and an upgrade for it count too.
 - Each new tool is a big jump, not +10%. Proposed rule: on the junk it is made for, a new tool clears at least twice as fast as the one before. Smaller upgrades (Backpack, Boots, Sell value, Golem power, and levels of tool power) fill the gaps between tools.
 - Times are active play. Time away does not count.
 - The targets apply to every planet. Later planets are bigger and denser to balance the tools the player brings along (proposed).
 
-Timeline for Rusty today, by hand only (rideable diggers and the Mountain's core will lengthen the end):
+Timeline for Rusty today, by hand only (the vacuum truck, the digger mech and the Mountain's core are still to come; with them it should end near 7 hours):
 
 | Play time | What happens |
 | --- | --- |
 | Under 2 min | First upgrade |
 | 0:15 | Scoop; Tire Swamp opens |
-| 1:12 | Compactor arm; Scrap Canyon opens and automation unlocks |
-| 2:37 | Junk blaster; Car Graveyard opens |
-| 5:03 | Vacuum; Junk Mountain opens |
-| 6:16 | Rusty fully restored |
+| 1:14 | Compactor arm; Scrap Canyon opens and automation unlocks |
+| 1:23 | The junk rover is built |
+| 2:51 | Junk blaster; Car Graveyard opens |
+| 5:05 | Vacuum; Junk Mountain opens |
+| 6:12 | Rusty fully restored |
 
 How automation fits (proposed): after it unlocks at about 2 hours, sloppy automation makes total progress about 1.6 times as fast as by hand, and a good layout about 3.2 times as fast, double the sloppy one. On a 7-hour planet, that finishes in about 5 hours and about 3.5 hours.
 
@@ -122,32 +124,32 @@ All of these numbers go in `data/` and are tuned with a run simulator that plays
 
 The current build, as measured by the simulator (fixed seed 1). The player in it is made up, so real times will differ:
 
-| Player | Whole planet | Region clean at | Walking home | First upgrade |
-| --- | --- | --- | --- | --- |
-| By hand, brisk (the 6–8 hour test uses this one) | 6:16 | 0:15, 1:12, 2:37, 5:03, 6:16 | 17% | 18 s |
-| By hand, in no hurry | 6:57 | 0:19, 1:27, 3:03, 5:38, 6:56 | 18% | 19 s |
-| By hand, always buys the cheapest thing | 6:24 | 0:16, 1:11, 2:33, 5:07, 6:24 | 16% | 18 s |
-| With golem upgrades and windmills | 5:28 | 0:16, 1:13, 2:37, 4:33, 5:28 | 18% | 18 s |
-| With a well-built factory from the third region on | 3:34 | 0:16, 2:31, 3:25, 3:12, 3:34 | 21% | 18 s |
+| Player | Whole planet | Region clean at | Rover built | Longest wait after 2 hours | Going home to sell | First upgrade |
+| --- | --- | --- | --- | --- | --- | --- |
+| By hand, brisk (the 6–8 hour test uses this one) | 6:12 | 0:15, 1:14, 2:51, 5:05, 6:11 | 1:23 | 9.3 min | 11% | 18 s |
+| By hand, in no hurry | 6:42 | 0:19, 1:30, 3:14, 5:34, 6:42 | 1:41 | 9.7 min | 12% | 19 s |
+| By hand, always buys the cheapest thing | 6:07 | 0:16, 1:14, 2:42, 5:01, 6:07 | 1:21 | 8.4 min | 10% | 18 s |
+| With golem upgrades and windmills | 5:39 | 0:16, 1:14, 2:41, 4:37, 5:39 | 1:26 | 8.7 min | 11% | 18 s |
+| With a well-built factory from the third region on | 3:28 | 0:16, 2:38, 3:07, 3:28, 3:27 | 1:33 | 8.4 min | 18% | 18 s |
 
 Cubes a minute of the brisk player. "Before" and "after" are around the move to that region:
 
 | Region | Average there | Before moving | After moving |
 | --- | --- | --- | --- |
 | Rust Flats | 51 | | |
-| Tire Swamp | 1.36M | 66 | 666 |
-| Scrap Canyon | 869M | 4.99M | 17.4M |
-| Car Graveyard | 224B | 2.67B | 15.9B |
-| Junk Mountain | 19.5T | 886B | 2.23T |
+| Tire Swamp | 1.3M | 66 | 666 |
+| Scrap Canyon | 390M | 4.88M | 17.3M |
+| Car Graveyard | 213B | 2.58B | 13.1B |
+| Junk Mountain | 14.3T | 955B | 2.45T |
 
 Tests play whole games and fail when:
 - cubes a minute drop when the player moves to a new region,
 - walking home to sell is over 25% of the play time,
 - the brisk player doesn't take 6–8 hours, Rust Flats doesn't take about 15 minutes, or a good factory doesn't take 3–4 hours,
 - a sweep takes fewer than 4 bites a second in any region,
-- the waits are too long: 4 minutes in the first 15, 10 in the first 2 hours, 30 after that.
+- the waits are too long: 4 minutes in the first 15, 10 in the first 2 hours, 10 after that,
+- the rover comes long before or after the move to Scrap Canyon.
 
-- **Known weakness:** the longest wait late in the game is about 23 minutes by hand, and 26 with a factory. The goal above is 20.
 - **Pieces:** a bite is what makes junk pop, about 5 a second. A piece that is gone for good takes several bites, so about 1.6 pieces a second disappear.
 
 - **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Junk that is left always pays for the next tool. If everything that can be reached is gone and the cubes still fall short, for example because Sell value was never bought, the golem finds the missing cubes.
@@ -162,6 +164,7 @@ The rare valuables buried in junk are small life samples, such as DNA samples an
 - A collection log per planet (herbarium for plants, bestiary for creatures) shows found and still-missing species. It also holds the planet's log fragments (see The buried past).
 - Proposed: every required sample is placed in the planet's junk ahead of time, and every tool, including the blaster, keeps samples safe, so cleaning everything reveals every sample. Machines keep them safe too: a sample or log fragment picked up by a drone or belt waits for the player at base. Duplicate samples and exact placement rules: TBD, tune in data.
 - Sample types and counts: TBD, tune in data.
+- The glint and the rules for finding things already exist for vehicle parts (see Vehicles), made so samples can use them too.
 
 ## The buried past
 
@@ -199,7 +202,11 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Swap tools | Number keys 1–9 |
 | Build | B or the Build button. Click to place, drag for belts, R to turn, right click or Esc to go back a step. 1 to 4 pick a piece, 5 or X removes. Hold the right button to look around |
 | Production screen | P or the Production button |
-| Interact, enter/exit digger | E. Today: the Shop at the base, and building a sell pad |
+| Use the nearest thing | E. The screen shows one prompt, for the nearest: open the Shop or the Garage, get in a vehicle, build a sell pad. While driving: get out |
+| Drive | WASD steers toward where you push, like walking. There is no reverse. The mouse turns the camera |
+| Boost | Hold Shift |
+| Sweep from the seat | The same as on foot: Space or the left button |
+| Call the last vehicle, reset the one you drive | C, R, or the button |
 | Buy the best thing on offer | Q or the gold button on the screen |
 | Hand a full load to the golem | G or the button on the screen |
 | Pause, close menu | Esc (also releases the mouse) |
@@ -212,14 +219,16 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Zoom | Pinch with two fingers, or the on-screen + and - buttons |
 | Use tool | Sweep button: tap takes one piece, hold sweeps |
 | Swap tools | Tool buttons or a previous/next tool button |
-| Interact, enter/exit digger | Context button that appears when near something usable |
+| Use the nearest thing | A button that appears: Enter, Open Garage |
 | Empty, shop, log, pause | On-screen buttons |
 | Buy the best thing on offer, hand a full load to the golem, build a sell pad | A button that appears when it is possible |
 | Build | Build button. Slide a finger to see the preview and lift to place, drag for belts, with Rotate, Cancel, Remove and Done buttons. Two fingers look around and zoom |
 | Production screen | Production button |
-| Digging vehicle | Same joystick to drive and steer, drag to look |
+| Drive | Same joystick, drag to look. Big Boost and Exit buttons, and a Reset button |
+| Call the last vehicle | Call button, when it is not close |
 
 - **Camera:** it orbits behind and slightly above the astronaut, who turns to face where they move. Zoom goes from close over the shoulder to far enough to see the area around them and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the astronaut walks around and never flips. All the way in switches smoothly to first person and hides the astronaut's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the astronaut, the camera moves in, and tips up over high junk, so they stay visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
+- **In a vehicle** the camera goes 1.7 times as far back, with the same zoom, and never into first person. The picture gets a little wider with speed, but not with reduced motion.
 - **Aiming:** zoomed out, using a tool takes the junk in front of the astronaut within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
 - **Sweeping:** holding pulls in the junk inside a fan in front of the astronaut. With a mouse the fan points where the camera looks. On a phone, walking steers it. Standing still it also follows the camera, or turns to the nearest junk if there is none that way (proposed).
 - Support moving, looking, and using a tool at the same time on touch.
@@ -258,7 +267,7 @@ Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens 
 | 20 | Compactor arm | Takes tires and bikes. Later: crushes big junk smaller, and the load swings with its weight (proposed) | Scrap Canyon |
 | 30 | Junk blaster | Takes cars. Later: breaks packed piles into loose junk, with a cooldown | Car Graveyard |
 | 40 | Vacuum | Takes everything. Later: builds heat and stops to cool; upgrade suction, cooling, and tank separately | Junk Mountain |
-| Later | Rideable diggers | Vehicles that clear huge amounts quickly and cut the hardest-packed junk | Junk Mountain, core (proposed) |
+| Later | Vacuum truck and digger mech | Vehicles that clear huge amounts quickly and cut the hardest-packed junk, see Vehicles | Junk Mountain, core |
 
 Each tool has its own held model, color, fan, sweeping particles and hum (`data/tools.json`):
 
@@ -274,7 +283,6 @@ Each tool has its own held model, color, fan, sweeping particles and hum (`data/
 - **Unlock moment:** buying a new tool spins it in front of the player, with its name and its new numbers next to the old ones. A tap, click or key closes it. With reduced motion it stands still.
 - The HUD shows the tool, its level, and cubes a minute. Cubes a minute is what the junk picked up in the last minute is worth, so it shows income before selling too (proposed).
 - **Sweep** is not the Vacuum: it works with every tool. The Magnet Arm stays useful: it pulls metal from all around, without holding anything.
-- Diggers: a small digger comes first and a big one later (proposed). Names, sizes, and upgrades: TBD.
 - Tools carry over to every planet, like bot upgrades (proposed). On later planets, stronger parts from workshops raise tool power further, so their regions still have to be earned (proposed).
 - Every upgrade should change the look of the tool, astronaut, or golem slightly. Sell value doesn't yet.
 
@@ -282,13 +290,13 @@ Upgrades for the astronaut and the golem, kept on every planet (today's values, 
 
 | Upgrade | Levels | Starts at | First and last price | What it raises |
 | --- | --- | --- | --- | --- |
-| Tool power (once called Scoop) | 44 | 3 | 2, 820T | Junk in every bite. Every 10th level is a new tool and opens a region |
-| Backpack (once called Belly) | 40 | 50 | 1, 5.4T | Junk in a full load |
-| Sell value (once called Squisher) | 31 | 1x | 19, 300T | Cubes for the same junk |
+| Tool power (once called Scoop) | 44 | 3 | 2, 570T | Junk in every bite. Every 10th level is a new tool and opens a region |
+| Backpack (once called Belly) | 40 | 50 | 1, 10T | Junk in a full load |
+| Sell value (once called Squisher) | 31 | 1x | 19, 220T | Cubes for the same junk |
 | Golem power | 40 | 150 | 10, 54T | The golem's bin, and 2.5 speed a level |
 | Boots (once called Wheels) | 8 | 130 | 60, 290M | 10 more speed a level, never multiplied |
 
-With the windmills and the Magnet Arm these are 167 levels.
+With the windmills and the Magnet Arm these are 167 levels, and the rover adds 57.
 
 - **Buying:** when something can be bought, a gold button on the main screen buys the best offer with one tap: a new tool first, then the cheapest upgrade. In the Shop, "Buy max" buys as many levels as the cubes allow.
 - **Numbers:** every price and every amount stays under 1 quadrillion, so they stay exact. Cubes stop at 999,999,999,999,999. Large numbers are shortened: K, M, B, T.
@@ -301,6 +309,40 @@ Rusty only (today's values):
 - Golden can (not built yet): a rare find. Its bonus follows from the current income, never a fixed number of cubes.
 
 Cube towers: delivered cubes stack into towers near base. Proposed: towers show the total cubes ever made on that planet and stay standing when cubes are spent; group large totals into fewer rendered stacks for performance.
+
+## Vehicles
+
+The player builds vehicles from parts found in the junk, at the Garage beside the base. They replace the "rideable diggers" that used to be at the top of the tool ladder. Numbers are in `data/vehicles.json`.
+
+| Vehicle | For | Arrives | State |
+| --- | --- | --- | --- |
+| Junk rover | Racing between regions, with a bed that carries more | Early in Scrap Canyon | Built |
+| Vacuum truck | Clearing wide fields while driving | Partway through Car Graveyard | Next build |
+| Digger mech | Cars, chunks, and the core of Junk Mountain, in giant bites | Early in Junk Mountain | The build after that |
+
+- **Parts:** each part lies in one pile of its region. That pile glints, and the map shows it once the region is open. It is never pure luck: after a set number of clear patches there, the part turns up anyway. Patches cleared by the golem or machines count too.
+
+| Part of the rover | Region | Turns up after at most |
+| --- | --- | --- |
+| Balloon wheels | Rust Flats | 18 clear patches |
+| Moped engine | Tire Swamp | 12 |
+| Mattress springs | Tire Swamp | 25 |
+
+- **Garage:** it shows a blueprint with found and missing parts, and where to look for each. Building needs all parts and cubes, and is only possible there. Upgrades can be bought anywhere, also through the Shop. Like the Shop, it never lets the player spend the cubes needed for the tool that opens the next junk.
+- **Rules:** a vehicle is a circle on the ground, so it never flips over. It slides along rocks, small junk never stops it, it fits between all rocks, and it reaches every sell pad. Suspension, bounce and tilt are only for show. Driving onto a sell pad sells the load.
+- **Junk rover:** costs 30M cubes, drives 600 (the best Boots walk 210), and reaches the far side in about 30 seconds. The boost is 1.5x for 3 seconds and refills in 6.
+
+| Upgrade | Levels | From, to | First and last price | New looks |
+| --- | --- | --- | --- | --- |
+| Engine | 19 | 600, 733 | 30M, 470T | Bigger engine and wheels, then six wheels |
+| Cargo bed | 20 | 30%, 106% more room while driving | 42M, 290T | Higher sides, a rack, drums |
+| Boost | 18 | 1.5x, 2x | 75M, 570T | More and bigger exhaust pipes |
+
+- **Sweeping from the seat** works with the tool in hand. Someone who gets out with a full bed keeps the load, and can pick up more after selling (proposed).
+- **Truck and mech:** their power will be the current tool power times a number for the vehicle, so tool upgrades always matter. On foot stays useful in tight spots.
+- **Call** brings the last vehicle to the player. **Reset** puts a stuck one on free ground.
+- **Customization**, free, at the base, saved for each vehicle: paint and trim from the same palette, a racing stripe, star or lightning decal, and a bobblehead golem, traffic cone or flag on the hood.
+- Nothing can be built right in front of the Garage. Machines that already stand there stay.
 
 ## Automation
 
@@ -477,6 +519,7 @@ Avoid:
   - Cubes keep their worth next to the price of the next tool, and never get fewer. What was being carried is sold.
   - Machines stay where they are. Junk on the belts is sold.
   - A copy of the old save stays in the browser under `junk-golem-before-layers`.
+- Save format 9 adds the found parts, and the vehicles with their levels, looks and places. In older saves, parts of regions that are already cleaned far enough wait in the Garage. Nothing else changes, so there is no extra copy.
 - Starting over keeps the looks as the starting choices in the creator, but a species has to be unlocked again (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
@@ -529,12 +572,19 @@ Avoid:
   - Tests fail when income drops at a move, or walking home takes over 25% of the time.
   - Still to come, build 2: no more picking up junk by walking over it, only tiny bits with a later Magnet upgrade.
 
+- 2027-01-02: Vehicles, build 1 of 3, requested by the owner. They replace the rideable diggers:
+  - Parts that glint in the junk, a Garage at the base, and the junk rover with a boost, a cargo bed, three upgrades and its own paint shop. The golem rides along.
+  - E uses the nearest thing and shows one prompt. Shift boosts. Call and Reset buttons.
+  - The longest wait for a reward after the first 2 hours is now 10 minutes at most. Prices of Tool power, Backpack and Sell value changed a little for that.
+  - Still to come: build 2, the vacuum truck. Build 3, the digger mech, and a core in Junk Mountain that only it can break, sized so a full planet by hand takes about 7 hours.
+
 ## Known bugs
 
 - Standing in the middle of a tight pile of cars, the camera sometimes has no room and comes so close that one car fills the screen (about 1 in 20 spots). It was there before the round planet too. Walking on or zooming all the way in fixes it.
 
 ## Out of scope for now / parked ideas
 
+- Racing, and fighting with vehicles. Vehicles that reshape the ground wait for the second map build.
 - Multiplayer, combat, enemies, and horror elements.
 - Planets beyond Bog, until Rusty and Bog are complete.
 - Full rigid-body physics for every piece of junk.
@@ -553,7 +603,8 @@ Avoid:
 - [ ] The player can walk all the way around Rusty in any direction, with steady gravity and camera, and no region opens without the right tool power.
 - [ ] Clearing junk uncovers the ruins, and every log fragment can be found and read again in the log.
 - [ ] Belts, splitters, sorters, compactor machines, drones, and power work; a bad layout visibly jams or starves, a good one earns about double a sloppy one, and the rates shown match what really happens.
-- [ ] Every later tool works, including blaster cooldown, vacuum overheating, driving the diggers, and drones hauling junk home.
+- [ ] Each vehicle's parts can be found, and it can be built, upgraded, painted, driven, left, called and reset, on PC and phone, and is still there after closing the game.
+- [ ] Every later tool works, including blaster cooldown, vacuum overheating, driving the truck and the mech, and drones hauling junk home.
 - [ ] Samples are found, delivered, and regrown; species appear in the world and the collection log.
 - [ ] Reaching 100% requires clearing all junk, uncovering the whole surface, and regrowing all required species, then brings rain and unlocks building and travel.
 - [ ] All four building types work on a restored planet, help on later planets, and advance visible glow-up stages; cube farms pay out while away.

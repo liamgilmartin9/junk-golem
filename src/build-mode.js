@@ -22,7 +22,7 @@ const TOOL_ICONS={
 
 function openBuild(){
   if(building||!view3d||!unlocked()||menuOpen())return;
-  letGo();building={kind:null,dir:0,turn:0,point:null,square:null,press:null,two:null,turning:null,note:null,was:{zoom:G.save.zoom,pitch:look.pitch}};
+  leaveVehicle();letGo();building={kind:null,dir:0,turn:0,point:null,square:null,press:null,two:null,turning:null,note:null,was:{zoom:G.save.zoom,pitch:look.pitch}};
   const{zoom,pitch}=VIEW.buildMode;setZoom(Math.max(zoom,G.save.zoom));look={...look,pitch:Math.min(pitch,look.pitch)};
   if(captured){captureAgain=true;document.exitPointerLock()}
   document.body.classList.add('building');renderTools();

@@ -1,0 +1,31 @@
+{
+  "garage": { "x": -165, "y": 110, "openWithin": 105, "shed": { "x": -55, "y": 40 }, "shedRadius": 44, "clearAround": 110, "parkAt": { "x": 20, "y": 95 } },
+  "enterWithin": 80,
+  "findSeed": 11,
+  "parts": {
+    "wheels": { "name": "Balloon wheels", "for": "rover", "region": 0, "patches": 18 },
+    "engine": { "name": "Moped engine", "for": "rover", "region": 1, "patches": 12 },
+    "springs": { "name": "Mattress springs", "for": "rover", "region": 1, "patches": 25 }
+  },
+  "kinds": {
+    "rover": {
+      "name": "Junk rover",
+      "about": "A bouncy moon buggy. Races between regions, and its bed carries extra junk.",
+      "cost": 30000000,
+      "radius": 34,
+      "turnSpeed": 4.2,
+      "speedUp": 2.6,
+      "slowDown": 5,
+      "turningSpeed": 0.35,
+      "boost": { "seconds": 3, "refillSeconds": 6, "startsAt": 0.25 },
+      "tracks": {
+        "speed": { "name": "Engine", "levels": 19, "start": 600, "each": 7, "costs": { "first": 30000000, "grows": 2.51 } },
+        "cargo": { "name": "Cargo bed", "levels": 20, "start": 0.3, "times": 1.065, "costs": { "first": 42000000, "grows": 2.29 } },
+        "power": { "name": "Boost", "levels": 18, "start": 1.5, "each": 0.028, "costs": { "first": 75000000, "grows": 2.54 } }
+      }
+    }
+  },
+  "golem": { "hopOnWithin": 160, "reach": 190 },
+  "callFrom": 130,
+  "camera": { "pullBack": 1.7, "widenDegrees": 12, "smoothing": 2.2 }
+}

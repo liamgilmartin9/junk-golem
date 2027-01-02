@@ -56,7 +56,7 @@ const TINY = freeze({
   // So many bites a second that these tests don't have to wait for them.
   tools: { levelsEach: 1, tiers: ['Hands', 'Hook', 'Crane'].map(name => ({ name, degrees: 60, range: 100, speed: 100, atOnce: 2, bites: 100 })) },
   view3d: { camera: { defaultZoom: 50 } },
-  looks: DATA.looks, species: DATA.species, automation: DATA.automation,
+  looks: DATA.looks, species: DATA.species, automation: DATA.automation, vehicles: { ...DATA.vehicles, parts: {} },
   oldrusty: DATA.oldrusty,
   upgrades: {
     steps: { most: 1.5, every: 10, big: 3 },

@@ -7,6 +7,7 @@ import { nearestPad } from './pads.js';
 import { junkNear } from './patches.js';
 import { RADIANS, distanceBetween, dot, isNear, localSpot, moveFrame, nearnessOf, placeFrom } from './planet.js';
 import { regionOpen, takeBites } from './regions.js';
+import { topSpeed } from './vehicle-ladder.js';
 
 /* The Junk Golem, the player's companion. It follows the player, picks up junk around them,
    and takes it to the nearest SQUISH pad when its bin is full or nothing is left nearby. When the player's Backpack is full
@@ -15,6 +16,7 @@ import { regionOpen, takeBites } from './regions.js';
      at, east, a: as for the player (see driving.js)
      target: the number of the junk it is going to, or null
      homing: is it on its way to the pad?   resting: does it stand still beside the player?
+     riding: does it sit in the vehicle the player drives? From there it grabs junk nearby, and it gets off to sell a load
      busy: seconds left of picking something up
      goal, best, slow: where it is going, the nearest it has been, and for how long it has come no nearer
      around, side: the rock it is walking around, and on which side
@@ -34,7 +36,7 @@ function besidePlayer(data, player) {
 }
 /** A golem that has just arrived with the player. */
 export const golemBeside = (data, player) => ({
-  ...besidePlayer(data, player), a: player.a, target: null, homing: false, resting: true, busy: 0,
+  ...besidePlayer(data, player), a: player.a, target: null, homing: false, resting: true, riding: false, busy: 0,
   goal: null, best: Infinity, slow: 0, around: null, side: 1, climb: 0,
 });
 
@@ -108,24 +110,56 @@ function follow(data, game, golem, speed, move, dt) {
   return walked.climb > 0 && d < 2 * slack ? rest() : walked;
 }
 
-/** Step: the golem does its work, or follows the player. */
+/** One grab at a piece of junk, into its bin. Returns {game, events, gone}. */
+function grabJunk(data, game, i) {
+  const { at, region } = game.junk[i], { grab, room } = golemPowers(data, game.save), { got: [{ gone, units }], ...taken } = takeBites(data, game, [{ i, most: Math.min(grab, room - game.save.golemUnits) }]), worth = units * data.rusty.regions[region].worth;
+  game = gather(data, { ...taken.game, save: { ...taken.game.save, golemCargo: taken.game.save.golemCargo + worth, golemUnits: taken.game.save.golemUnits + units } }, worth);
+  return { game, events: [{ type: 'golemCollected', at }, ...taken.events], gone };
+}
+
+/** Turns what is in its bin into cubes, at this pad. Returns {game, events}. */
+function sellBin(data, game, pad) {
+  const sold = sell(data, { ...game, save: { ...game.save, golemCargo: 0, golemUnits: 0 } }, 'hand', game.save.golemCargo);
+  return { game: sold.game, events: [{ type: 'golemDelivered', cubes: sold.cubes, at: pad.at }] };
+}
+
+/** Riding along: it sits still, sells its bin when the player drives onto a pad, and every now and then grabs the nearest junk that the player isn't about to take. */
+function rideAlong(data, game, dt) {
+  const { at, east, a } = game.player, { grabSeconds } = data.bots.companion, busy = Math.max(0, game.companion.busy - dt);
+  let c = { ...game.companion, at, east, a, busy, riding: true, resting: true, target: null, goal: null, slow: 0, climb: 0 }, next = null, nearest = -Infinity;
+  const pad = !busy && game.save.golemUnits > 0 ? nearestPad(data, game.save, at) : null;
+  if (pad && pad.away < pad.radius) return sellBin(data, { ...game, companion: { ...c, busy: grabSeconds } }, pad);
+  if (!busy && canCarry(data, game.save)) for (const i of junkNear(data, game, at, data.vehicles.golem.reach)) {
+    const near = dot(game.junk[i].at, at);
+    if (near > nearest && canFetch(data, game, game.junk[i])) { nearest = near; next = i; }
+  }
+  if (next === null) return { game: { ...game, companion: c }, events: [] };
+  const grabbed = grabJunk(data, game, next);
+  c = { ...c, busy: grabSeconds };
+  return { game: { ...grabbed.game, companion: c }, events: grabbed.events };
+}
+
+/** Step: the golem does its work, rides along, or follows the player. */
 export function runGolem(data, game, { move, dt }) {
   const { dropOffRadius, follow: { hurry }, grabSeconds, reach, workRadius } = data.bots.companion;
-  const { grab, room, speed } = golemPowers(data, game.save), events = [];
+  const { room, speed } = golemPowers(data, game.save), { driving } = game.save, events = [];
   let c = game.companion;
+  // It gets on when the vehicle is close, and stays on until its bin is full or it is given a load.
+  if (driving && !c.homing && game.save.golemUnits < room && (c.riding || distanceBetween(data, c.at, game.player.at) < data.vehicles.golem.hopOnWithin)) return rideAlong(data, game, dt);
+  if (c.riding) c = { ...c, riding: false, busy: 0 };
   if (c.busy > 0) return { game: { ...game, companion: { ...c, busy: Math.max(0, c.busy - dt) } }, events };
 
   let { target } = c;
   if (target !== null && !canFetch(data, game, game.junk[target], 150)) target = null;
   const waits = !canCarry(data, game.save); // with a full Backpack the player may want to hand it over
   let homing = game.save.golemUnits > 0 && (c.homing || game.save.golemUnits >= room);
-  if (homing || waits) target = null;
+  if (homing || waits || driving) target = null; // while the player drives it first catches up
   else if (target === null) { target = chooseJunk(data, game); homing = target === null && game.save.golemUnits > 0; }
   const pad = homing ? nearestPad(data, game.save, c.at) : null;
   c = { ...c, target, homing };
 
   // With an empty bin it hurries back to the player, so it is never left behind.
-  const fast = Math.max(speed, bootSpeed(data, game.save) * hurry);
+  const fast = Math.max(speed, (driving ? topSpeed(data, game.save, driving) : bootSpeed(data, game.save)) * hurry);
   if (homing) c = walkTo(data, game, c, `pad${pad.region}`, pad.at, speed * dt, dt);
   else if (target !== null) {
     const behind = !game.save.golemUnits && distanceBetween(data, c.at, game.player.at) > workRadius + 150;
@@ -134,14 +168,12 @@ export function runGolem(data, game, { move, dt }) {
 
   const junk = target === null ? null : game.junk[target];
   if (junk && distanceBetween(data, c.at, junk.at) < junk.r + reach) {
-    const { at, region } = junk, { got: [{ gone, units }], ...taken } = takeBites(data, game, [{ i: target, most: Math.min(grab, room - game.save.golemUnits) }]), worth = units * data.rusty.regions[region].worth;
-    events.push({ type: 'golemCollected', at }, ...taken.events);
-    game = gather(data, { ...taken.game, save: { ...taken.game.save, golemCargo: taken.game.save.golemCargo + worth, golemUnits: taken.game.save.golemUnits + units } }, worth);
-    c = { ...c, target: gone ? null : target, busy: grabSeconds };
+    const grabbed = grabJunk(data, game, target);
+    ({ game } = grabbed); events.push(...grabbed.events);
+    c = { ...c, target: grabbed.gone ? null : target, busy: grabSeconds };
   } else if (homing && distanceBetween(data, c.at, pad.at) < dropOffRadius) {
-    const sold = sell(data, { ...game, save: { ...game.save, golemCargo: 0, golemUnits: 0 } }, 'hand', game.save.golemCargo);
-    game = sold.game;
-    events.push({ type: 'golemDelivered', cubes: sold.cubes, at: pad.at });
+    const sold = sellBin(data, game, pad);
+    ({ game } = sold); events.push(...sold.events);
     c = { ...c, homing: false, busy: grabSeconds };
   }
   return { game: { ...game, companion: c }, events };

@@ -13,6 +13,7 @@ import { CLEANING, DATA, FEEL, RUSTY, TOOLS, TOTAL_JUNK, costs, top } from './he
 // A real save, written by the unchanged prototype while it was played in Chromium.
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
 const REAL = JSON.parse(RAW);
+const PARTS = Object.keys(DATA.vehicles.parts); // a save with their regions clean has them
 
 /** The same save? Names the fields that differ, because the junk list is long. */
 const same = (a, b) => assert.equal([...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(), '');
@@ -69,7 +70,8 @@ test('format 7 to 8: nobody is left too poor for the next tool', () => {
 test('every field of a late-game save survives loading and saving', () => {
   const late = makeSave({
     left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, crumbs: 37, scoop: top('scoop'), belly: top('belly'), wheels: 3, squish: 2, golem: 12, golemCargo: 51, golemUnits: 4, pads: [0, 1, 0, 1, 0], golemLook: { body: 'drum', paint: 'rose', trim: 'bone', eyes: 'lilac', extra: 'flag' },
-    wind: 2, magnet: 1, cargo: 97, slots: 13, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 77, bearing: 200 }).at), done: 1, zoom: 80,
+    wind: 2, magnet: 1, cargo: 97, slots: 13, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 77, bearing: 200 }).at), done: 1, zoom: 80, parts: PARTS, last: 'rover', driving: 'rover',
+    vehicles: { rover: { speed: 3, cargo: 1, power: 2, look: { ...DATA.looks.rover.start, decal: 'star' }, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 77, bearing: 200 }).at) } },
   });
   same(loadGame({ save: late }).save(), late);
   const g = loadSave(DATA, newGame(DATA, LAYOUT.map(j => ({ ...j, r: 10 }))), late);
@@ -112,7 +114,7 @@ test('a junk list of the wrong length is ignored, and the rest still loads', () 
 });
 
 test("Claude's snapshot is used before the browser save, and round-trips", () => {
-  const state = makeSave({ cubes: 99, left: [3] });
+  const state = makeSave({ cubes: 99, left: [3], parts: PARTS });
   const game = loadGame({ save: makeSave({ cubes: 1 }), hot: { state } });
   assert.deepEqual(game.snapshot(), { state });
   assert.equal(loadGame({ save: makeSave({ cubes: 1 }), hot: {} }).text('cubes'), '1');
@@ -127,7 +129,7 @@ test(`the game saves by itself about every ${FEEL.autosaveSeconds} seconds`, () 
 });
 
 test('Start over needs a second tap, then clears all progress', () => {
-  const save = makeSave({ cubes: 500, scoop: 3, golem: 2, golemUnits: 1, golemCargo: 1, pads: [0, 1, 0, 0, 0], cargo: 4, slots: 4, left: [1, 2], done: 1, zoom: 70 });
+  const save = makeSave({ cubes: 500, scoop: 3, golem: 2, golemUnits: 1, golemCargo: 1, pads: [0, 1, 0, 0, 0], cargo: 4, slots: 4, left: [1, 2], done: 1, zoom: 70, parts: PARTS, vehicles: { rover: { speed: 0, cargo: 0, power: 0, look: DATA.looks.rover.start, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 20, bearing: 50 }).at) } }, last: 'rover' });
   const game = loadGame({ save });
   game.click('reset');
   same(game.save(), save);

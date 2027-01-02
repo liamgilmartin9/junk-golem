@@ -13,6 +13,7 @@ function regionMeter(){
   }
   if(G.region>=0){$('whereName').textContent=REGIONS[G.region].name;$('wherePct').textContent=percentText(frac(G.region))}
   REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z),s=$('padDots').children[z].style,one=at&&G.save.pads[z]?mapSpot(at.at):null;s.display=one?'':'none';if(one){s.left=50+50*one.x+'%';s.top=50+50*one.y+'%'}});
+  $('partDots').innerHTML=glintSpots(DATA,G).filter(({region})=>open[region]).map(({patch})=>{const {x,y}=mapSpot(G.patches[patch].at);return'<i style="left:'+(50+50*x).toFixed(1)+'%;top:'+(50+50*y).toFixed(1)+'%"></i>'}).join('');
   drawMap(open);
 }
 function drawMap(open){
@@ -31,6 +32,7 @@ function drawMap(open){
 function moveMapDots(){
   const {companion,player}=G,one=mapSpot(player.at),two=mapSpot(placeFrom(DATA,player,Math.cos(player.a)*60,Math.sin(player.a)*60)),s=$('dot').style;
   s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
+  const ride=G.parked[G.save.last],r=$('rideDot').style;r.display=ride&&!G.save.driving?'block':'none';if(ride){const at=mapSpot(ride.at);r.left=50+50*at.x+'%';r.top=50+50*at.y+'%'}
   const golem=mapSpot(companion.at),g=$('golemDot').style;g.left=50+50*golem.x+'%';g.top=50+50*golem.y+'%';
 }
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}

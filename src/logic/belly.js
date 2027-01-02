@@ -1,4 +1,5 @@
 import { powerOfUpgrade } from './ladder.js';
+import { bedTimes, ownedVehicles } from './vehicle-ladder.js';
 
 /* The Belly (called Backpack in the game): how much junk the player can carry. When it is full, the load is crunched into
    one small cube on the player's back, and there is room again. data.cleaning.pack.cubes is how many of those fit there.
@@ -7,8 +8,10 @@ import { powerOfUpgrade } from './ladder.js';
 
 /** How much fits before it is crunched. */
 export const bellyCapacity = (data, save, level) => Math.round(powerOfUpgrade(data, save, 'belly', level));
-/** How much fits in all, with the cubes. */
-export const carryLimit = (data, save) => bellyCapacity(data, save) * (data.cleaning.pack.cubes + 1);
+/** How much fits in all, with the cubes, and while driving with the bed of the vehicle. */
+export const carryLimit = (data, save) => Math.round(bellyCapacity(data, save) * (data.cleaning.pack.cubes + 1) * bedTimes(data, save));
+/** The most that can have been picked up. Someone who gets out with a full bed carries more than fits on foot, until it is sold. */
+export const mostCarried = (data, save) => Math.max(...['', ...ownedVehicles(save)].map(driving => carryLimit(data, { ...save, driving })));
 export const roomLeft = (data, save) => Math.max(0, carryLimit(data, save) - save.slots);
 
 /** How many crunched cubes are on the player's back. */

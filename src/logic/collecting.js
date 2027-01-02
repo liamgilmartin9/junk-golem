@@ -5,6 +5,7 @@ import { playerReach, magnetPulls, pullJunk } from './magnet.js';
 import { junkNear } from './patches.js';
 import { localSpot, moveFrame } from './planet.js';
 import { takeBites } from './regions.js';
+import { playerRadius } from './vehicle-ladder.js';
 
 /** Each new tool can handle one more kind of junk, which opens the next region. */
 export const canScoop = (data, save, type) => data.junk.types[type].tier <= toolTier(data, save);
@@ -25,7 +26,7 @@ export const readyToBite = game => game.chew > 0;
 
 /** Step: takes bites out of the junk in reach, the nearest first, pulls metal with the magnet, and bumps into junk that is too big. */
 export function collectJunk(data, game, { dt }) {
-  const { bodyRadius } = data.bots.player, { pullSpeed, range } = data.upgrades.magnet;
+  const bodyRadius = playerRadius(data, game.save), { pullSpeed, range } = data.upgrades.magnet;
   const reach = playerReach(data, game.save), near = game.save.magnet ? Math.max(reach, range) : reach, events = [], inReach = [];
   let { junk, player } = game;
   for (const i of junkNear(data, game, player.at, near + widestJunk(data))) {

@@ -13,10 +13,10 @@ const between = (low, high, n) => Math.max(low, Math.min(high, n));
 
 export const limitZoom = zoom => between(0, 100, zoom || 0);
 
-/** How far away the camera is at this zoom. Each step is the same share closer or farther. */
-export function zoomDistance(data, zoom) {
+/** How far away the camera is at this zoom. Each step is the same share closer or farther. pull: how many times as far in a vehicle, up to the farthest there is. */
+export function zoomDistance(data, zoom, pull = 1) {
   const { minDistance, maxDistance } = data.view3d.camera;
-  return zoom > 0 ? minDistance * (maxDistance / minDistance) ** (zoom / 100) : 0;
+  return zoom > 0 ? Math.min(maxDistance, pull * minDistance * (maxDistance / minDistance) ** (zoom / 100)) : 0;
 }
 
 /** The change in zoom when two fingers get `ratio` times as far apart. */
@@ -94,16 +94,16 @@ function chooseLift(data, player, look, distance, round, boxes) {
 const ease = (from, to, speed, dt) => Math.abs(to - from) < 1e-3 ? to : to + (from - to) * Math.exp(-speed * dt);
 
 /** A camera that is already where it should be, for a new or loaded game.
-    scene: {player, look, zoom, round, boxes} */
+    scene: {player, look, zoom, pull, round, boxes} */
 export function newCamera(data, scene) {
-  const { player, look, zoom } = scene;
-  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
+  const { player, look, zoom, pull } = scene;
+  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom, pull), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
   return moveCamera(data, still, scene, Infinity);
 }
 
 /** The camera dt seconds later. Besides its own numbers it has {at, yaw, pitch} to draw with, and lookPitch: how far up the player may look now. */
-export function moveCamera(data, camera, { player, look, zoom, round, boxes }, dt) {
-  const c = data.view3d.camera, goal = zoomDistance(data, zoom);
+export function moveCamera(data, camera, { player, look, zoom, pull, round, boxes }, dt) {
+  const c = data.view3d.camera, goal = zoomDistance(data, zoom, pull);
   let distance = ease(camera.distance, goal, c.zoomSmoothing, dt);
   if (Math.abs(distance - goal) < 0.5) distance = goal;
   const x = ease(camera.x, player.x, c.followSmoothing, dt), y = ease(camera.y, player.y, c.followSmoothing, dt);
