@@ -46,7 +46,7 @@ const soldPop={at:null,cubes:0,due:false,wait:0};
 function showSold(dt){
   soldPop.wait-=dt;if(!soldPop.due||soldPop.wait>0)return;
   const {at,cubes}=soldPop;Object.assign(soldPop,{cubes:0,due:false,wait:.7});
-  if(cubes){pop(at,'+'+shortNumber(cubes)+' cubes','#f2b632');burst(at,'#f2b632',16);sellSound()}
+  if(cubes){pop(at,'+'+shortNumber(cubes)+' cubes','#f2b632');burst(at,'#f2b632',16);sellSound(looksNow.squish?.tier)}
   renderShop();
 }
 
@@ -85,7 +85,7 @@ const SHOW={
     $('winSpecies').textContent='The '+people+' came home! You can now play as one: change your astronaut at your base.';
     rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000);
   },
-  squished(e){soldPop.cubes+=e.cubes;Object.assign(soldPop,{at:e.at,due:true});hudDue=true},
+  squished(e){slamPress();soldPop.cubes+=e.cubes;Object.assign(soldPop,{at:e.at,due:true});hudDue=true},
   golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
   golemDelivered(e){pop(e.at,'Golem +'+shortNumber(e.cubes),'#f2b632');hud();renderShop()},
   helpedOut(e){toast('Your golem found '+shortNumber(e.cubes)+' old cubes. Enough for your next tool!');hud();renderShop();save()},

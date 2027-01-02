@@ -113,17 +113,3 @@ function planetShape(){
   shape.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(position.length),3));shape.setIndex(index);
   return{shape,places};
 }
-
-/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by. The base is at 0,0,0. */
-function baseShape(){
-  const at=(x,y,z)=>[x,y,z],post=BASE.squishRadius*.72;
-  return[
-    [tube(BASE.squishRadius,BASE.squishRadius+4,2.4,28),'#c9a24a',at(0,1.2,0)],[tube(BASE.squishRadius-7,BASE.squishRadius-7,2,28),'#7c7a70',at(0,2.2,0)],
-    ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(8,120,8),'#5f6360',at(x*post,60,z*post)]),
-    [boxShape(post*2+16,12,post*2+16),'#6d716d',at(0,122,0)],[tube(9,9,26),'#a3a19c',at(0,106,0)],[boxShape(56,12,56),'#8a8478',at(0,90,0)],
-    [tube(4,7,230,8),'#5f6360',at(-post,240,0)],[boxShape(34,16,34),'#c9a24a',at(-post,352,0)],
-  ];
-}
-
-/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
-const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];

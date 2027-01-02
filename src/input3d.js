@@ -167,6 +167,7 @@ function startInput3d(){
   addEventListener('keydown',e=>{
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
+    if(key==='enter'||key==='escape')skipNewLook();
     if(key==='e')interact();
     if(key==='q')buyOffered();
     if(key==='g')giveToGolem();

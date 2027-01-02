@@ -58,8 +58,9 @@ test('the build refuses code that would break when all files share one script', 
 
 test('the built game is one file: no other scripts, styles or data to load', () => {
   // Three.js has unused code for downloading models, so the rest is checked without it.
-  const html = buildGame(ROOT).replace(/<script id="three">[\s\S]*?<\/script>/, '');
-  assert.ok(html.length < 400_000, 'Three.js was not taken out');
+  const whole = buildGame(ROOT);
+  const html = whole.replace(/<script id="three">[\s\S]*?<\/script>/, '');
+  assert.ok(whole.length - html.length > 300_000 && !html.includes('WebGLRenderer='), 'Three.js was not taken out');
   assert.doesNotMatch(html, /<script[^>]*\bsrc=|@import|\{\{|\bfetch\(/);
   const stylesheets = [...html.matchAll(/<link href="([^"]+)" rel="stylesheet">/g)].map(m => m[1]);
   // The web font was already there. The game still works without it.

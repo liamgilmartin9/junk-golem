@@ -14,6 +14,7 @@ function start(data){
   if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
   if(view3d)start3d();
+  if(view3d&&/[?&]looks\b/.test(location.search))startLooksDebug();
   if(!view3d)showDragControls();
   if(!G.save.made)creatorIfNew();
   else if(!G.save.seen)$('intro').classList.add('on');

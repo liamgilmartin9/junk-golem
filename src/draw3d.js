@@ -11,7 +11,6 @@ function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
   const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
   for(const i of junkNear(DATA,G,player.at,distance+120)){const j=G.junk[i];add(j.at,j.r,VIEW.junkHeight[j.type])}
-  for(const pad of workingPads(DATA,G.save))if(pad.region>=0&&isNear(pad.at,player.at,nearness)){const {x,y}=localSpot(DATA,player,placeFrom(DATA,padSpot(DATA,pad.region),4-pad.radius,0));round.push({x,y,r:9,height:120})}
   const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
@@ -19,11 +18,12 @@ function inTheWay(player,distance){
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
-/* The roof and press of the base. Turned blocks count as the box around them. */
-function roofs(player){
-  const {x,y}=fromPlayer(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
-  const c=Math.abs(dot(BASE_FRAME.east,player.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(player)));
-  return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
+/* The roofs and presses of the squishers. Turned blocks count as the box around them. */
+function roofs(player){return workingPads(DATA,G.save).flatMap(({at,region})=>roofsAt(player,region<0?BASE_FRAME:padSpot(DATA,region),roofsOf(SQUISHER_SIZES[region<0?'base':'pad'])))}
+function roofsAt(player,frame,blocks){
+  const {x,y}=fromPlayer(frame.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(frame.east,player.east)),s=Math.abs(dot(frame.east,rightOf(player)));
+  return blocks.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
 }
 
 const treeSpots=deco.filter(d=>d.k===2);
@@ -32,7 +32,7 @@ let followAt=null,shownOpen=-1;
 function draw3d(dt){
   const {camera,here,renderer,scene}=view,{player:p,junk,save:S,time}=G;
   freeMouseForMenus();
-  if(making){drawStudio(dt);return}
+  if(making){humSound(null,0);drawStudio(dt);return}
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
@@ -51,7 +51,7 @@ function draw3d(dt){
   turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  drawBlades();drawFactory(dt);drawPads();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
+  drawBlades();drawFactory(dt);drawPads(dt);drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,120);

@@ -66,6 +66,16 @@ test('the simulator uses everything a player has: sweeping, layers, crunched cub
   assert.deepEqual([hand.milestones, hand.pads.length], [7 * regions.length, regions.length - 1]);
 });
 
+test('looks: whoever buys an upgrade sees its last look in a normal game', () => {
+  const { items, tiers } = readData().lookladder, last = tiers.at(-1).id, full = Object.keys(items).filter(id => tiers.every(t => t.id in items[id]));
+  assert.ok(full.length >= 5);
+  for (const id of full) {
+    const buyers = everyone.filter(([, run]) => run.bought.some(one => one.id === id));
+    assert.ok(buyers.length, `nobody buys ${id}`);
+    for (const [kind, run] of buyers) assert.ok(run.save[id] >= items[id][last], `${kind}: ${id} ends at level ${run.save[id]}, and ${last} starts at ${items[id][last]}`);
+  }
+});
+
 test('the simulator repeats: the same seed plays the same game', () => {
   const data = readData(), play = seed => { const r = playRun(data, { seed, stopAfter: 600 }); return JSON.stringify([r.bought, r.trips, r.cleaned]); };
   assert.equal(play(1), play(1));

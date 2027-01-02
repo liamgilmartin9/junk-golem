@@ -1,0 +1,21 @@
+{
+  "tiers": [
+    { "id": "scrap", "name": "Scrap", "turnsPerSecond": 0.22, "jerk": 1, "pressSeconds": 0.75, "halo": 0, "sparks": 3, "steam": 0, "motes": 0, "hum": null },
+    { "id": "salvaged", "name": "Salvaged", "turnsPerSecond": 0.3, "jerk": 0.4, "pressSeconds": 0.6, "halo": 0, "sparks": 0, "steam": 0, "motes": 0, "hum": null },
+    { "id": "refined", "name": "Refined", "turnsPerSecond": 0.35, "jerk": 0, "pressSeconds": 0.5, "halo": 0.16, "sparks": 0, "steam": 6, "motes": 0, "hum": null },
+    { "id": "advanced", "name": "Advanced", "turnsPerSecond": 0.3, "jerk": 0, "pressSeconds": 0.42, "halo": 0.2, "sparks": 0, "steam": 0, "motes": 0, "hum": { "pitch": 65, "loud": 0.05 } },
+    { "id": "legendary", "name": "Legendary", "turnsPerSecond": 0.4, "jerk": 0, "pressSeconds": 0.36, "halo": 0.27, "sparks": 0, "steam": 0, "motes": 12, "hum": { "pitch": 82, "loud": 0.07 } }
+  ],
+  "items": {
+    "scoop": { "scrap": 0, "salvaged": 10, "refined": 20, "advanced": 30, "legendary": 40 },
+    "belly": { "scrap": 0, "salvaged": 10, "refined": 20, "advanced": 30, "legendary": 40 },
+    "squish": { "scrap": 0, "salvaged": 4, "refined": 10, "advanced": 18, "legendary": 26 },
+    "golem": { "scrap": 0, "salvaged": 10, "refined": 20, "advanced": 30, "legendary": 40 },
+    "wheels": { "scrap": 0, "salvaged": 2, "refined": 4, "advanced": 6, "legendary": 8 },
+    "wind": { "scrap": 1, "refined": 2, "legendary": 3 },
+    "magnet": { "refined": 1 }
+  },
+  "tierUp": { "seconds": 1, "nameSeconds": 1.9, "within": 620, "flyFrom": 130 },
+  "particles": { "most": 24, "within": 900 },
+  "pictures": { "size": 128 }
+}
