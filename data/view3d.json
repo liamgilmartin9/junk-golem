@@ -41,5 +41,6 @@
     "buttonZoom": 10,
     "buttonZoomPerSecond": 50
   },
-  "frontDegrees": 60
+  "frontDegrees": 60,
+  "buildMode": { "zoom": 60, "nearestZoom": 30, "pitch": -0.75, "noteSeconds": 2.6 }
 }

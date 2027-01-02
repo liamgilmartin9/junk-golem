@@ -1,3 +1,4 @@
+import { factoryNet } from './factory-net.js';
 import { RADIANS, distanceBetween, isNear, localSpot, moveFrame, nearnessOf } from './planet.js';
 import { regionAt, regionOpen } from './regions.js';
 
@@ -26,13 +27,25 @@ export function aroundRocks(data, game, frame, bodyRadius) {
   return frame;
 }
 
+/** Pushes the player out of machines. Belts are low enough to step over. */
+function aroundMachines(data, { save: { built } }, frame, bodyRadius) {
+  if (!built.length) return frame;
+  const { places } = factoryNet(data, built), touching = data.automation.room.machineRadius + bodyRadius, nearby = nearnessOf(data, touching);
+  built.forEach(({ kind }, i) => {
+    if (kind === 'belt' || !isNear(frame.at, places[i], nearby)) return;
+    const { x, y } = localSpot(data, frame, places[i]), d = Math.hypot(x, y);
+    frame = moveFrame(data, frame, d ? x - x / d * touching : touching, d ? y - y / d * touching : 0);
+  });
+  return frame;
+}
+
 /** Step: moves and turns the player, and notices a new or a closed region. */
 export function drivePlayer(data, game, { move, dt }) {
   const { bodyRadius, turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
   const events = [];
   let { player, region } = game;
   if (move.x || move.y) {
-    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame, bodyRadius);
+    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundMachines(data, game, aroundRocks(data, game, went.frame, bodyRadius), bodyRadius);
     let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
     player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };

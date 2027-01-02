@@ -1,3 +1,5 @@
+import { builtWorth } from './factory-net.js';
+
 /* Junk never comes back, so cubes can run out for good. These rules keep enough
    of them for the upgrade that opens the next junk. */
 
@@ -14,13 +16,13 @@ export function nextUnlock(data, save, junk) {
   return best ?? { cost: 0, ids: [] };
 }
 
-/** All the cubes the player can surely still get without another upgrade: owned, in the Belly, and lying around.
+/** All the cubes the player can surely still get without another upgrade: owned, in the Belly, lying around, and what was paid for machines and belts, because removing those pays it back.
     To be on the safe side, a region with junk that can't be collected doesn't count, and neither do the ones after it. */
 export function cubesInReach(data, save, junk) {
   const capacity = data.upgrades.belly.capacity[save.belly], { types } = data.junk, left = junk.filter(j => j.alive);
   const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.region));
   const around = left.reduce((sum, { type, region }) => sum + (region < blocked ? types[type].value : 0), 0);
-  return save.cubes + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
+  return save.cubes + builtWorth(data, save.built) + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
 }
 
 /** How many cubes are missing for the next unlock, even after collecting everything in reach. 0 when there are enough. */

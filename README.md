@@ -15,11 +15,14 @@ First you make your astronaut. Rusty's own people join the choices once you have
 | Move | W A S D or arrow keys | Joystick on the left side |
 | Collect | Left click, or hold it | Collect button, or hold it |
 | Shop | E at your base, or the Shop button | Shop button |
+| Build | B, or the Build button | Build button |
+| Production | P, or the Production button | Production button |
 | Free the mouse, close a menu | Esc | |
 
 - Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the astronaut's eyes and aim the crosshair yourself.
 - Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
 - Spend cubes in the Shop on upgrades. At your base, the Shop also lets you change your astronaut and restyle your golem, for free.
+- From the third region on you can build machines that do the digging (see below).
 - Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each Scoop level opens the next one.
 - The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
 
@@ -42,10 +45,27 @@ Older saves had helper bots. They turn into golem upgrades worth the same cubes.
 
 Rusty only:
 
-- Windmill: 4000, 15000, 30000. Free cubes over time.
+- Windmill: 4000, 15000, 30000. Free cubes over time, and a little power for your machines.
 - Magnet Arm: 11000. Pulls nearby metal junk.
 
 Cleaning all of Rusty by hand takes about 14 hours for now, because the round planet has longer walks and prices are not balanced for them yet. The goal is 6 to 8. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
+
+With a well-built factory it takes about 3 to 4 hours.
+
+## Machines
+
+Scoop level 2 opens the third region, and with it the Build button. A first line that works:
+
+1. **Windmill** (500 cubes) on clear ground. It makes 10 power, just enough for the two machines below.
+2. **Extractor** (1200) on a big pile. The arrow in the preview shows where the junk comes out. Rotate turns it.
+3. **Compactor** (1500) on clear ground a few squares away. It turns junk into cubes that are yours at once.
+4. **Belt** (20 a square): drag from the extractor to the compactor.
+
+- **Placing:** on PC click, press R to turn, and right click or press Esc to go back a step. On a phone, slide your finger to see where it goes, and lift to place it. Two fingers look around and zoom. Removing anything gives all its cubes back.
+- **Numbers:** an extractor digs 8 pieces a minute, a compactor squishes 24, and a belt carries 40. So three extractors fill one compactor.
+- **Power:** use more than you make, and everything stops. Remove a machine or add a windmill, then switch it back on with the button at the top or on the Production screen.
+- **Signs:** "Backed up" means the way ahead is full, and "Starved" means no junk comes in. The Production screen says why for every machine and belt.
+- You can build near your base, and near anything you built. Windmills make good stepping stones to far piles. Machines stand still while the game is closed.
 
 ## Save and backup
 
@@ -105,12 +125,14 @@ Good to know:
 - `data/junk.json`: junk types: Scoop tier, cube value, Backpack space, size, metal.
 - `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
 - `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
+- `data/automation.json`: machines and belts: costs, rates, power, when building opens, how far you can build, and the limits.
 - `data/bots.json`: how the astronaut and the golem move, reach and work.
 - `data/looks.json`: what there is to choose from in both creators: colors, glows, body shapes, helmets, and the looks everyone starts with.
 - `data/species.json`: the species: name, proportions, head, the colors that suit it, and the planet that unlocks it. Saves name choices by their short names, such as `nubbin`, so don't rename those.
 - `data/feel.json`: joystick size and timings.
-- `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog. `camera` holds the camera: closest and farthest distance, starting zoom, height, smoothing, zoom speed.
+- `data/view3d.json`: the 3D view: eye height, look speed, how far you can aim, junk heights, fog. `camera` holds the camera: closest and farthest distance, starting zoom, height, smoothing, zoom speed. `buildMode` is where the camera goes while building.
 - `src/logic/`: the rules of the game, in small files. They get the game, the time and any randomness handed to them, and give back the new game.
+- `src/build-mode.js`, `src/production.js` and `src/factory3d.js`: building, the Production screen, and how machines look.
 - `src/`: the page, style, drawing, controls, messages and saving. These use the rules but don't contain any. The 3D view is in the files ending in `3d.js`.
 - `public/`: the home screen icons and `manifest.webmanifest`, which holds the app's name, colors and full screen setting.
 - `scripts/make-icons.js`: draws the icons. Change it, then run `npm run icons`.

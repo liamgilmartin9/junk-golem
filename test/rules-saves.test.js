@@ -150,7 +150,7 @@ const GOLEM_IDS = ['golemTier', 'golemCarry', 'golemSpeed'];
 test('old helpers: a real save keeps everything else, and its helpers become golem upgrades', () => {
   const s = updateSave(DATA, HELPERS), { helpers, ...rest } = HELPERS;
   assert.equal(helpers, 4);
-  assert.deepEqual(s, { ...rest, golemTier: 2, golemCarry: 2, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look: DATA.looks.astronaut.start, golemLook: DATA.looks.golem.start });
+  assert.deepEqual(s, { ...rest, golemTier: 2, golemCarry: 2, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look: DATA.looks.astronaut.start, golemLook: DATA.looks.golem.start, built: [], carried: [], tripped: 0 });
   assert.equal(validSave(DATA, s, COUNT), true);
   assert.deepEqual(packSave(loadSave(DATA, NEW, HELPERS)), s);
   assert.equal(updateSave(DATA, s), s, 'and it is only moved once');

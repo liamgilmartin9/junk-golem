@@ -1,4 +1,5 @@
 import { aroundRocks, stepOver } from './driving.js';
+import { earn } from './earning.js';
 import { BASE_FRAME, RADIANS, distanceBetween, dot, isNear, localSpot, moveFrame, nearnessOf, placeFrom } from './planet.js';
 import { regionOpen, takeJunk } from './regions.js';
 import { squishPayout } from './squish.js';
@@ -135,7 +136,7 @@ export function runGolem(data, game, { move, dt }) {
     c = { ...c, target: null, busy: grabSeconds };
   } else if (homing && distanceBetween(data, c.at, home) < dropOffRadius) {
     const cubes = squishPayout(data, game.save, game.save.golemCargo);
-    game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes, golemCargo: 0, golemPieces: 0 } };
+    game = earn({ ...game, save: { ...game.save, golemCargo: 0, golemPieces: 0 } }, 'hand', cubes);
     events.push({ type: 'golemDelivered', cubes });
     c = { ...c, homing: false, busy: grabSeconds };
   }

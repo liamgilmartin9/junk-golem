@@ -27,6 +27,13 @@ test('pacing: with golem upgrades and windmills it is faster, but never under 3 
   assert.ok(hours(runs.machines) < hours(runs.hand) && hours(runs.machines) > 3, `${hours(runs.machines).toFixed(2)} hours`);
 });
 
+test('pacing: with a good factory the whole planet takes 3 to 4 hours, and most cubes come from the machines', () => {
+  const run = runs.automation, { factory } = run;
+  assert.ok(hours(run) >= 3 && hours(run) <= 4, `${hours(run).toFixed(2)} hours`);
+  assert.ok(factory.from > HOUR && factory.from < 2.25 * HOUR, `the first machine stands after ${(factory.from / HOUR).toFixed(2)} hours of playing by hand`);
+  assert.ok(factory.pieces > run.total / 2, `machines dug ${factory.pieces} of ${run.total}`);
+});
+
 test('pacing: the first upgrade comes within 2 minutes, and rewards then come further apart', () => {
   // Much more than the targets in the spec after the first 15 minutes, until the balance build. Someone in no hurry waits longer for everything.
   for (const [kind, run] of Object.entries(runs)) {

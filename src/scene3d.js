@@ -47,8 +47,9 @@ function start3d(){
   view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
   makePlayer();makeGolem();makeShip();
-  view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
+  {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
+  makeFactory(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);

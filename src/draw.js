@@ -37,6 +37,20 @@ function drawBot(x,y,a,s,paint,trim){
   cx.restore();
 }
 
+/* belts and machines from above */
+function drawBuilt(near){
+  const{built}=G.save,{places}=factoryNet(DATA,built);
+  built.forEach(({kind,square,dir},i)=>{
+    const at=near(places[i]);if(!at)return;
+    const to=fromPlayer(squarePlace(DATA,nextSquare(DATA,square,dir))),has=G.line[i].has;
+    cx.save();cx.translate(at.x,at.y);cx.rotate(Math.atan2(to.y-at.y,to.x-at.x));
+    if(kind==='belt'){cx.fillStyle='#3f3c39';cx.fillRect(-28,-21,56,42);cx.strokeStyle='#d9c8ae';cx.lineWidth=4;cx.beginPath();cx.moveTo(-6,-10);cx.lineTo(4,0);cx.lineTo(-6,10);cx.stroke()}
+    else{cx.fillStyle={extractor:'#6f8580',compactor:'#7c7a70',windmill:'#d9d4c3'}[kind];rr(-23,-23,46,46,6);cx.fill();cx.fillStyle='#16231d';cx.textAlign='center';cx.font='800 20px "Baloo 2",sans-serif';cx.fillText(AUTO.pieces[kind].name[0],0,7)}
+    cx.restore();
+    if(has&&kind==='belt'){const t=G.line[i].t,s=.5;cx.save();cx.translate(at.x+(to.x-at.x)*t,at.y+(to.y-at.y)*t);cx.scale(s,s);drawJunk({x:0,y:0,rot:i,type:has});cx.restore()}
+  });
+}
+
 let groundMark=null; // a spot the squares of ground are lined up with
 /* how far something's frame is turned from the player's, when it is near */
 const turnFrom=frame=>Math.atan2(dot(frame.east,rightOf(G.player)),dot(frame.east,G.player.east));
@@ -84,6 +98,7 @@ function draw(){
 
   for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
+  drawBuilt(near);
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
   {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}

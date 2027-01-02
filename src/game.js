@@ -9,7 +9,7 @@ function update(dt){
   }
   const input={move:view3d?readMove3d():readMove(),dt};
   if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
-  updateFeedback(dt);
+  updateFeedback(dt);keepProductionFresh(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
   moveMapDots();
 }

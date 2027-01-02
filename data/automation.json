@@ -1,0 +1,16 @@
+{
+  "unlockRegion": 2,
+  "pieces": {
+    "extractor": { "name": "Extractor", "cost": 1200, "uses": 4, "perMinute": 8, "reach": 300, "fewestJunk": 12 },
+    "belt": { "name": "Belt", "cost": 20, "perMinute": 40 },
+    "compactor": { "name": "Compactor", "cost": 1500, "uses": 6, "perMinute": 24 },
+    "windmill": { "name": "Windmill", "cost": 500, "makes": 10 }
+  },
+  "shopWindmillMakes": 4,
+  "grid": { "squares": 160 },
+  "room": { "aroundRocks": 24, "machineRadius": 20 },
+  "range": { "base": 3000, "pieces": 1200 },
+  "limits": { "machines": 40, "belts": 300 },
+  "notice": { "backedUp": 3, "starved": 10, "remember": 4 },
+  "measure": { "everySeconds": 5, "itemsOver": 60, "cubesOver": 300 }
+}
