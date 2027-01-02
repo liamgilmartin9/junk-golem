@@ -1,0 +1,60 @@
+/* Sounds, all made here from simple waves and noise. Browsers, and iPhones most of all, only allow sound after a tap, so nothing is set up before the first one. */
+let speaker=null; // {context, out: where sounds go, hiss: a second of noise, sweep: the running sound of sweeping}
+let chain=null,pickupAt=-1;
+
+function wakeSound(){
+  if(speaker){if(speaker.context.state!=='running')speaker.context.resume?.()?.catch?.(()=>{});return}
+  const Context=window.AudioContext||window.webkitAudioContext;if(!Context)return;
+  try{
+    const context=new Context(),out=context.createGain(),soft=context.createDynamicsCompressor(); // many sounds at once stay soft
+    out.connect(soft);soft.connect(context.destination);
+    const hiss=context.createBuffer(1,context.sampleRate,context.sampleRate),wave=hiss.getChannelData(0);
+    for(let i=0;i<wave.length;i++)wave[i]=Math.random()*2-1;
+    speaker={context,out,hiss,sweep:null};setVolume();context.resume?.()?.catch?.(()=>{});
+  }catch(e){speaker=null}
+}
+for(const type of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(type,wakeSound,true); // iPhones count lifting the finger, not putting it down
+addEventListener('visibilitychange',()=>{if(speaker)(document.hidden?speaker.context.suspend?.():speaker.context.resume?.())?.catch?.(()=>{})});
+function setVolume(){if(speaker)speaker.out.gain.value=feel.volume**2}
+const canSound=()=>speaker&&feel.volume>0&&speaker.context.state==='running';
+
+/* One note. to: the pitch it slides to, wait: seconds from now, lasts: seconds */
+function note(pitch,{to=pitch,wait=0,lasts=.12,loud=.2,shape='triangle'}={}){
+  if(!canSound())return;
+  const {context,out}=speaker,from=context.currentTime+wait,o=context.createOscillator(),g=context.createGain();
+  o.type=shape;o.frequency.setValueAtTime(pitch,from);o.frequency.exponentialRampToValueAtTime(to,from+lasts);
+  g.gain.setValueAtTime(.0001,from);g.gain.exponentialRampToValueAtTime(loud,from+.006);g.gain.exponentialRampToValueAtTime(.0001,from+lasts);
+  o.connect(g);g.connect(out);o.start(from);o.stop(from+lasts+.02);
+}
+/* A puff of noise around a pitch. */
+function puff(pitch,{wait=0,lasts=.1,loud=.2,sharp=1}={}){
+  if(!canSound())return;
+  const {context,out,hiss}=speaker,from=context.currentTime+wait,s=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain();
+  s.buffer=hiss;f.type='bandpass';f.frequency.value=pitch;f.Q.value=sharp;
+  g.gain.setValueAtTime(loud,from);g.gain.exponentialRampToValueAtTime(.0001,from+lasts);
+  s.connect(f);f.connect(g);g.connect(out);s.start(from,Math.random()*.5);s.stop(from+lasts+.02);
+}
+
+/* Every quick pickup in a row sounds higher, see src/logic/chain.js. */
+function pickupSound(kind){
+  const time=performance.now()/1000;chain=nextInChain(DATA,chain,time);
+  if(time-pickupAt<.035)return;pickupAt=time; // more at once would only be louder
+  const pitch=FEEL.notes[kind]*chainPitch(DATA,chain);
+  note(pitch,{to:pitch*1.5,lasts:.09,loud:.16});
+  if(JUNK.types[kind].metal)note(pitch*2.76,{lasts:.13,loud:.045,shape:'sine'}); // a bit of a clink
+  puff(JUNK.types[kind].metal?3200:900,{lasts:.05,loud:.12});
+}
+function crunchSound(){for(let i=0;i<4;i++)puff(1400-i*260,{wait:i*.055,lasts:.09,loud:.5,sharp:2});note(170,{to:55,wait:.16,lasts:.28,loud:.5});note(880,{wait:.3,lasts:.2,loud:.1,shape:'sine'})}
+function patchSound(loud=1){[0,4,7,12].forEach((step,i)=>note(587*2**(step/12),{wait:i*.07,lasts:.5,loud:.16*loud,shape:'sine'}));puff(5200,{wait:.1,lasts:.5,loud:.05*loud})}
+function regionSound(){[0,4,7,12,16,19,24].forEach((step,i)=>note(392*2**(step/12),{wait:i*.11,lasts:.8,loud:.18}))}
+function sellSound(){puff(500,{lasts:.18,loud:.5});note(120,{to:60,lasts:.2,loud:.4});[0,5,9].forEach((step,i)=>note(988*2**(step/12),{wait:.12+i*.06,lasts:.22,loud:.11}))}
+/* a soft rush of air while sweeping */
+function sweepSound(on){
+  if(on&&!canSound()||!speaker)return;
+  const {context,out,hiss}=speaker;
+  if(on&&!speaker.sweep){
+    const s=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain();
+    s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=480+130*G.save.scoop;f.Q.value=.8;g.gain.value=0;g.gain.setTargetAtTime(.13,context.currentTime,.06);
+    s.connect(f);f.connect(g);g.connect(out);s.start();speaker.sweep={s,g};
+  }else if(!on&&speaker.sweep){const {s,g}=speaker.sweep;speaker.sweep=null;g.gain.setTargetAtTime(0,context.currentTime,.05);s.stop(context.currentTime+.4)}
+}

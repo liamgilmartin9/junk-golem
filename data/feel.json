@@ -5,5 +5,11 @@
   "startOverConfirmSeconds": 3,
   "rainSeconds": 7,
   "winMessageDelaySeconds": 2.5,
-  "autosaveSeconds": 2
+  "autosaveSeconds": 2,
+  "settings": { "shake": 1, "volume": 0.7 },
+  "shake": { "pickup": 14, "crunch": 75, "patch": 95, "most": 130, "stiffness": 420, "damping": 24 },
+  "pickup": { "flySeconds": 0.32, "stretch": 0.45, "packBounce": 0.28, "dust": 4 },
+  "bloom": { "seconds": 0.55, "spreadPerSecond": 260, "ringSeconds": 0.9, "soilSize": 1.8, "grassSize": 2.5 },
+  "notes": { "can": 660, "box": 300, "tire": 190, "bike": 520, "car": 150, "chunk": 98 },
+  "glow": { "height": 80, "width": 6, "within": 1600 }
 }

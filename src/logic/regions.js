@@ -57,19 +57,32 @@ export function landmarkSpot(data, frame) {
   return { x: spot.x * seems / away, y: spot.y * seems / away, away };
 }
 
-/** Takes junk piece number i off the ground. It counts as cleaned right away. */
-export function takeJunk(data, game, i) {
-  const junk = game.junk.slice();
-  junk[i] = { ...junk[i], alive: 0 };
-  const region = junk[i].region, regionLeft = countLeft(data, junk);
-  const next = { ...game, junk, regionLeft };
-  if (game.cleared[region] || regionLeft[region] > 0) return { game: next, events: [] };
+/** Takes all these pieces of junk, given by number, off the ground in one go. They count as cleaned right away.
+    Says which patches and regions that finished. The last patch of a region is not announced, because then the region is. */
+export function takeMany(data, game, numbers) {
+  const junk = game.junk.slice(), regionLeft = game.regionLeft.slice(), patchLeft = game.patchLeft.slice(), patches = new Set(), regions = new Set();
+  for (const i of numbers) {
+    const { alive, patch, region } = junk[i];
+    if (!alive) continue;
+    junk[i] = { ...junk[i], alive: 0 };
+    regionLeft[region]--; patchLeft[patch]--;
+    patches.add(patch); regions.add(region);
+  }
+  const next = { ...game, junk, regionLeft, patchLeft }, events = [];
+  for (const patch of patches) {
+    const { at, region } = game.patches[patch];
+    if (patchLeft[patch] === 0 && regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) });
+  }
+  const finished = [...regions].filter(region => !game.cleared[region] && regionLeft[region] === 0);
+  if (!finished.length) return { game: next, events };
 
-  next.cleared = game.cleared.map((c, z) => z === region ? 1 : c);
-  const events = [{ type: 'regionCleaned', region }];
+  next.cleared = game.cleared.map((c, z) => finished.includes(z) ? 1 : c);
+  for (const region of finished) events.push({ type: 'regionCleaned', region });
   if (next.cleared.every(Boolean) && !game.save.done) {
     next.save = { ...game.save, done: 1 };
     events.push({ type: 'planetCleaned' });
   }
   return { game: next, events };
 }
+/** The same for one piece. */
+export const takeJunk = (data, game, i) => takeMany(data, game, [i]);

@@ -1,3 +1,4 @@
+import { carriedValue } from './belly.js';
 import { BASE_FRAME, distanceBetween, localSpot } from './planet.js';
 
 /* First person: which way things are from where the player looks. Angles are in
@@ -16,10 +17,10 @@ export function moveWhereLooking(move, yaw) {
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
 }
 
-/** How far to turn right to face home, from -π to π. null when no arrow is needed: the Belly is empty, or the player is on the pad. */
+/** How far to turn right to face home, from -π to π. null when no arrow is needed: the player carries nothing, or the player is on the pad. */
 export function turnToHome(data, game, yaw) {
   const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.player, BASE_FRAME.at);
-  if (!(game.save.cargo > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
+  if (!(carriedValue(game.save) > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
   const turn = Math.atan2(dy, dx) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }

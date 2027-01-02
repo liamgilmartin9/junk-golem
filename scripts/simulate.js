@@ -1,6 +1,8 @@
 // npm run simulate: how long does Rusty take? Plays whole games with several kinds
 // of players and fixed seeds, and compares them with Pacing in GAME_SPEC.md.
 //   npm run simulate -- 5        five games for each kind of player (normally 2)
+//   npm run simulate -- --no-crunch   without crunching the load when the Backpack is full
+//   npm run simulate -- --no-sweep    picking up one piece at a time, as before sweeping
 //   npm run simulate -- --json   one game each, as data for the tests
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
@@ -10,8 +12,9 @@ import { PLAYERS, longestWait, playRun, readData, rewards } from './run-simulato
 const MINUTE = 60, HOUR = 3600;
 
 if (!isMainThread) {
-  const data = readData();
-  parentPort.on('message', ({ i, kind, seed }) => parentPort.postMessage({ i, run: playRun(data, { seed, player: PLAYERS[kind] }) }));
+  const data = readData(), { crunch, sweep } = workerData;
+  if (!crunch) data.cleaning.pack.cubes = 0;
+  parentPort.on('message', ({ i, kind, seed }) => parentPort.postMessage({ i, run: playRun(data, { seed, player: { ...PLAYERS[kind], sweeps: sweep } }) }));
 } else {
   const args = process.argv.slice(2), json = args.includes('--json'), games = json ? 1 : Number(args.find(a => /^\d+$/.test(a)) ?? 2);
   const jobs = Object.keys(PLAYERS).flatMap(kind => Array.from({ length: games }, (_, i) => ({ kind, seed: i + 1 })));
@@ -23,7 +26,7 @@ if (!isMainThread) {
 async function playAll(jobs) {
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(jobs.length, os.availableParallelism()) }, () => new Promise((done, fail) => {
-    const worker = new Worker(fileURLToPath(import.meta.url));
+    const has = flag => !process.argv.includes(flag), worker = new Worker(fileURLToPath(import.meta.url), { workerData: { crunch: has('--no-crunch'), sweep: has('--no-sweep') } });
     const more = () => { if (next < jobs.length) { worker.postMessage({ i: next, ...jobs[next] }); next++; } else { worker.terminate(); done(); } };
     worker.on('message', ({ i, run }) => { jobs[i].run = run; more(); }).on('error', fail);
     more();

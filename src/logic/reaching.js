@@ -1,5 +1,5 @@
 import { whyNot } from './aiming.js';
-import { addToBelly } from './belly.js';
+import { carry } from './belly.js';
 import { widestJunk } from './collecting.js';
 import { isNear, localSpot, nearnessOf } from './planet.js';
 import { takeJunk } from './regions.js';
@@ -33,6 +33,6 @@ export function collectInFront(data, game, yaw) {
   const { type, at } = game.junk[i], { x, y } = localSpot(data, game.player, at), { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
   const player = { ...game.player, a: Math.atan2(y, x) };
-  const taken = takeJunk(data, { ...game, player, save: addToBelly(data, game.save, type) }, i);
-  return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
+  const put = carry(data, game.save, type), taken = takeJunk(data, { ...game, player, save: put.save }, i);
+  return { game: taken.game, events: [{ type: 'collected', at, value, kind: type }, ...put.events, ...taken.events] };
 }

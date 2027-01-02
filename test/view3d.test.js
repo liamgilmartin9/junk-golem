@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import { BASE_FRAME, distanceBetween, frameTowards, placeFrom, readPlace, savedPlace } from '../src/logic/planet.js';
 import { before, closeTo, inFormat4, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE, START } from './helpers/load-game.js';
 import { updateSave } from '../src/logic/save-format.js';
-import { DATA, JUNK, RUSTY, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
+import { CLEANING, FEEL, DATA, JUNK, RUSTY, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
 const SPEED = UPGRADES.wheels.speed[0];
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
@@ -121,6 +121,7 @@ test('PC: left click collects the junk in front of the player', () => {
   game.run(0.1);
   assert.equal(game.save().alive[first('can')], '0');
   assert.equal(game.text('belly'), `1/${UPGRADES.belly.capacity[0]}`);
+  game.run(FEEL.pickup.flySeconds + 0.1); // it flies into the backpack first
   assert.equal(showing(game, 'can'), 0);
 });
 
@@ -181,7 +182,7 @@ test('phone: the left side moves, the right side looks, both at once', () => {
   hasGone(game.save(), SPEED, SPEED, 'letting go stops:');
 });
 
-test('phone: the Collect button collects what is in front of the player, and holding keeps collecting', () => {
+test('phone: tapping Sweep collects what is in front of the player, and holding keeps sweeping', () => {
   const game = facing('can', {}, { touch: true });
   game.run(0.05);
   game.pointer('pointerdown', 700, 500, { on: 'collectBtn' });
@@ -189,13 +190,13 @@ test('phone: the Collect button collects what is in front of the player, and hol
   game.run(0.05);
   assert.equal(game.save().alive[first('can')], '0', 'even a very short tap');
 
-  const held = facing('can', { slots: UPGRADES.belly.capacity[0] }, { touch: true });
+  const held = facing('can', { slots: UPGRADES.belly.capacity[0], cargo: 6, crunched: [6, 6, 6] }, { touch: true });
   held.pointer('pointerdown', 700, 500, { on: 'collectBtn' });
   held.run(0.05);
   assert.equal(held.save().alive[first('can')], '1', 'the Belly is full');
   assert.equal(held.text('aimText'), 'Backpack full');
-  held.see().game.save.slots = 0; // room again, with the thumb still down
-  held.run(VIEW.collectEverySeconds + 0.1);
+  held.see().game.save.crunched.pop(); // room again, with the thumb still down
+  held.run(CLEANING.sweep.holdSeconds + 0.6);
   assert.equal(held.save().alive[first('can')], '0');
 });
 

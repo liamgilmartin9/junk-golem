@@ -115,7 +115,7 @@ function draw(){
   cx.restore();
 
   const way=fromPlayer(BASE_FRAME.at);
-  if(S.cargo>0&&Math.hypot(way.x,way.y)>vw*.5){
+  if(carriedValue(S)>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }

@@ -30,22 +30,24 @@ function start3d(){
   scene.add(new THREE.Mesh(worldShape(),paint));
 
   // Of everything else, only what is near is drawn. Each kind below is a list of things, and one mesh for each shape.
-  const shapes=(list,kind,shape,material)=>{
+  const shapes=(list,kind,shape,material,spare=0)=>{
     const many={};for(const one of list)many[one[kind]]=(many[one[kind]]??0)+1;
-    return Object.fromEntries(Object.keys(many).map(k=>[k,copies(shape(k),many[k],material)]));
+    return Object.fromEntries(Object.keys(many).map(k=>[k,copies(shape(k),many[k]+spare,material)]));
   };
-  const junkMeshes=shapes(startingJunk,'type',k=>JUNK_SHAPES[k]()),mounds=rocks.filter(r=>r.shape!=='landmark'),rockMeshes=shapes(mounds,'shape',k=>ROCK_SHAPES[k](),distant);
-  const sprouts=copies(sproutShape(),900),trees=copies(treeShape(),300),pebbles=copies(new THREE.BoxGeometry(1,1,1),700,new THREE.MeshLambertMaterial({color:'#8a6e54'})),ridge=copies(ridgeShape(),ridges.length,distant);
+  const junkMeshes=shapes(startingJunk,'type',k=>JUNK_SHAPES[k](),paint,MOST_FLYING),mounds=rocks.filter(r=>r.shape!=='landmark'),rockMeshes=shapes(mounds,'shape',k=>ROCK_SHAPES[k](),distant);
+  const sprouts=copies(sproutShape(),1900),trees=copies(treeShape(),300),pebbles=copies(new THREE.BoxGeometry(1,1,1),700,new THREE.MeshLambertMaterial({color:'#8a6e54'})),ridge=copies(ridgeShape(),ridges.length,distant);
   const tint=new THREE.Color();
   view.near={
     junk:nearby(startingJunk,j=>junkMeshes[j.type],j=>onGround(frameAt(j.at),0,-j.rot),{shows:(_,i)=>G.junk[i].alive,tall:120}),
     rocks:nearby(mounds,r=>rockMeshes[r.shape],r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:900}),
     ridges:nearby(ridges,()=>ridge,r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:140,shows:ridgeStands,color:r=>tint.set(REGIONS[r.region].ground).multiplyScalar(.8)}),
-    plants:nearby(deco,d=>d.k===2?trees:sprouts,d=>onGround(frameAt(d.at),0,d.th*50,d.s),{within:1700,shows:d=>{const f=frac(d.region);return f>=d.th&&f>0}}),
+    plants:nearby([...deco,...tufts],d=>d.k===2?trees:sprouts,plantMatrix,{within:1700,shows:d=>{if(d.tuft!==undefined)return blots[d.tuft].grown>0;const f=frac(d.region);return f>=d.th&&f>0}}),
     stones:nearby(stones,()=>pebbles,s=>onGround(frameAt(s.at),1,s.turn,1).scale(spotSize.set(4+s.size*9,3+s.size*3,4+s.size*7)),{within:1000}),
   };
+  view.near.junk.spare=MOST_FLYING;
   view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
+  makeCleaning(copies);resetPatches();
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
@@ -117,7 +119,10 @@ function fillNear(set,player,eyeHigh){
     for(let k=0;k<16;k++)array[16*m.count+k]=set.matrices[16*i+k];
     m.count++;
   });
-  for(const m of set.meshes){m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  for(const m of set.meshes){
+    m.lying=m.count; // only what is drawn goes to the graphics card
+    for(const list of[m.instanceMatrix,m.instanceColor])if(list){list.clearUpdateRanges();list.addUpdateRange(0,(m.count+(set.spare??0))*list.itemSize);list.needsUpdate=true}
+  }
   set.stale=false;
 }
 /* Looks again what is near after moving or zooming a bit, or when a list changed. */
@@ -132,7 +137,7 @@ function fillAllNear(player,eyeHigh){
 function placeJunk(j,i){
   const set=view.near.junk;
   if(j.at!==set.list[i].at){if(set.list===startingJunk)set.list=startingJunk.slice();set.list[i]=j;set.matrixOf(j).toArray(set.matrices,16*i)}
-  set.stale=true;view.shownJunk[i]=j;
+  set.stale=true;if(Boolean(j.alive)!==Boolean(view.shownJunk[i].alive))placeBlot(i,0);view.shownJunk[i]=j;
 }
 
 /* The crashed ship. It really stands on the mountain, but from far away it is drawn closer, so the planet doesn't hide it (see landmarkSpot in src/logic/regions.js). */

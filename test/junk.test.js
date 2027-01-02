@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_FRAME, placeFrom } from '../src/logic/planet.js';
 import { loadGame, makeSave, on, LAYOUT } from './helpers/load-game.js';
-import { BASE, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
+import { BASE, CLEANING, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
@@ -41,8 +41,9 @@ test(`Belly holds ${UPGRADES.belly.capacity.join(', ')}`, () => {
   UPGRADES.belly.capacity.forEach((capacity, belly) => {
     assert.equal(loadGame({ save: makeSave({ belly }) }).text('belly'), `0/${capacity}`);
     // A can fits in the last of the space, and not in a full Belly.
-    assert.equal(standOn('can', { belly, cargo: 1, slots: capacity - JUNK.types.can.space }).slots, capacity);
-    const full = standOn('can', { belly, cargo: 1, slots: capacity });
+    const crunched = Array(CLEANING.pack.cubes).fill(5);
+    assert.equal(standOn('can', { belly, cargo: 1, crunched, slots: capacity - JUNK.types.can.space }).slots, capacity);
+    const full = standOn('can', { belly, cargo: 1, crunched, slots: capacity });
     assert.equal(full.slots, capacity);
     assert.ok(full.alive.includes('1'), 'the can stays on the ground');
   });
@@ -50,10 +51,10 @@ test(`Belly holds ${UPGRADES.belly.capacity.join(', ')}`, () => {
 
 test('big junk needs enough free space, not just any space', () => {
   const { tier: scoop, space } = JUNK.types.car;
-  const belly = 1, capacity = UPGRADES.belly.capacity[belly];
-  assert.equal(standOn('car', { scoop, belly, slots: capacity - space }).slots, capacity);
+  const belly = 6, crunched = Array(CLEANING.pack.cubes).fill(5), capacity = UPGRADES.belly.capacity[belly];
+  assert.equal(standOn('car', { scoop, belly, crunched, cargo: 1, slots: capacity - space }).slots, capacity);
   const tooFull = capacity - space + 1;
-  assert.equal(standOn('car', { scoop, belly, slots: tooFull }).slots, tooFull);
+  assert.equal(standOn('car', { scoop, belly, crunched, cargo: 1, slots: tooFull }).slots, tooFull);
 });
 
 test('SQUISH pays cargo × multiplier, rounded, and at least 1 cube', () => {

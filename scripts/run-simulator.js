@@ -5,7 +5,7 @@
 // The same seed always plays the same run.
 import fs from 'node:fs';
 import { collectInFront } from '../src/logic/reaching.js';
-import { fitsInBelly } from '../src/logic/belly.js';
+import { canCarry } from '../src/logic/belly.js';
 import { canScoop } from '../src/logic/collecting.js';
 import { STEPS, newGame } from '../src/logic/game.js';
 import { layoutJunk, layoutRocks } from '../src/logic/layout.js';
@@ -25,6 +25,7 @@ export function readData() {
 /* The kinds of player.
      machines: buys golem upgrades and windmills. "By hand" means without them, with only the golem everyone starts with.
      factory: builds extractors, belts, compactors and windmills once it can (see factory-player.js)
+     sweeps: false picks up one piece at a time, as before sweeping was there
      walks: the share of full speed, pauses: how many times as long it stops, when not as in PERSON
      shops: 'plan' puts the Scoop first and saves up for it when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
 export const PLAYERS = {
@@ -58,8 +59,9 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   const run = { bought: [], regions: [], trips: 0, loads: [], collected: 0, seconds: 0, finished: false, stuck: false, factory: { from: null, outposts: 0, pieces: 0, cubes: 0 } };
   let collectWait = 0, inBelly = 0;
 
-  function step(move, collect) {
-    const input = { move, dt: PERSON.dt };
+  /** aim: the way to what it wants to pick up, or null. */
+  function step(move, aim) {
+    const sweeps = player.sweeps ?? true, collect = aim !== null, input = { move, dt: PERSON.dt, sweep: sweeps && collect ? { yaw: aim, free: false } : null };
     const show = result => {
       game = result.game;
       for (const e of result.events) {
@@ -71,10 +73,10 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       }
     };
     collectWait -= PERSON.dt;
-    if (collect && collectWait <= 0) { show(collectInFront(data, game, game.player.a)); collectWait = data.view3d.collectEverySeconds; }
+    if (collect && !sweeps && collectWait <= 0) { show(collectInFront(data, game, game.player.a)); collectWait = data.view3d.collectEverySeconds; }
     for (const rule of STEPS) show(rule(data, game, input));
   }
-  const wait = seconds => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, false); };
+  const wait = seconds => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, null); };
   const gap = to => distanceBetween(data, game.player.at, to.at);
   const towards = to => { const { x, y } = localSpot(data, game.player, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
   const speed = () => data.upgrades.wheels.speed[game.save.wheels];
@@ -86,13 +88,14 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       let move = towards(to);
       if (since > 0.5) { const side = (Math.floor(since * 1.5) % 2 ? 1 : -1) * 1.3, c = Math.cos(side), s = Math.sin(side); move = { x: move.x * c - move.y * s, y: move.x * s + move.y * c }; }
       if (gap(to) < speed() * PERSON.dt) move = { x: move.x * gap(to) / (speed() * PERSON.dt), y: move.y * gap(to) / (speed() * PERSON.dt) };
-      step(move, collect);
+      const { x, y } = towards(to);
+      step(move, collect ? Math.atan2(y, x) : null);
       if (gap(to) < best - 1) { best = gap(to); since = 0; } else since += PERSON.dt;
       if (since > 6) return false;
     }
     return true;
   }
-  const wanted = j => j.alive && regionOpen(data, game.save, j.region) && canScoop(data, game.save, j.type) && fitsInBelly(data, game.save, j.type);
+  const wanted = j => j.alive && regionOpen(data, game.save, j.region) && canScoop(data, game.save, j.type) && canCarry(data, game.save, j.type);
 
   /** What to buy next, or null to keep saving. */
   function choose() {
@@ -159,7 +162,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       const at = game.junk.indexOf(next), had = run.collected;
       wait(between(PERSON.looksAround) * (run.collected % 3 ? .15 : 1));
       if (!walkTo(next, next.r + data.view3d.aimReach * .6, true, () => run.collected > had) && run.collected === had) break;
-      for (let t = 0; t < 1.5 && game.junk[at].alive; t += PERSON.dt) step(towards(next), true);
+      for (let t = 0; t < 1.5 && game.junk[at].alive; t += PERSON.dt) { const way = towards(next); step(way, Math.atan2(way.y, way.x)); }
       if (game.time > stopAfter) break;
     }
     walkTo(base, squishRadius * .8, false);

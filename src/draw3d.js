@@ -43,14 +43,13 @@ function draw3d(dt){
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
-  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);
+  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);
   scene.updateMatrixWorld();
-  // The haze starts behind the player, so zooming out doesn't hide it.
-  scene.fog.near=VIEW.fogStartsAt+cam.distance;scene.fog.far=VIEW.fogEndsAt+cam.distance;
+  drawAir(dt,cam.distance);
   drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  drawBlades();drawFactory(dt);fillAllNear(p,cam.at.y);drawBuild(dt);
+  drawBlades();drawFactory(dt);drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
@@ -108,7 +107,7 @@ function placeAim(i,dt){
 const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Backpack full'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
-  setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
+  setClass('aimAt','away',sweeping&&!problem);setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
   placeAim(i,dt);
   blockedFor=Math.max(0,blockedFor-dt);
   setText('aimText',problem?PROBLEM[problem]:blockedFor&&i===null?PROBLEM.scoopTooSmall:'');

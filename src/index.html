@@ -26,7 +26,7 @@
   <header>
     <h1>Junk Golem</h1>
     <span class="stat"><b id="cubes">0</b> cubes</span>
-    <span class="stat">Pack <span id="belly">0/5</span></span>
+    <span class="stat">Pack <span id="belly">0/5</span><span id="load" aria-hidden="true"></span></span>
     <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
   <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
@@ -39,7 +39,7 @@
       <div id="useText"><kbd>E</kbd> Open Shop</div>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
-      <button id="collectBtn" type="button">Collect</button>
+      <button id="collectBtn" type="button">Sweep</button>
       <div id="flags" aria-hidden="true"></div>
       <div id="buildBar">
         <div id="buildTop"><span id="buildText" role="status"></span><span id="buildPower"></span></div>
@@ -63,7 +63,17 @@
   <div class="sheet" role="dialog" aria-label="Shop">
     <div class="top"><h2>Shop</h2><span class="stat"><b id="cubes2">0</b> cubes</span><button class="ghost" id="closeShop" type="button">Close</button></div>
     <div id="rows"></div>
-    <div class="btns" style="margin-top:16px"><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+    <div class="btns" style="margin-top:16px"><button class="ghost" id="settingsBtn" type="button">Settings</button><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+  </div>
+</div>
+
+<div class="over" id="settings">
+  <div class="sheet" role="dialog" aria-label="Settings">
+    <div class="top"><h2>Settings</h2><button class="ghost" id="closeSettings" type="button">Close</button></div>
+    <h3>Feel</h3>
+    <label class="row"><span class="t n">Screen shake</span><input id="shakeSlider" type="range" min="0" max="100" step="5"><span class="much" id="shakeText"></span></label>
+    <label class="row"><span class="t n">Sound volume</span><input id="volumeSlider" type="range" min="0" max="100" step="5"><span class="much" id="volumeText"></span></label>
+    <label class="row"><span class="t"><span class="n">Reduced motion</span><span class="d">Turns off shaking and softens moving effects</span></span><input id="calmBox" type="checkbox"></label>
   </div>
 </div>
 
@@ -108,7 +118,7 @@
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, bring it to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
+    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, and when your pack is full your golem crunches it into a cube for your back. Bring it all to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>

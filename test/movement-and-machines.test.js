@@ -6,7 +6,7 @@ import { layoutJunk } from '../src/logic/layout.js';
 import { seededRandom } from '../src/logic/random.js';
 import { BASE_FRAME, distanceBetween, frameAt, frameTowards, placeFrom } from '../src/logic/planet.js';
 import { closeTo, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
-import { BOTS, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
+import { CLEANING, BOTS, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
@@ -87,7 +87,7 @@ test('Magnet Arm pulls in metal junk you can carry, and nothing else', () => {
   };
   assert.equal(pickedUp('can', { magnet: 0 }), false);
   assert.equal(pickedUp('can', { magnet: 1 }), true);
-  assert.equal(pickedUp('can', { magnet: 1, slots: UPGRADES.belly.capacity[0] }), false, 'Belly full');
+  assert.equal(pickedUp('can', { magnet: 1, cargo: 6, slots: UPGRADES.belly.capacity[0], crunched: Array(CLEANING.pack.cubes).fill(6) }), false, 'Belly full');
   assert.equal(pickedUp('box', { magnet: 1, scoop: top('scoop') }), false, 'boxes are not metal');
   assert.equal(pickedUp('car', { magnet: 1, scoop: JUNK.types.car.tier - 1, belly: top('belly') }), false, 'Scoop too small');
 });
