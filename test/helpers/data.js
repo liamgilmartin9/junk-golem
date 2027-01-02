@@ -26,6 +26,8 @@ export const BASE = RUSTY.base;
 export const TOTAL_JUNK = RUSTY.regions.flatMap(z => z.junk).reduce((sum, j) => sum + j.count, 0);
 /** The upgrades of the Shop. `steps` says how their levels grow. */
 export const IDS = Object.keys(UPGRADES).filter(id => id !== 'steps');
+/** Everything with looks: {its name in data/lookladder.json: how many levels it has}. The tracks of a vehicle are called rover.speed and so on. */
+export const LADDER_LEVELS = { ...Object.fromEntries(IDS.map(id => [id, UPGRADES[id].levels])), ...Object.fromEntries(Object.entries(VEHICLES.kinds).flatMap(([id, { tracks }]) => Object.entries(tracks).map(([track, { levels: n }]) => [`${id}.${track}`, n]))) };
 export const costs = id => upgradeCosts(DATA, id);
 /** An upgrade's top level. */
 export const top = id => UPGRADES[id].levels;

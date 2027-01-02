@@ -93,14 +93,14 @@ test('looks: glow and particles stay within their limit, and reduced motion has 
   for (const calm of [false, true]) starts.forEach((squish, tier) => {
     const game = loadGame({ save: makeSave({ ...near, squish }) }); game.tick('calmBox', calm);
     let most = 0; for (let i = 0; i < 40; i++) { game.run(0.05); most = Math.max(most, game.see().view.haze.count); }
-    const halo = tiers[tier].halo ? 1 : 0, { motes, sparks, steam } = tiers[tier];
+    const halo = tiers[tier].halo ? 1 : 0, { motes, sparks, steam } = tiers[tier], others = 2 * tiers[0].sparks; // the Scrap things of the astronaut and the golem spark too
     assert.ok(motes + sparks + steam <= particles.most);
-    if (calm) assert.equal(most, halo); else assert.ok(most <= halo + motes + sparks + steam && (most > halo || !(motes + sparks + steam)), `${tiers[tier].name}: ${most}`);
+    if (calm) assert.equal(most, halo); else assert.ok(most <= halo + motes + sparks + steam + others && (most > halo || !(motes + sparks + steam)), `${tiers[tier].name}: ${most}`);
   });
 });
 
 test('Shop: shows the look now, the next one, and how many levels it takes', () => {
-  const line = squish => { const game = loadGame({ save: makeSave({ ...near, squish }) }); game.click('shopBtn'); return game.html('rows').match(/<div class="look">.*?<\/div>/)[0].replace(/<br>/g, ' ').replace(/<[^>]*>/g, ''); };
+  const line = squish => { const game = loadGame({ save: makeSave({ ...near, squish }) }); game.click('shopBtn'); return game.html('rows').match(/<div class="look"><(?:(?!<\/div>).)*Squisher look.*?<\/div>/)[0].replace(/<br>/g, ' ').replace(/<[^>]*>/g, ''); };
   assert.equal(line(0), 'Squisher look: Scrap Next: Salvaged in 4 levels');
   assert.equal(line(17), 'Squisher look: Refined Next: Advanced in 1 level');
   assert.equal(line(31), 'Squisher look: Legendary The best look there is');

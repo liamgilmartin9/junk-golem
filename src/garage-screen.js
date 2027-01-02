@@ -26,12 +26,12 @@ function renderGarage(){
     const top='<div class="vehicle">'+plan+'<div><div class="n">'+kind.name+'</div><div class="d">'+kind.about+'</div></div></div>';
     if(!own)return top+'<ul class="found">'+partsFor(DATA,id).map(partRow).join('')+'</ul><div class="btns"><button type="button" data-build="'+id+'"'+(problem?' disabled':'')+'>'+(problem&&problem!=='cubes'?word[problem]+(problem==='far'?', '+shortNumber(kind.cost)+' cubes':''):'Build it, '+shortNumber(kind.cost)+' cubes')+'</button></div>';
     return top+Object.entries(kind.tracks).map(([track,{levels,name}])=>{
-      const level=own[track],cost=trackCost(DATA,G.save,id,track),why=trackProblem(DATA,G,id,track),power=n=>trackPower(DATA,G.save,id,track,n),grows=cost!==null&&Math.floor(3*(level+1)/levels)>Math.floor(3*level/levels);
-      return'<div class="row"><div class="t"><div class="n">'+name+' <small>'+level+'/'+levels+'</small></div><div class="d">'+(why==='saveUp'?'Save up for Tool power first. It opens new junk.':cost===null?'As good as it gets':(grows?'<b>New look!</b> ':'')+TRACK_TEXT[track](power(level),power(level+1)))+'</div></div><button type="button" data-vehicle="'+id+'" data-track="'+track+'"'+(why?' disabled':'')+'>'+(cost===null?'Maxed':shortNumber(cost)+' cubes')+'</button></div>';
+      const level=own[track],cost=trackCost(DATA,G.save,id,track),why=trackProblem(DATA,G,id,track),power=n=>trackPower(DATA,G.save,id,track,n),item=trackItem(id,track);
+      return'<div class="row"><div class="t"><div class="n">'+name+' <small>'+level+'/'+levels+'</small></div><div class="d">'+(why==='saveUp'?'Save up for Tool power first. It opens new junk.':cost===null?'As good as it gets':TRACK_TEXT[track](power(level),power(level+1)))+'</div>'+lookLine(item)+'</div><button type="button" data-vehicle="'+id+'" data-track="'+track+'"'+(why?' disabled':'')+'>'+(cost===null?'Maxed':shortNumber(cost)+' cubes')+'</button></div>';
     }).join('')+'<div class="row"><div class="t"><div class="n">Paint and extras</div><div class="d">'+(home?'Colors, a decal, and something on the hood. Free.':'Go to your base to change this')+'</div></div><button type="button" data-make="'+id+'"'+(home?'':' disabled')+'>Restyle</button></div>';
   }).join('');
 }
-function openGarage(){renderGarage();setText('cubes3',shortNumber(G.save.cubes));$('shop').classList.remove('on');$('garage').classList.add('on')}
+function openGarage(){$('shop').classList.remove('on');$('garage').classList.add('on');renderGarage();setText('cubes3',shortNumber(G.save.cubes))}
 const closeGarage=()=>$('garage').classList.remove('on');
 $('closeGarage').onclick=closeGarage;
 $('garage').addEventListener('click',e=>{if(e.target.id==='garage')closeGarage()});
@@ -40,10 +40,9 @@ $('garageRows').addEventListener('click',e=>{
   const {build,make,track,vehicle}=b.dataset;
   if(make){closeGarage();openCreator(make);return}
   const next=build?buildVehicle(DATA,G,build):buyTrack(DATA,G,vehicle,track);if(!next)return;
-  const looks=()=>track?trackLooks(DATA,G.save,vehicle,track):0,was=looks();G=next;
+  G=next;
   if(build){closeGarage();toast('Your '+vehicleName(build)+' is ready!');padSound();burst(G.parked[build].at,'#eee4cf',26);nudge(FEEL.shake.crunch);dropIn(build)}
-  else if(looks()>was){toast(KINDS[vehicle].tracks[track].name+': new look!');bigSound()}
-  else{toast(KINDS[vehicle].tracks[track].name+' level '+G.save.vehicles[vehicle][track]);buySound()}
+  else{const level=G.save.vehicles[vehicle][track];toast(KINDS[vehicle].tracks[track].name+' level '+level);buySound();newLookFar(trackItem(vehicle,track),level-1,level)}
   hud();renderGarage();setText('cubes3',shortNumber(G.save.cubes));save();
 });
 

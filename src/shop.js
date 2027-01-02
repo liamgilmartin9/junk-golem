@@ -44,6 +44,7 @@ function buy(id,all=false){
   if(toolNow()>tier){$('shop').classList.remove('on');showUnlock(tier,toolNow())}
   else if(big){toast(UP[id].name+': big jump, ×'+UP.steps.big+'!');bigSound();burst(G.player.at,'#f2b632',18)}
   else{toast(UP[id].name+' level '+to);buySound()}
+  if(id==='scoop'&&toolNow()===tier&&toolHasPart(DATA,G.save)&&!toolHasPart(DATA,{scoop:from}))toast('A new part for your '+(tier?TOOLS[tier].name:'hands')+'!');
   newLookFar(id,from,to);showFactoryButtons();hud();renderShop();save();return true;
 }
 $('rows').addEventListener('click',e=>{

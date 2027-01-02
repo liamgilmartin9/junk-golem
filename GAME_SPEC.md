@@ -22,7 +22,7 @@ Tech: Three.js in the browser, built into one playable `index.html` from source 
 
 - A small, chunky astronaut with a big, readable silhouette: a round helmet with a glowing visor, a backpack, and boots.
 - Tools are held in the hands and visible in third person, so each tool upgrade changes what you see. Today: bare hands, Scoop, Compactor arm, Junk blaster and Vacuum, each with its own simple model and color. Every 10th level of tool power is a new tool. Tools are held out to the side and a bit too big, so the astronaut's own back never hides them. The Magnet Arm is a magnet in the other hand.
-- The Backpack gets a new look at every 10th level, and a gold gauge on it shows how full it is. Boots get bigger, and the last ones have small jets. Sell value shows on the squishers, not on the astronaut (see The look ladder).
+- The Backpack gets a new look at every 10th level, and a gold gauge on it shows how full it is. The Boots change at every 2nd level. Sell value shows on the squishers, not on the astronaut (see The look ladder).
 
 ### Character creator
 
@@ -67,7 +67,7 @@ In the game's text, "golem" now always means this companion, never the player.
 - It walks around rocks. If it still gets stuck, it climbs over after a moment. Small junk in its way it simply drives over.
 - It is the first step of automation. Later automation builds on it (see Automation).
 - **Riding along:** it hops on the back of the player's vehicle when that is close. From there it grabs junk nearby, and driving onto a sell pad sells its bin too. It gets off to sell when its bin is full or the player hands it a load, and then catches up.
-- It has its own ladder, Golem power, bought with cubes (see Tools and upgrades ladder). Every level gives a bigger bin and more speed, and every 10th level a new look: pincers and then long claws, a bigger belly bin with its load showing, chunky wheels and then tracks with exhausts.
+- It has its own ladder, Golem power, bought with cubes (see Tools and upgrades ladder). Every level gives a bigger bin and more speed, and every 10th level a new look (see The look ladder): also pincers and then long claws, a bigger belly bin with its load showing, chunky wheels and then tracks.
 - **Customization**, free, from the Shop while at the base, and kept in the save: a body from 3 junk-built presets (Washing machine, Oil drum, Old TV), paint and trim from the same palette, eye glow, and one thing on top: an antenna, a traffic cone, or a little flag, or nothing.
 
 Numbers for how it moves and works are in `data/bots.json`.
@@ -327,18 +327,26 @@ From which level each look starts:
 | Upgrade | Scrap | Salvaged | Refined | Advanced | Legendary | In the game |
 | --- | --- | --- | --- | --- | --- | --- |
 | Sell value (all squishers) | 0 | 4 | 10 | 18 | 26 | Yes |
-| Tool power (each tool is one look) | 0 | 10 | 20 | 30 | 40 | Next build |
-| Backpack | 0 | 10 | 20 | 30 | 40 | Next build |
-| Golem power | 0 | 10 | 20 | 30 | 40 | Next build |
-| Boots | 0 | 2 | 4 | 6 | 8 | Next build |
-| Windmill (proposed) | 1 | | 2 | | 3 | Next build |
-| Magnet Arm (proposed) | | | 1 | | | Next build |
+| Tool power (each tool is one look) | 0 | 10 | 20 | 30 | 40 | Yes |
+| Backpack | 0 | 10 | 20 | 30 | 40 | Yes |
+| Golem power | 0 | 10 | 20 | 30 | 40 | Yes |
+| Boots | 0 | 2 | 4 | 6 | 8 | Yes |
+| Windmill | 1 | | 2 | | 3 | Yes |
+| Magnet Arm | | | 1 | | | Yes |
+| Rover: Engine | 0 | 4 | 8 | 12 | 16 | Yes |
+| Rover: Cargo bed | 0 | 4 | 8 | 12 | 17 | Yes |
+| Rover: Boost | 0 | 3 | 7 | 11 | 15 | Yes |
 
-- The rover's three tracks each change their own parts, also in the next build.
 - **Squishers:** the one at the base and the sell pads of the regions always have the same look. The ones in the regions are smaller. From a crank crusher, to a flywheel with a belt, a boiler with chimneys, rams with floating rings, and four claws around a spinning core with cubes that circle it. The roof, the press and the sign stay at the same height.
-- **Glow** has the color of the item, or the one the player chose for the visor. The squishers use the visor's. Gold, green, scanner blue and warning red-orange keep their meanings.
-- **A new look is a moment:** parts fly in and bolt on for about a second, with a soft flash, a sound, and the name of the look. It never stops walking or sweeping. A tap on the name, Enter or Esc skips it. If the player can't see the item, or a menu is open, it waits until they can. Buying many levels at once plays one moment, for the best look. A new tool keeps its own unlock moment instead. Loading a save never plays any. With reduced motion the new look is just there, with its name.
-- **Shop:** shows the look now, a picture of the next one, and how many levels it takes.
+- **Tools:** each tool is one look and keeps its own color. Halfway to the next tool, at level 5, 15, 25 and 35, it gets one small extra part, with a message but no name.
+- **Backpack:** a can on a stick, then a pipe frame with a bedroll, two chimneys, two wings with lines of light, and four claw arms with a core below. The two tanks and the gauge stay.
+- **Boots:** taped rags, steel toes, clean ones with a sole that bends up, glowing soles with back fins, and rings that float around the ankles.
+- **Golem:** tape and a bent pipe, then a rolled tarp and shoulder plates, two chimneys with lamps, a floating ring around its top, and a core over its bin held by four claws. Its face, colors and the thing on its head stay free.
+- **Rover:** each track changes its own parts. Engine: wheels, mudguards, bumper and the engine. Cargo bed: the sides, then a rack, side wings, and four claws. Boost: pipes, a tank with chimneys, a jet, and a big turbine. The paint stays readable.
+- **Windmill:** a crooked pole, a lattice tower with six blades, and three legs with a core and light along the blades. Windmills the player builds have the same look. **Magnet Arm:** clean, with a small lamp.
+- **Glow** has the color of the item, or the one the player chose for the visor. The squishers, rover and windmills use the visor's, tools their own color, and the golem its eyes. Gold, green, scanner blue and warning red-orange keep their meanings.
+- **A new look is a moment:** parts fly in and bolt on for about a second, with a soft flash, a sound, and the name of the look. It never stops walking or sweeping. A tap on the name, Enter or Esc skips it. If the player can't see the item, or a menu is open, it waits until they can. Buying many levels at once plays one moment, for the best look. Two different ones wait for each other. In first person, the ones on the astronaut wait until the player zooms out. A new tool keeps its own unlock moment instead. Loading a save never plays any. With reduced motion the new look is just there, with its name.
+- **Shop and Garage:** show the look now, a picture of the next one, and how many levels it takes.
 - **Checking:** `?looks` in the address adds buttons that step through the looks without changing the game, and a sheet with all of them side by side, also as black outlines.
 
 ## Vehicles
@@ -348,7 +356,7 @@ The player builds vehicles from parts found in the junk, at the Garage beside th
 | Vehicle | For | Arrives | State |
 | --- | --- | --- | --- |
 | Junk rover | Racing between regions, with a bed that carries more | Early in Scrap Canyon | Built |
-| Vacuum truck | Clearing wide fields while driving | Partway through Car Graveyard | Next build |
+| Vacuum truck | Clearing wide fields while driving | Partway through Car Graveyard | Yes |
 | Digger mech | Cars, chunks, and the core of Junk Mountain, in giant bites | Early in Junk Mountain | The build after that |
 
 - **Parts:** each part lies in one pile of its region. That pile glints, and the map shows it once the region is open. It is never pure luck: after a set number of clear patches there, the part turns up anyway. Patches cleared by the golem or machines count too.
@@ -363,9 +371,9 @@ The player builds vehicles from parts found in the junk, at the Garage beside th
 - **Rules:** a vehicle is a circle on the ground, so it never flips over. It slides along rocks, small junk never stops it, it fits between all rocks, and it reaches every sell pad. Suspension, bounce and tilt are only for show. Driving onto a sell pad sells the load.
 - **Junk rover:** costs 30M cubes, drives 600 (the best Boots walk 210), and reaches the far side in about 30 seconds. The boost is 1.5x for 3 seconds and refills in 6.
 
-| Upgrade | Levels | From, to | First and last price | New looks |
+| Upgrade | Levels | From, to | First and last price | Changes (see The look ladder) |
 | --- | --- | --- | --- | --- |
-| Engine | 19 | 600, 733 | 30M, 470T | Bigger engine and wheels, then six wheels |
+| Engine | 19 | 600, 733 | 30M, 470T | Engine and wheels, then six wheels |
 | Cargo bed | 20 | 30%, 106% more room while driving | 42M, 290T | Higher sides, a rack, drums |
 | Boost | 18 | 1.5x, 2x | 75M, 570T | More and bigger exhaust pipes |
 
@@ -613,7 +621,12 @@ Avoid:
   - Five shared looks, from Scrap to Legendary, with a moment for each new one. It is now a rule for everything that can be upgraded.
   - The squisher at the base and the sell pads go up it with Sell value. This replaces the gold rings on the mast. Region pads are now small squishers on four legs.
   - The art direction allows shiny metal on a few parts.
-  - Still to come, build 2: tools, golem, Backpack, Boots, rover, Windmill and Magnet Arm.
+  - Still to come, build 2: tools, golem, Backpack, Boots, rover, Windmill and Magnet Arm. Done, see below.
+- 2027-01-02: The look ladder, build 2 of 2. Every upgrade in the game is now on it:
+  - Five looks for the Backpack, Boots, golem and each of the rover's three tracks, three for the Windmill, one for the Magnet Arm. Each tool is one look, with one extra part halfway to the next.
+  - Boots change at levels 2, 4, 6 and 8, instead of 4 and 8. The rover's tracks have five looks instead of four. Windmills the player builds look like the ones from the Shop.
+  - A new look of the golem or rover waits until the player sees it.
+  - The astronaut puts the tool down in the character creator, because the bigger ones hid it.
 
 ## Known bugs
 

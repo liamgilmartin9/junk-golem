@@ -49,8 +49,7 @@ function start3d(){
 
   makeCleaning(copies);resetPatches();
   makePlayer();makeGolem();makeShip();
-  {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
-  MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
+  makeMills(copies);
   makeFactory(copies);makeLadder(copies);makePads(copies);makeVehicles(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 

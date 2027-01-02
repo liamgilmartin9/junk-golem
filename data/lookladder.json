@@ -13,7 +13,10 @@
     "golem": { "scrap": 0, "salvaged": 10, "refined": 20, "advanced": 30, "legendary": 40 },
     "wheels": { "scrap": 0, "salvaged": 2, "refined": 4, "advanced": 6, "legendary": 8 },
     "wind": { "scrap": 1, "refined": 2, "legendary": 3 },
-    "magnet": { "refined": 1 }
+    "magnet": { "refined": 1 },
+    "rover.speed": { "scrap": 0, "salvaged": 4, "refined": 8, "advanced": 12, "legendary": 16 },
+    "rover.cargo": { "scrap": 0, "salvaged": 4, "refined": 8, "advanced": 12, "legendary": 17 },
+    "rover.power": { "scrap": 0, "salvaged": 3, "refined": 7, "advanced": 11, "legendary": 15 }
   },
   "tierUp": { "seconds": 1, "nameSeconds": 1.9, "within": 620, "flyFrom": 130 },
   "particles": { "most": 24, "within": 900 },

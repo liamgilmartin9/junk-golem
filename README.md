@@ -48,8 +48,10 @@ Your gear (you keep it on every planet):
 
 - Tool power, 44 levels: more junk in every bite. At level 10, 20, 30 and 40 you get a new tool (Scoop, Compactor arm, Junk blaster, Vacuum) and the next region opens.
 - Backpack, 40 levels: carry more.
-- Sell value, 31 levels: more cubes for the same junk. Your squisher and sell pads get a new look at level 4, 10, 18 and 26, from Scrap to Legendary.
+- Sell value, 31 levels: more cubes for the same junk. Your squisher and sell pads change with it.
 - Boots, 8 levels: walk faster.
+
+Everything you upgrade goes through up to five looks: Scrap, Salvaged, Refined, Advanced and Legendary. The Shop and the Garage show the look now, the next one, and how many levels it takes.
 
 Your Junk Golem (comes along to every planet):
 
@@ -93,7 +95,7 @@ It's one file. Open `index.html` in a web browser. Progress saves in the browser
 
 - Add `?2d` to the address for the old view from above. It uses the same save.
 - Add `?stats` to see frames per second, draw calls and triangles.
-- Add `?looks` to step the squisher through its five looks without changing your game, or to see them all side by side.
+- Add `?looks` to step everything through its looks without changing your game, or to see them all side by side.
 
 ## Play it online
 

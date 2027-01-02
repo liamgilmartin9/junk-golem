@@ -42,8 +42,6 @@ const JUNK_SHAPES={
   ]),
 };
 
-const millPole=()=>join([[tube(3,6,130,8),'#a9a294',[0,65,0]],[boxShape(20,10,10),'#7d6a58',[3,130,0]]]);
-const millBlades=()=>join([[tube(5,5,6,8),'#7d6a58',[0,0,0],[0,0,FLAT]],...[0,1,2].map(i=>{const a=i*Math.PI*2/3;return[boxShape(2,48,11),'#d2ccbd',[0,Math.cos(a)*27,Math.sin(a)*27],[a,0,0]]})]);
 const sproutShape=()=>join([[new THREE.ConeGeometry(3,11,4),'#5f8f4a',[0,5.5,0],[0,0,.15]],[new THREE.ConeGeometry(2.5,8,4),'#6fae4f',[4,4,2],[0,0,-.3]]]);
 const treeShape=()=>join([[tube(3,4,22,6),'#7d6a58',[0,11,0]],[new THREE.ConeGeometry(18,34,7),'#4f8a44',[0,36,0]],[new THREE.ConeGeometry(13,26,7),'#5f9a4c',[0,54,0]]]);
 

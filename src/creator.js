@@ -72,7 +72,7 @@ function drawStudio(dt){
   if(!view.studio)makeStudio();
   const s=view.studio,{who,look}=making,{width,height,renderer}=view,{camera}=s;
   if(s.shown!==look){
-    const figure=who==='golem'?golemFigure(look,G.save):who==='astronaut'?astronautFigure(look,G.save):VEHICLE_FIGURES[who]({...G.save.vehicles[who],look});
+    const figure=who==='golem'?golemFigure(look,lookGoal('golem')):who==='astronaut'?astronautFigure(look,{...gearGoal(),tool:0,part:false}):VEHICLE_FIGURES[who]({look},vehicleTiers(who));
     if(s.mesh)dressFigure(s.mesh,figure);else s.mesh=makeFigure(s.scene,figure);
     s.shown=look;
     s.mesh.geometry.computeBoundingBox();const {min,max}=s.mesh.geometry.boundingBox; // so tall ears and big tools fit in the picture
@@ -80,6 +80,7 @@ function drawStudio(dt){
   }
   s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!feel.calm)studioTurn+=dt*.55;
   s.mesh.rotation.y=studioTurn;
+  paintFigure(s.mesh,dt,{glow:DATA.looks.glows[who==='golem'?look.eyes:who==='astronaut'?look.visor:G.save.look.visor].color,tier:2,time:s.time,up:[0,1,0]});
   const walk={far:0,swing:0};
   if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:2,blink:blinkAt(s.time)});
   else if(who!=='astronaut')poseVehicle(s.mesh,{...newWobble(),tipSpeed:feel.calm?0:Math.sin(s.time*5)*1.6},0);
