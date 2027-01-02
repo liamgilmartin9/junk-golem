@@ -55,7 +55,7 @@ Milestones 1–5, A and B are done, and so is the astronaut player with the Junk
 
 - **A. Pacing and economy rebalance, with a run simulator (done).** Tune prices, values, and junk counts in `data/*.json` on the current map and tools.
 - **B. Round planet map with regions (done; balance for the longer walks comes in its own build).** Walk all the way around Rusty; regions replace the five strip zones; old saves move over.
-- **C. Longer tool ladder.** The income and tools build (1 of 2) already has the compactor arm, junk blaster and vacuum as tools that sweep wider and stronger, with regions gated by tool power. Still to come: their special powers (crushing, cooldown, heat) and rideable diggers.
+- **C. Longer tool ladder.** The income and tools build (1 of 2) already has the compactor arm, junk blaster and vacuum as tools that sweep wider and stronger, with regions gated by tool power. Still to come: their special powers (crushing, cooldown, heat). Vehicles replace the rideable diggers, in three builds: 1, the Garage, parts and the junk rover, is done. 2 is the vacuum truck, and 3 the digger mech with the core of Junk Mountain.
 - **D. Buried past reveal and log fragments.** Ruins under the junk, fragments in the log, and the surface part of Restoration %. The life part joins the meter when samples are built (proposed).
 - **E. Automation.** Build 1 of 2 is done, before C and D at the owner's request: extractors, tier 1 belts, compactors, windmills, a power grid that trips, and the Production screen. Build 2: faster belts, sorter, smelter, the golem as foreman, extra golems. Splitters and drones with routes stay in the plan.
 

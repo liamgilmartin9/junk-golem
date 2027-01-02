@@ -19,6 +19,9 @@ First you make your astronaut. Rusty's own people join the choices once you have
 | Buy the best thing on offer | Q, or the gold button | Gold button |
 | Hand a full load to your golem | G, or the button | Button that appears |
 | Build a sell pad | E on its spot, or the button | Button that appears |
+| Open the Garage, get in and out of a vehicle | E | Button that appears, Exit button |
+| Drive | W A S D, and Shift to boost | Joystick, and the Boost button |
+| Call your vehicle, put a stuck one on free ground | C, R, or the button | Call and Reset buttons |
 | Build | B, or the Build button | Build button |
 | Production | P, or the Production button | Production button |
 | Free the mouse, close a menu | Esc | |
@@ -32,6 +35,7 @@ First you make your astronaut. Rusty's own people join the choices once you have
 - Under your cubes you see how many you make a minute. Junk in every next region is worth more.
 - Spend cubes in the Shop on upgrades. At your base, the Shop also lets you change your astronaut and restyle your golem, for free.
 - Settings, at the bottom of the Shop, has screen shake, sound volume and reduced motion. On an iPhone, switch silent mode off to hear the sounds.
+- A pile that glints hides a part. Find all parts of a vehicle, and build it in the Garage next to your base. The junk rover is about three times as fast as your best boots, its bed carries extra junk, and your golem rides along.
 - From the third region on you can build machines that do the digging (see below).
 - Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each new tool opens the next one.
 - The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
@@ -135,6 +139,7 @@ Good to know:
 - `data/junk.json`: junk types: which tool they need, size, metal.
 - `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, layers, what their junk is worth, sell pads, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
 - `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
+- `data/vehicles.json`: where the Garage stands, which part lies in which region and after how many clear patches it turns up, and for each vehicle its price, steering, boost and upgrades. `camera` says how far back the camera goes while driving.
 - `data/automation.json`: machines and belts: costs, rates, power, when building opens, how far you can build, and the limits.
 - `data/bots.json`: how the astronaut and the golem move, reach and work.
 - `data/looks.json`: what there is to choose from in both creators: colors, glows, body shapes, helmets, and the looks everyone starts with.

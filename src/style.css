@@ -173,7 +173,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #partDots i{position:absolute;width:12px;height:12px;margin:-6px;background:#fff6df;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 1px #16231d)}
 #rideDot{position:absolute;width:8px;height:6px;margin:-3px -4px;border-radius:2px;background:#cfae7e;border:1.5px solid #16231d;display:none}
 #acts #useBtn{background:var(--ink);font-size:16px}
-#callBtn,#resetBtn{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hud) + 58px);align-items:center;gap:8px;padding:0 12px;min-height:44px;font-size:14px;color:var(--ink);background:#16231de0;border:1.5px solid #fff5;pointer-events:auto;touch-action:manipulation}
+#callBtn,#resetBtn{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hud) + 49px);align-items:center;gap:8px;padding:0 12px;min-height:44px;font-size:14px;color:var(--ink);background:#16231de0;border:1.5px solid #fff5;pointer-events:auto;touch-action:manipulation}
 #callBtn.on,.driving #resetBtn{display:flex}
 .building #callBtn,.building #resetBtn{display:none}
 .touch #callBtn kbd,.touch #resetBtn kbd{display:none}

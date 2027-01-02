@@ -19,9 +19,9 @@
       "turningSpeed": 0.35,
       "boost": { "seconds": 3, "refillSeconds": 6, "startsAt": 0.25 },
       "tracks": {
-        "speed": { "name": "Engine", "levels": 20, "start": 600, "each": 7, "costs": { "first": 30000000, "grows": 2.51 } },
+        "speed": { "name": "Engine", "levels": 19, "start": 600, "each": 7, "costs": { "first": 30000000, "grows": 2.51 } },
         "cargo": { "name": "Cargo bed", "levels": 20, "start": 0.3, "times": 1.065, "costs": { "first": 42000000, "grows": 2.29 } },
-        "power": { "name": "Boost", "levels": 20, "start": 1.5, "each": 0.025, "costs": { "first": 75000000, "grows": 2.54 } }
+        "power": { "name": "Boost", "levels": 18, "start": 1.5, "each": 0.028, "costs": { "first": 75000000, "grows": 2.54 } }
       }
     }
   },

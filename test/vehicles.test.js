@@ -147,6 +147,13 @@ test('garage: three upgrades for each vehicle, each paid for and each level bett
   assert.equal(trackProblem(DATA, made(), 'rover', 'speed'), 'notBuilt');
 });
 
+test('garage: every level can be paid with the most cubes anyone can have', () => {
+  for (const [id, { tracks }] of Object.entries(DATA.vehicles.kinds)) for (const [track, { levels }] of Object.entries(tracks)) {
+    const cost = trackCost(DATA, { vehicles: { [id]: { [track]: levels - 1 } } }, id, track);
+    assert.ok(cost < 1e15, `${track}: ${cost}`);
+  }
+});
+
 test('garage: nothing can be built where it stands', () => {
   assert.equal(squareProblem(DATA, { ...made(), junk: NEW.junk }, 'belt', squareAt(DATA, garagePlace(DATA).at)), 'base');
 });

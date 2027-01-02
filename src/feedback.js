@@ -7,7 +7,8 @@ function burst(at,c,n){const frame=frameAt(at);for(let i=0;i<n&&parts.length<160
 
 function hud(){
   $('cubes').textContent=$('cubes2').textContent=shortNumber(G.save.cubes);
-  $('belly').textContent=shortNumber(looseJunk(DATA,G.save))+'/'+shortNumber(cap());
+  const {driving,slots}=G.save; // while driving it shows everything on board, with the room in the bed
+  $('packName').textContent=driving?'Load':'Pack';$('belly').textContent=driving?shortNumber(slots)+'/'+shortNumber(carryLimit(DATA,G.save)):shortNumber(looseJunk(DATA,G.save))+'/'+shortNumber(cap());
   const cubes=cubesOnBack(DATA,G.save),most=DATA.cleaning.pack.cubes;
   $('load').innerHTML=Array.from({length:most},(_,i)=>'<i'+(i<cubes?' class="f"':'')+'></i>').join('');
   $('pct').textContent=percentText(planetFraction(G));

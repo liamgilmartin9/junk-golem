@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { garagePlace } from '../src/logic/garage-place.js';
 import { BASE_FRAME, distanceBetween, moveFrame, savedPlace } from '../src/logic/planet.js';
+import { carryLimit } from '../src/logic/belly.js';
+import { shortNumber } from '../src/logic/numbers.js';
 import { zoomDistance } from '../src/logic/camera.js';
 import { DATA } from './helpers/data.js';
 import { LAYOUT, MIDDLE, loadGame, makeSave, movedFrom, on } from './helpers/load-game.js';
@@ -86,6 +88,12 @@ test('the rover is painted in its own creator, and the look is saved with it', (
   game.choose({ part: 'paint', pick: 'dusk' }); game.choose({ part: 'decal', pick: 'bolt' }); game.choose({ part: 'ornament', pick: 'cone' }); game.run(0.2); game.click('creatorDone');
   const saved = game.save().vehicles.rover.look; assert.deepEqual([saved.paint, saved.decal, saved.ornament], ['dusk', 'bolt', 'cone']);
   assert.equal(loadGame({ save: game.save() }).see().game.save.vehicles.rover.look.ornament, 'cone');
+});
+
+test('the screen shows the whole load while driving, with the room in the bed', () => {
+  const save = inside({ slots: 30, cargo: 30 }), game = loadGame({ save }); game.run(0.1);
+  assert.equal(game.text('belly'), `30/${shortNumber(carryLimit(DATA, save))}`); assert.equal(game.text('packName'), 'Load');
+  game.key('e', true); game.run(0.1); assert.equal(game.text('packName'), 'Pack'); assert.notEqual(game.text('belly'), `30/${shortNumber(carryLimit(DATA, save))}`);
 });
 
 test('a save made while driving opens in the seat, at the same place', () => {
