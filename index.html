@@ -115,8 +115,16 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 #aimText{position:absolute;left:50%;top:calc(50% - 54px);transform:translateX(-50%);white-space:nowrap;padding:3px 12px;border-radius:10px;background:#16231dee}
 #aimText:empty{display:none}
 #aimAt.away #aim{opacity:0}
-#home{position:absolute;left:50%;top:var(--hud);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;color:var(--acc);text-shadow:0 1px 3px #000}
+#home{position:absolute;left:50%;top:var(--hud);transform:translateX(-50%);display:none;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px 0 6px;border-radius:13px;background:#16231dd9;font-size:13px;line-height:1.15;text-align:left;white-space:nowrap;color:var(--acc);pointer-events:auto;touch-action:manipulation}
 #home.on{display:flex}
+#home svg{flex:none;width:34px;height:34px}
+#home span>span,#home b{display:block}
+#home b{font-size:15px;color:var(--ink)}
+#home.small{font-size:12px;background:#16231da6}#home.small svg{width:24px;height:24px}#home.small b{font-size:13px}
+.touch #home kbd{display:none}
+/* on a phone it stands between the small map and the tool */
+@media(max-width:599px){#home{left:calc(50% - 25px)}}
+@media(max-width:374px){#home{flex-direction:column;gap:0;padding:2px 5px;text-align:center}#home svg,#home.small svg{width:22px;height:22px}#home b{font-size:13px}}
 #homeArrow{fill:var(--acc);stroke:#16231d;stroke-width:1.5}
 #useText{align-self:center;white-space:nowrap;display:none;padding:4px 12px;border-radius:10px;background:#16231dcc}
 #useText.on{display:block}
@@ -315,7 +323,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
     <div id="hud3">
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
-      <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
+      <button id="home" type="button" aria-label="Turn to face home"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span><span id="homeText">Home</span><b id="homeTime"></b></span><kbd>H</kbd></button>
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
       <div id="acts"><div id="useText"></div><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
@@ -362,6 +370,9 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 <div class="over" id="settings">
   <div class="sheet" role="dialog" aria-label="Settings">
     <div class="top"><h2>Settings</h2><button class="ghost" id="closeSettings" type="button">Close</button></div>
+    <h3>Camera</h3>
+    <label class="row"><span class="t"><span class="n">Follow me</span><span class="d">Turns the camera by itself while you move</span></span><input id="followBox" type="checkbox"></label>
+    <label class="row"><span class="t n">Follow speed</span><input id="followSlider" type="range" min="50" max="150" step="10"><span class="much" id="followText"></span></label>
     <h3>Feel</h3>
     <label class="row"><span class="t n">Screen shake</span><input id="shakeSlider" type="range" min="0" max="100" step="5"><span class="much" id="shakeText"></span></label>
     <label class="row"><span class="t n">Sound volume</span><input id="volumeSlider" type="range" min="0" max="100" step="5"><span class="much" id="volumeText"></span></label>
@@ -447,7 +458,7 @@ const DATA={
 "automation":{"unlockRegion":2,"pieces":{"extractor":{"name":"Extractor","cost":1200,"uses":4,"perMinute":8,"reach":300,"fewestJunk":12},"belt":{"name":"Belt","cost":20,"perMinute":40},"compactor":{"name":"Compactor","cost":1500,"uses":6,"perMinute":24},"windmill":{"name":"Windmill","cost":500,"makes":10}},"priceByRegion":[1,1000,10000,5000000,1000000000],"digsByRegion":[30,2500,100000,7500000,220000000],"shopWindmillMakes":4,"grid":{"squares":160},"room":{"aroundRocks":24,"machineRadius":20},"range":{"base":3000,"pieces":1200},"limits":{"machines":40,"belts":300},"notice":{"backedUp":3,"starved":10,"remember":4},"measure":{"everySeconds":5,"itemsOver":60,"cubesOver":300}},
 "bots":{"player":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"companion":{"reach":8,"bodyRadius":12,"turnSpeed":9,"dropOffRadius":40,"grabSeconds":0.3,"workRadius":520,"leash":3200,"leaveForPlayer":90,"follow":{"distance":62,"side":-125,"slack":55,"hurry":1.3},"lookAhead":320,"roomAroundRocks":14,"stuckSeconds":2.5,"climbSeconds":2}},
 "cleaning":{"pack":{"cubes":3},"sweep":{"holdSeconds":0.18,"eager":0.8,"farthestFromHome":260},"layers":{"lastShare":0.5},"patches":{"perRegion":30,"lastPieces":3},"worth":{"junkPerCube":100},"mostCubes":999999999999999,"milestones":[{"percent":10,"what":"belly","times":1.1},{"percent":25,"what":"squish","times":1.1},{"percent":40,"what":"golem","times":1.1},{"percent":50,"what":"belly","times":1.25},{"percent":75,"what":"squish","times":1.1},{"percent":90,"what":"golem","times":1.25},{"percent":100,"what":"belly","times":1.1}],"pads":{"radius":58,"buildWithin":190,"clearAround":90},"haul":{"nearby":260,"grabs":30},"income":{"overSeconds":60,"leastSeconds":10},"chain":{"pauseSeconds":0.8,"pitchSteps":[0,2,4,7,9,12,14,16,19,21,24]}},
-"feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2,"unlock":{"seconds":4.2,"turnsPerSecond":0.45,"growSeconds":0.45},"rise":{"seconds":0.5,"lowest":0.5,"smallest":0.6},"settings":{"shake":1,"volume":0.7},"shake":{"pickup":14,"crunch":75,"patch":95,"most":130,"stiffness":420,"damping":24},"pickup":{"flySeconds":0.32,"stretch":0.45,"packBounce":0.28,"dust":4},"bloom":{"seconds":0.55,"spreadPerSecond":260,"ringSeconds":0.9,"soilSize":1.8,"grassSize":2.5},"notes":{"can":660,"box":300,"tire":190,"bike":520,"car":150,"chunk":98},"glow":{"height":80,"width":6,"within":1600}},
+"feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2,"unlock":{"seconds":4.2,"turnsPerSecond":0.45,"growSeconds":0.45},"rise":{"seconds":0.5,"lowest":0.5,"smallest":0.6},"settings":{"shake":1,"volume":0.7,"follow":true,"followSpeed":1},"shake":{"pickup":14,"crunch":75,"patch":95,"most":130,"stiffness":420,"damping":24},"pickup":{"flySeconds":0.32,"stretch":0.45,"packBounce":0.28,"dust":4},"bloom":{"seconds":0.55,"spreadPerSecond":260,"ringSeconds":0.9,"soilSize":1.8,"grassSize":2.5},"notes":{"can":660,"box":300,"tire":190,"bike":520,"car":150,"chunk":98},"glow":{"height":80,"width":6,"within":1600}},
 "junk":{"types":{"can":{"tier":0,"radius":9,"metal":true},"box":{"tier":1,"radius":14,"metal":false},"tire":{"tier":2,"radius":15,"metal":true},"bike":{"tier":2,"radius":18,"metal":true},"car":{"tier":3,"radius":30,"metal":true},"chunk":{"tier":4,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
 "lookladder":{"tiers":[{"id":"scrap","name":"Scrap","turnsPerSecond":0.22,"jerk":1,"pressSeconds":0.75,"halo":0,"sparks":3,"steam":0,"motes":0,"hum":null},{"id":"salvaged","name":"Salvaged","turnsPerSecond":0.3,"jerk":0.4,"pressSeconds":0.6,"halo":0,"sparks":0,"steam":0,"motes":0,"hum":null},{"id":"refined","name":"Refined","turnsPerSecond":0.35,"jerk":0,"pressSeconds":0.5,"halo":0.16,"sparks":0,"steam":6,"motes":0,"hum":null},{"id":"advanced","name":"Advanced","turnsPerSecond":0.3,"jerk":0,"pressSeconds":0.42,"halo":0.2,"sparks":0,"steam":0,"motes":0,"hum":{"pitch":65,"loud":0.05}},{"id":"legendary","name":"Legendary","turnsPerSecond":0.4,"jerk":0,"pressSeconds":0.36,"halo":0.27,"sparks":0,"steam":0,"motes":12,"hum":{"pitch":82,"loud":0.07}}],"items":{"scoop":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"belly":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"squish":{"scrap":0,"salvaged":4,"refined":10,"advanced":18,"legendary":26},"golem":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"wheels":{"scrap":0,"salvaged":2,"refined":4,"advanced":6,"legendary":8},"wind":{"scrap":1,"refined":2,"legendary":3},"magnet":{"refined":1},"rover.speed":{"scrap":0,"salvaged":4,"refined":8,"advanced":12,"legendary":16},"rover.cargo":{"scrap":0,"salvaged":4,"refined":8,"advanced":12,"legendary":17},"rover.power":{"scrap":0,"salvaged":3,"refined":7,"advanced":11,"legendary":15}},"tierUp":{"seconds":1,"nameSeconds":1.9,"within":620,"flyFrom":130},"particles":{"most":24,"within":900},"pictures":{"size":128}},
 "looks":{"colors":{"bone":{"name":"Bone","color":"#eee4cf"},"sand":{"name":"Sand","color":"#cfae7e"},"straw":{"name":"Straw","color":"#c9a75a"},"clay":{"name":"Clay","color":"#b5694a"},"rose":{"name":"Dusty rose","color":"#c48a86"},"plum":{"name":"Plum","color":"#7d4f63"},"cocoa":{"name":"Cocoa","color":"#6b4636"},"olive":{"name":"Olive","color":"#7b7c4e"},"lagoon":{"name":"Lagoon","color":"#4b8b8a"},"slate":{"name":"Slate","color":"#5c7086"},"dusk":{"name":"Dusk","color":"#77709c"},"coal":{"name":"Coal","color":"#47464a"}},"glows":{"amber":{"name":"Amber","color":"#ffb04f"},"cream":{"name":"Cream","color":"#fff0c4"},"pink":{"name":"Pink","color":"#ff9bb0"},"lilac":{"name":"Lilac","color":"#bb9cff"},"blue":{"name":"Deep blue","color":"#6f92ff"}},"astronaut":{"start":{"species":"nubbin","body":"round","primary":"bone","secondary":"clay","accent":"lagoon","helmet":"bubble","visor":"amber","backpack":"tanks"},"body":{"round":{"name":"Round","width":1.1,"height":0.95,"limbs":1},"sturdy":{"name":"Sturdy","width":1.2,"height":1.02,"limbs":1.25},"slim":{"name":"Slim","width":0.88,"height":1.14,"limbs":0.86}},"helmet":{"bubble":{"name":"Bubble"},"porthole":{"name":"Porthole"},"crest":{"name":"Crest"}},"backpack":{"tanks":{"name":"Twin tanks"},"trunk":{"name":"Trunk and bedroll"}}},"golem":{"start":{"body":"washer","paint":"straw","trim":"slate","eyes":"cream","extra":"antenna"},"body":{"washer":{"name":"Washing machine"},"drum":{"name":"Oil drum"},"telly":{"name":"Old TV"}},"extra":{"none":{"name":"Nothing"},"antenna":{"name":"Antenna"},"cone":{"name":"Traffic cone"},"flag":{"name":"Little flag"}}},"rover":{"start":{"paint":"clay","trim":"bone","decal":"stripe","ornament":"golem"},"decal":{"none":{"name":"Nothing"},"stripe":{"name":"Racing stripe"},"star":{"name":"Star"},"bolt":{"name":"Lightning"}},"ornament":{"none":{"name":"Nothing"},"golem":{"name":"Bobblehead golem"},"cone":{"name":"Traffic cone"},"flag":{"name":"Flag"}}}},
@@ -456,8 +467,8 @@ const DATA={
 "species":{"nubbin":{"name":"Nubbin","status":"proposed","home":null,"about":"Small, round and hard to tip over.","width":1,"height":1,"arms":1,"head":{"size":1,"wide":1,"tall":1,"ears":"nubs","eyes":2},"hints":["bone","clay","lagoon","straw"]},"tinkerkin":{"name":"Tinkerkin","status":"proposed","home":"Rusty","about":"The people of Rusty. Long ears, long arms, always mending something.","width":0.86,"height":1.16,"arms":1.25,"head":{"size":0.92,"wide":1.16,"tall":0.92,"ears":"long","eyes":3},"hints":["sand","cocoa","olive","plum"]}},
 "tools":{"levelsEach":10,"newPartAfter":5,"tiers":[{"name":"Your hands","short":"Hands","color":"#e8dcc0","degrees":60,"range":85,"speed":150,"atOnce":3,"bites":4,"bits":"dust","hum":{"pitch":420,"shape":"none","note":0}},{"name":"Scoop","short":"Scoop","color":"#d98a4b","degrees":75,"range":115,"speed":220,"atOnce":5,"bites":4.5,"bits":"grit","hum":{"pitch":620,"shape":"triangle","note":82}},{"name":"Compactor arm","short":"Arm","color":"#c95f8f","degrees":90,"range":145,"speed":290,"atOnce":7,"bites":5,"bits":"blocks","hum":{"pitch":340,"shape":"square","note":55}},{"name":"Junk blaster","short":"Blaster","color":"#8d6bd6","degrees":105,"range":175,"speed":370,"atOnce":10,"bites":5.5,"bits":"rings","hum":{"pitch":900,"shape":"sawtooth","note":110}},{"name":"Vacuum","short":"Vacuum","color":"#3fa7b5","degrees":120,"range":205,"speed":450,"atOnce":14,"bites":6,"bits":"stream","hum":{"pitch":1300,"shape":"sawtooth","note":165}}]},
 "upgrades":{"steps":{"most":1.3,"every":10,"big":3},"scoop":{"name":"Tool power","levels":44,"start":3,"costs":{"first":2,"grows":[1.6,2.04,2.44,2.12,3.94]}},"belly":{"name":"Backpack","levels":40,"start":50,"costs":{"first":1,"grows":[2,2.3,1.9,2.45]}},"squish":{"name":"Sell value","levels":31,"start":1,"costs":{"first":19,"grows":[1.84,3.3,3.12,3.58]}},"golem":{"name":"Golem power","levels":40,"start":150,"speed":{"start":110,"each":2.5},"costs":{"first":10,"grows":[2,2.3,1.9,2.3]}},"wheels":{"name":"Boots","levels":8,"start":130,"each":10,"costs":{"first":60,"grows":[9]}},"wind":{"name":"Windmill","levels":3,"cubesPerSecond":[0,2,200,20000],"costs":{"first":2000,"grows":[300]}},"magnet":{"name":"Magnet Arm","levels":1,"range":130,"pullSpeed":180,"extraReach":6,"costs":{"first":50000,"grows":[1]}}},
-"vehicles":{"garage":{"x":-165,"y":110,"openWithin":105,"shed":{"x":-55,"y":40},"shedRadius":44,"clearAround":110,"parkAt":{"x":20,"y":95}},"enterWithin":80,"findSeed":11,"parts":{"wheels":{"name":"Balloon wheels","for":"rover","region":0,"patches":18},"engine":{"name":"Moped engine","for":"rover","region":1,"patches":12},"springs":{"name":"Mattress springs","for":"rover","region":1,"patches":25}},"kinds":{"rover":{"name":"Junk rover","about":"A bouncy moon buggy. Races between regions, and its bed carries extra junk.","cost":30000000,"radius":34,"turnSpeed":4.2,"speedUp":2.6,"slowDown":5,"turningSpeed":0.35,"boost":{"seconds":3,"refillSeconds":6,"startsAt":0.25},"tracks":{"speed":{"name":"Engine","levels":19,"start":600,"each":7,"costs":{"first":30000000,"grows":2.51}},"cargo":{"name":"Cargo bed","levels":20,"start":0.3,"times":1.065,"costs":{"first":42000000,"grows":2.29}},"power":{"name":"Boost","levels":18,"start":1.5,"each":0.028,"costs":{"first":75000000,"grows":2.54}}}}},"golem":{"hopOnWithin":160,"reach":190},"callFrom":130,"camera":{"pullBack":1.7,"widenDegrees":12,"smoothing":2.2}},
-"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"clean":{"soil":"#6e5238","grass":"#6fae4f","halfwaySky":"#e0d3b4","sky":"#a9cfe0","share":1,"fogFarther":1.45,"smoothing":1.2},"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60,"buildMode":{"zoom":60,"nearestZoom":30,"pitch":-0.75,"noteSeconds":2.6}}
+"vehicles":{"garage":{"x":-165,"y":110,"openWithin":105,"shed":{"x":-55,"y":40},"shedRadius":44,"clearAround":110,"parkAt":{"x":20,"y":95}},"enterWithin":80,"findSeed":11,"parts":{"wheels":{"name":"Balloon wheels","for":"rover","region":0,"patches":18},"engine":{"name":"Moped engine","for":"rover","region":1,"patches":12},"springs":{"name":"Mattress springs","for":"rover","region":1,"patches":25}},"kinds":{"rover":{"name":"Junk rover","about":"A bouncy moon buggy. Races between regions, and its bed carries extra junk.","cost":30000000,"radius":34,"turnSpeed":4.2,"speedUp":2.6,"slowDown":5,"turningSpeed":0.35,"boost":{"seconds":3,"refillSeconds":6,"startsAt":0.25},"tracks":{"speed":{"name":"Engine","levels":19,"start":600,"each":7,"costs":{"first":30000000,"grows":2.51}},"cargo":{"name":"Cargo bed","levels":20,"start":0.3,"times":1.065,"costs":{"first":42000000,"grows":2.29}},"power":{"name":"Boost","levels":18,"start":1.5,"each":0.028,"costs":{"first":75000000,"grows":2.54}}}}},"golem":{"hopOnWithin":160,"reach":190},"callFrom":130,"camera":{"pullBack":1.7,"widenDegrees":12,"smoothing":2.2,"follow":{"turnDegrees":60,"fastTurnDegrees":110,"startSmoothing":2,"stopSmoothing":6}}},
+"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"clean":{"soil":"#6e5238","grass":"#6fae4f","halfwaySky":"#e0d3b4","sky":"#a9cfe0","share":1,"fogFarther":1.45,"smoothing":1.2},"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"follow":{"turnDegrees":80,"mostDegrees":130,"sideCurve":2,"straightDegrees":10,"backDegrees":25,"deadZone":0.2,"startSmoothing":5,"stopSmoothing":14,"resumeSeconds":1.5,"easeInSeconds":1,"bump":{"touch":6,"mouse":12,"seconds":0.25},"sweep":{"touch":0.25,"mouse":0},"calmShare":0.6,"homeSeconds":0.5,"slider":{"least":0.5,"most":1.5}},"frontDegrees":60,"buildMode":{"zoom":60,"nearestZoom":30,"pitch":-0.75,"noteSeconds":2.6}}
 };
 
 /* ===== src/logic/random.js ===== */
@@ -488,6 +499,13 @@ function percentText(share) {
   if (percent >= 1 || percent <= 0) return (share < 1 ? Math.min(99, Math.floor(percent + 1e-9)) : 100) + '%';
   const digits = Math.min(6, 1 - Math.floor(Math.log10(percent)));
   return Number((Math.floor(percent * 10 ** digits + 1e-9) / 10 ** digits).toFixed(digits)).toFixed(digits).replace(/0+$/, '').replace(/\.$/, '') + '%';
+}
+
+/** A time in words: 40 s, 2 min, or 1 min 20 s. */
+function walkText(seconds) {
+  if (seconds < 59.5) return Math.max(1, Math.round(seconds)) + ' s';
+  const tens = Math.round(seconds / 10), rest = tens % 6 * 10;
+  return Math.floor(tens / 6) + ' min' + (rest ? ' ' + rest + ' s' : '');
 }
 
 /* ===== src/logic/planet.js ===== */
@@ -1704,12 +1722,15 @@ function chainPitch(data, { count }) {
 }
 
 /* ===== src/logic/settings.js ===== */
-/* How the game feels on this device: {shake: 0 to 1, volume: 0 to 1, calm: is motion reduced?}. Kept apart from the save. */
+/* How the game feels on this device: {shake: 0 to 1, volume: 0 to 1, calm: is motion reduced?, follow: does the camera turn by itself?, followSpeed: how fast, 1 is normal}. Kept apart from the save. */
 
 /** Complete settings from whatever was stored, or nothing. calm: what the device asks for, until the player chooses. */
 function readSettings(data, stored, calm = false) {
-  const start = data.feel.settings, share = (n, normal) => typeof n === 'number' && n >= 0 && n <= 1 ? n : normal;
-  return { shake: share(stored?.shake, start.shake), volume: share(stored?.volume, start.volume), calm: typeof stored?.calm === 'boolean' ? stored.calm : calm };
+  const start = data.feel.settings, { least, most } = data.view3d.follow.slider, speed = stored?.followSpeed, share = (n, normal) => typeof n === 'number' && n >= 0 && n <= 1 ? n : normal;
+  return {
+    shake: share(stored?.shake, start.shake), volume: share(stored?.volume, start.volume), calm: typeof stored?.calm === 'boolean' ? stored.calm : calm,
+    follow: typeof stored?.follow === 'boolean' ? stored.follow : start.follow, followSpeed: typeof speed === 'number' && speed >= least && speed <= most ? speed : start.followSpeed,
+  };
 }
 
 /** How much the picture may shake, from 0 to 1. */
@@ -1806,10 +1827,22 @@ function turnTowards(data, { player }, at, yaw) {
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
-/** How far to turn right to face the nearest SQUISH pad, from -π to π. null when no arrow is needed: the player carries nothing, or is on the pad. */
+/** What the Home arrow points to: {kind, at, radius: how close counts as there}, or null on a pad. kind is 'home' or 'pad' for the nearest SQUISH pad,
+    or 'spot' for the place of a new one, when there are cubes for it and room in the Backpack. */
+function homeTarget(data, game) {
+  const { player, save } = game, region = padToBuild(data, game);
+  if (region !== null && canCarry(data, save) && save.cubes >= data.rusty.regions[region].pad.cost && !atPadSpot(data, game, region)) return { kind: 'spot', at: padSpot(data, region).at, radius: data.cleaning.pads.buildWithin };
+  const pad = nearestPad(data, save, player.at);
+  return pad.away > pad.radius ? { kind: pad.region < 0 ? 'home' : 'pad', at: pad.at, radius: pad.radius } : null;
+}
+/** How far to turn right to face it, from -π to π, or null without an arrow. */
 function turnToHome(data, game, yaw) {
-  const pad = nearestPad(data, game.save, game.player.at);
-  return game.save.slots > 0 && pad.away > pad.radius ? turnTowards(data, game, pad.at, yaw) : null;
+  const target = homeTarget(data, game);
+  return target && turnTowards(data, game, target.at, yaw);
+}
+/** How many seconds it takes to get there, walking, or in the vehicle the player drives. */
+function secondsTo(data, { player, save }, { at, radius }) {
+  return Math.max(0, distanceBetween(data, player.at, at) - radius) / (save.driving ? topSpeed(data, save, save.driving) : bootSpeed(data, save));
 }
 
 /** Is the player close enough to its base to use it? */
@@ -1955,6 +1988,65 @@ function moveCamera(data, camera, { player, look, zoom, pull, round, boxes }, dt
   const share = ease(camera.share, free, free < camera.share ? c.pullInSmoothing : c.letOutSmoothing, dt);
   const part = k => head[k] + (orbit.at[k] - head[k]) * share;
   return { x, y, distance, lift, liftGoal, share, lookPitch, at: { x: part('x'), y: Math.max(c.padding, part('y')), z: part('z') }, yaw: orbit.yaw, pitch: orbit.pitch };
+}
+
+/* ===== src/logic/camera-follow.js ===== */
+/* The camera turns by itself, so walking never needs a hand on it. Only to the left and right: up and down stay as the player chose.
+   How fast it turns depends on how far to the side the player pushes. The move is always relative to the camera, so a push to
+   the side walks in a wide, steady circle until the player pushes ahead again.
+   The numbers are `follow` in data/view3d.json. A vehicle replaces some of them with `camera.follow` in data/vehicles.json.
+     follow: {rate: how fast it turns now, in radians a second, strength: from 0 to 1, how much it may turn while it eases back in,
+       wait: seconds until the player has let go of the camera long enough, hand: {x, y}: how far the player just moved it, in pixels,
+       swing: null, or how many seconds ago the camera began to swing home} */
+
+const newFollow = () => ({ rate: 0, strength: 0, wait: 0, hand: { x: 0, y: 0 }, swing: null });
+
+/** How far this move on the screen goes to the side, from -1 (left) to 1. 0 straight ahead, straight back, and for tiny pushes. */
+function pushAside({ backDegrees, deadZone, sideCurve, straightDegrees }, { x, y }) {
+  const size = Math.min(1, Math.hypot(x, y));
+  if (size <= deadZone) return 0;
+  const fromMiddle = Math.atan2(Math.abs(x), Math.abs(y)) / RADIANS, still = y > 0 ? backDegrees : straightDegrees; // 0 is straight ahead or back, 90 is sideways
+  const share = Math.max(0, (fromMiddle - still) / (90 - still));
+  return Math.sign(x) * Math.sin(share * Math.PI / 2) ** sideCurve * (size - deadZone) / (1 - deadZone);
+}
+
+/** The player moved the camera by this many pixels. That takes over at once, and stops a swing. Trembling fingers and tiny bumps of the mouse don't count. */
+function handMoved(data, follow, { dx, dy, mouse }) {
+  const { bump, resumeSeconds } = data.view3d.follow, hand = { x: follow.hand.x + dx, y: follow.hand.y + dy };
+  if (!dx && !dy || Math.hypot(hand.x, hand.y) < (mouse ? bump.mouse : bump.touch)) return { ...follow, hand };
+  return { rate: 0, strength: 0, wait: resumeSeconds, hand, swing: null };
+}
+
+const startSwing = follow => ({ ...follow, rate: 0, swing: 0 });
+
+/** Which share of the way home is left to go at this time of the swing. It starts and ends gently. */
+const swingLeft = share => 1 - share * share * (3 - 2 * share);
+
+/** The camera dt seconds later: {follow, yaw}.
+      move: the push on the screen, {x: right, y: back}. on: may it follow now? speed: as the player set it, 1 is normal
+      sweep: 'touch' or 'mouse' while sweeping with that. vehicle: in one, its speed as a share of its top speed
+      home: how far to turn right to face home, if there is a way to show. calm: is motion reduced? */
+function stepFollow(data, follow, { yaw, move, dt, on, speed, sweep = null, vehicle = null, home = null, calm = false }) {
+  const base = data.view3d.follow, n = vehicle === null ? base : { ...base, ...data.vehicles.camera.follow };
+  const fade = Math.exp(-dt / base.bump.seconds), hand = { x: follow.hand.x * fade, y: follow.hand.y * fade }, wait = Math.max(0, follow.wait - dt);
+
+  if (follow.swing !== null) {
+    const age = follow.swing + dt, still = { rate: 0, strength: 0, wait: 0, hand };
+    if (home === null) return { yaw, follow: { ...still, swing: null } };
+    if (calm || age >= base.homeSeconds) return { yaw: yaw + home, follow: { ...still, swing: null } };
+    return { yaw: yaw + home * (1 - swingLeft(age / base.homeSeconds) / swingLeft(follow.swing / base.homeSeconds)), follow: { ...still, swing: age } };
+  }
+
+  const most = !on || wait > 0 ? 0 : sweep ? base.sweep[sweep] : 1;
+  if (!most) return { yaw, follow: { rate: 0, strength: 0, wait, hand, swing: null } };
+  const strength = Math.min(most, follow.strength + dt / base.easeInSeconds);
+
+  const fastest = n.turnDegrees + ((n.fastTurnDegrees ?? n.turnDegrees) - n.turnDegrees) * Math.min(1, vehicle ?? 0);
+  const goal = pushAside(n, move) * strength * Math.min(n.mostDegrees, fastest * speed * (calm ? n.calmShare : 1)) * RADIANS;
+  const smoothing = Math.abs(goal) < Math.abs(follow.rate) ? n.stopSmoothing : n.startSmoothing, left = Math.exp(-smoothing * dt);
+  let rate = goal + (follow.rate - goal) * left;
+  if (!goal && Math.abs(rate) < 0.5 * RADIANS) rate = 0;
+  return { yaw: yaw + goal * dt + (follow.rate - goal) * (1 - left) / smoothing, follow: { rate, strength, wait, hand, swing: null } };
 }
 
 /* ===== src/logic/squish.js ===== */
@@ -2938,7 +3030,7 @@ function moveMapDots(){
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}
 
 /* ===== src/settings.js ===== */
-/* how the game feels on this device: shaking, sound and motion (src/logic/settings.js reads and checks them). Not part of the save. */
+/* how the game feels on this device: shaking, sound, motion and the camera (src/logic/settings.js reads and checks them). Not part of the save. */
 let feel=(()=>{
   let stored=null;try{stored=JSON.parse(localStorage.getItem('junk-golem-feel'))}catch(e){}
   return readSettings(DATA,stored,matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -2947,6 +3039,7 @@ function showSettings(){
   $('shakeSlider').value=Math.round(feel.shake*100);$('volumeSlider').value=Math.round(feel.volume*100);$('calmBox').checked=feel.calm;
   $('shakeText').textContent=feel.calm?'Off':Math.round(feel.shake*100)+'%';$('volumeText').textContent=feel.volume?Math.round(feel.volume*100)+'%':'Off';
   $('shakeSlider').disabled=feel.calm;
+  $('followBox').checked=feel.follow;$('followSlider').value=Math.round(feel.followSpeed*100);$('followText').textContent=Math.round(feel.followSpeed*100)+'%';$('followSlider').disabled=!feel.follow;
   document.body.classList.toggle('calm',feel.calm);
 }
 function changeFeel(change){
@@ -2957,9 +3050,12 @@ $('shakeSlider').oninput=()=>{changeFeel({shake:$('shakeSlider').value/100})};
 $('shakeSlider').onchange=()=>nudge(FEEL.shake.patch); // so you see what you chose
 $('volumeSlider').oninput=()=>{changeFeel({volume:$('volumeSlider').value/100});pickupSound('can')};
 $('calmBox').onchange=()=>changeFeel({calm:$('calmBox').checked});
+$('followBox').onchange=()=>changeFeel({follow:$('followBox').checked});
+$('followSlider').oninput=()=>changeFeel({followSpeed:$('followSlider').value/100});
 $('settingsBtn').onclick=()=>{showSettings();$('settings').classList.add('on')};
 $('closeSettings').onclick=()=>$('settings').classList.remove('on');
 $('settings').addEventListener('click',e=>{if(e.target.id==='settings')$('settings').classList.remove('on')});
+{const{least,most}=VIEW.follow.slider;$('followSlider').min=least*100;$('followSlider').max=most*100}
 showSettings();
 
 /* ===== src/sound.js ===== */
@@ -3298,7 +3394,7 @@ function buildPadHere(){
   G=next;const {at}=padSpot(DATA,z);toast('Sell pad built! Step on it to sell');padSound();burst(at,'#f2b632',24);nudge(FEEL.shake.crunch);hud();save();return true;
 }
 /* These work for a second finger too, while the first one sweeps. */
-for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide]]){
+for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide],['home',swingHome]]){
   let finger=null;const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault?.();finger=e.pointerId;b.setPointerCapture?.(e.pointerId)});
   b.addEventListener('pointerup',e=>{
@@ -3636,6 +3732,7 @@ function update(dt){
   sweeping=view3d?readSweep(dt):null;sweepSound(Boolean(sweeping));
   const input={move:view3d?readMove3d():readMove(),sweep:sweeping,boost:readBoost(),dt};
   if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
+  if(view3d)followPlayer(dt);
   updateFeedback(dt);keepProductionFresh(dt);keepIncomeFresh(dt);keepUnlock(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
   moveMapDots();
@@ -5673,6 +5770,7 @@ function drawBuild(dt){
    where the player looks, one move, how far the camera zooms, and whether to collect or sweep. */
 let look={yaw:0,pitch:VIEW.startPitch};
 let stick=null,lookFinger=null,pinch=null; // touch: fingers from newFinger; the stick also has a move, and pinch is two fingers
+let camFollow=newFollow(); // the camera turning by itself, see src/logic/camera-follow.js
 let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let boostHeld=false; // the Boost button. On a PC it is Shift
 const readBoost=()=>!menuOpen()&&!building&&(boostHeld||Boolean(keys.shift));
@@ -5683,9 +5781,19 @@ const MENUS=['creator','intro','shop','garage','settings','production','saves','
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
-function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null}
-function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
-const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
+function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null;camFollow=newFollow()}
+function lookBy(dx,dy,perPixel,mouse=false){camFollow=handMoved(DATA,camFollow,{dx,dy,mouse});look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
+const screenMove=()=>menuOpen()?{x:0,y:0}:stick?stick.move:moveFromKeys(keys);
+const readMove3d=()=>moveWhereLooking(screenMove(),look.yaw);
+/* Turns the camera by itself: behind the player while it moves, and towards home after a tap on the arrow. */
+function followPlayer(dt){
+  const{driving}=G.save,free=!menuOpen()&&!building;
+  const next=stepFollow(DATA,camFollow,{yaw:look.yaw,move:screenMove(),dt,on:feel.follow&&free&&!firstPerson(),speed:feel.followSpeed,calm:feel.calm,
+    sweep:sweeping&&(sweeping.free?'touch':'mouse'),vehicle:driving?G.drive.speed/topSpeed(DATA,G.save,driving):null,home:camFollow.swing!==null&&free?turnToHome(DATA,G,look.yaw):null});
+  camFollow=next.follow;if(next.yaw!==look.yaw)look={...look,yaw:next.yaw};
+}
+/* The Home arrow, or H */
+function swingHome(){if(!menuOpen()&&!building&&homeTarget(DATA,G))camFollow=startSwing(camFollow)}
 
 /* The save keeps whole zoom steps. zoomExact adds up smaller ones. */
 function zoomBy(change){
@@ -5730,8 +5838,8 @@ const dragToLook=()=>captureFailed&&!everCaptured;
 function showControls(){
   const touch=document.body.classList.contains('touch'),driving=Boolean(G?.save.driving);
   $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
-  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
-    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
+  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. H: turn home. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. H: turn home. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
     :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: use what is near.'
     :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
@@ -5778,7 +5886,7 @@ function startInput3d(){
       stick.x=e.clientX;stick.y=e.clientY;
       stick.move=moveFromDrag(stick.x-stick.ox,stick.y-stick.oy,FEEL.joystickRadius);maybePinch();
     }else if(lookFinger&&e.pointerId===lookFinger.id&&!captured){
-      lookBy(e.clientX-lookFinger.x,e.clientY-lookFinger.y,e.pointerType==='mouse'?VIEW.mouseRadiansPerPixel*1.6:VIEW.touchRadiansPerPixel);
+      lookBy(e.clientX-lookFinger.x,e.clientY-lookFinger.y,e.pointerType==='mouse'?VIEW.mouseRadiansPerPixel*1.6:VIEW.touchRadiansPerPixel,e.pointerType==='mouse');
       lookFinger.x=e.clientX;lookFinger.y=e.clientY;maybePinch();
     }
   };
@@ -5817,7 +5925,7 @@ function startInput3d(){
   document.addEventListener('mousemove',e=>{
     if(!captured)return;
     const limit=n=>Math.max(-200,Math.min(200,n)); // some browsers now and then report a wild jump
-    lookBy(limit(e.movementX),limit(e.movementY),VIEW.mouseRadiansPerPixel);
+    lookBy(limit(e.movementX),limit(e.movementY),VIEW.mouseRadiansPerPixel,true);
   });
   document.addEventListener('pointerlockchange',()=>{
     captured=document.pointerLockElement===cv3;
@@ -5841,6 +5949,7 @@ function startInput3d(){
     if(key==='enter'||key==='escape')skipNewLook();
     if(key==='e')interact();
     if(key==='q')buyOffered();
+    if(key==='h')swingHome();
     if(key==='g')giveToGolem();
     if(key==='c')callLast();
     if(key==='r')resetRide();
@@ -5971,6 +6080,7 @@ function placeAim(i,dt){
 }
 
 const PROBLEM={scoopTooSmall:'Too big for this tool',bellyFull:'Backpack full'};
+const HOME_WORDS={home:'Home',pad:'Sell pad',spot:'Build pad'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aimAt','away',sweeping&&!problem);setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
@@ -5978,11 +6088,12 @@ function drawHud3d(dt){
   blockedFor=Math.max(0,blockedFor-dt);
   setText('aimText',problem?PROBLEM[problem]:blockedFor&&i===null?PROBLEM.scoopTooSmall:'');
 
-  // The arrow shows the way to the nearest pad, or to the spot for a new one when there are cubes for it.
-  const z=padToBuild(DATA,G),spotFor=z!==null&&canCarry(DATA,G.save)&&G.save.cubes>=REGIONS[z].pad.cost&&!atPadSpot(DATA,G,z),turn=spotFor?turnTowards(DATA,G,padSpot(DATA,z).at,look.yaw):turnToHome(DATA,G,look.yaw);
-  if(turn!==null)setText('homeText',spotFor?'Build pad':nearestPad(DATA,G.save,G.player.at).region<0?'Home':'Sell pad');
-  setClass('home','on',turn!==null);
-  if(turn!==null)$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
+  // The arrow shows the way to the nearest pad, or to the spot for a new one when there are cubes for it. Small while there is nothing to sell.
+  const target=homeTarget(DATA,G);setClass('home','on',target);
+  if(target){
+    setText('homeText',HOME_WORDS[target.kind]);setText('homeTime',walkText(secondsTo(DATA,G,target)));setClass('home','small',!G.save.slots&&target.kind!=='spot');
+    const turn=turnTowards(DATA,G,target.at,look.yaw);$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
+  }
   showRideButtons();
 
   const s=$('stick').style,m=stick?stick.move:{x:0,y:0};

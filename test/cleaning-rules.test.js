@@ -118,13 +118,14 @@ test('crunch: every full Backpack becomes one cube on the back, and there is roo
   assert.equal(canCarry(DATA, { ...all, slots: all.slots - 1 }), true);
 });
 
-test('crunch: SQUISH pays for everything that is carried, and the arrow points to the pad only with a load', () => {
+test('crunch: SQUISH pays for everything that is carried, and the arrow points to the pad with a load or without', () => {
   const at = (away, save) => freeze({ ...NEW, player: { ...frameTowards(DATA, BASE_FRAME, { away, bearing: 0 }), a: 0 }, save: { ...NEW.save, ...save } });
   const { events, game: after } = squishAtPad(DATA, at(0, { cargo: 700, slots: 130 }));
   assert.deepEqual([events[0].type, events[0].cubes], ['squished', 700 / CLEANING.worth.junkPerCube]);
   assert.deepEqual([after.save.cargo, after.save.slots], [0, 0]);
   assert.notEqual(turnToHome(DATA, at(10, { cargo: 7, slots: 7 }), 0), null);
-  assert.equal(turnToHome(DATA, at(10, {}), 0), null);
+  assert.notEqual(turnToHome(DATA, at(10, {}), 0), null);
+  assert.equal(turnToHome(DATA, at(0, {}), 0), null);
 });
 
 test('patches: every piece of junk is in exactly one, none is empty, and each region has the number in the data', () => {
@@ -185,7 +186,10 @@ test('pickup sounds: each quick pickup sounds higher, and after a pause it start
 
 test('settings: sliders are kept, nonsense is not, and reduced motion stops all shaking', () => {
   assert.deepEqual(readSettings(DATA, null), { ...FEEL.settings, calm: false });
-  assert.deepEqual(readSettings(DATA, { shake: 0.2, volume: 0, calm: false }, true), { shake: 0.2, volume: 0, calm: false });
+  assert.deepEqual(readSettings(DATA, { shake: 0.2, volume: 0, calm: false }, true), { ...FEEL.settings, shake: 0.2, volume: 0, calm: false });
+  assert.deepEqual(readSettings(DATA, { follow: false, followSpeed: 1.5 }), { ...FEEL.settings, follow: false, followSpeed: 1.5, calm: false });
+  for (const followSpeed of [0, 9, 'fast', null]) assert.equal(readSettings(DATA, { follow: 'no', followSpeed }).followSpeed, 1);
+  assert.equal(readSettings(DATA, { follow: 'no' }).follow, true, 'on until the player switches it off');
   assert.equal(readSettings(DATA, null, true).calm, true, 'until the player chooses, the device decides');
   assert.deepEqual(readSettings(DATA, { shake: 7, volume: 'loud', calm: 1 }), { ...FEEL.settings, calm: false });
   assert.deepEqual([shakeAmount({ shake: 0.5, calm: false }), shakeAmount({ shake: 0.5, calm: true })], [0.5, 0]);

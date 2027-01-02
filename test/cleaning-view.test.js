@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { distanceBetween, frameAt, placeFrom, readPlace, savedPlace } from '../src/logic/planet.js';
 import { carryLimit } from '../src/logic/belly.js';
 import { LAYOUT, before, loadGame, makeSave } from './helpers/load-game.js';
-import { CLEANING, DATA, JUNK } from './helpers/data.js';
+import { CLEANING, DATA, FEEL, JUNK } from './helpers/data.js';
 
 const fresh = loadGame().see().game, PATCH = fresh.patches[0], ALL = LAYOUT.map((_, i) => i);
 /** Right in front of one can, with these pieces left. */
@@ -103,7 +103,7 @@ test('settings: the sliders and the switch change how it feels, and reduced moti
   game.change('shakeSlider', { value: '100' }); assert.equal(shakes(), 0);
   game.change('volumeSlider', { value: '0' });
   assert.equal(game.text('volumeText'), 'Off');
-  assert.deepEqual(game.storedFeel(), { shake: 1, volume: 0, calm: true });
+  assert.deepEqual(game.storedFeel(), { ...FEEL.settings, shake: 1, volume: 0, calm: true });
   game.key('Escape', true);
   assert.equal(game.isOpen('settings'), false);
 });

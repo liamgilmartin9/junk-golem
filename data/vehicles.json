@@ -27,5 +27,5 @@
   },
   "golem": { "hopOnWithin": 160, "reach": 190 },
   "callFrom": 130,
-  "camera": { "pullBack": 1.7, "widenDegrees": 12, "smoothing": 2.2 }
+  "camera": { "pullBack": 1.7, "widenDegrees": 12, "smoothing": 2.2, "follow": { "turnDegrees": 60, "fastTurnDegrees": 110, "startSmoothing": 2, "stopSmoothing": 6 } }
 }
