@@ -4,31 +4,31 @@
   "borderBend": 3,
   "regions": [
     {
-      "name": "Rust Flats", "needsScoop": 0, "ground": "#9c6a48", "land": { "away": 0, "bearing": 0, "radius": 20 },
+      "name": "Rust Flats", "needsScoop": 0, "worth": 1, "layers": 5, "junkPerPiece": 60, "ground": "#9c6a48", "land": { "away": 0, "bearing": 0, "radius": 20 },
       "junk": [{ "type": "can", "count": 800 }],
       "piles": [{ "away": 2.6, "bearing": 0, "radius": 300, "share": 50 }, { "away": 7.5, "bearing": 40, "radius": 170, "share": 10 }, { "away": 7.5, "bearing": 120, "radius": 170, "share": 10 }, { "away": 7.5, "bearing": 240, "radius": 170, "share": 10 }, { "away": 7.5, "bearing": 320, "radius": 170, "share": 10 }],
       "rocks": [{ "shape": "mesa", "count": 9, "size": [0.8, 1.7], "radius": 120, "height": 110 }, { "shape": "pylon", "count": 7, "size": [0.9, 1.4], "radius": 22, "height": 330 }]
     },
     {
-      "name": "Tire Swamp", "needsScoop": 1, "ground": "#6b6a3c", "land": { "from": 60, "to": 180 },
+      "name": "Tire Swamp", "needsScoop": 10, "worth": 2, "layers": 8, "junkPerPiece": 18000, "pad": { "away": 27, "bearing": 120, "cost": 4400 }, "ground": "#6b6a3c", "land": { "from": 60, "to": 180 },
       "junk": [{ "type": "box", "count": 640 }, { "type": "can", "count": 600 }],
       "piles": [{ "away": 28, "bearing": 95, "radius": 260, "share": 30 }, { "away": 28, "bearing": 145, "radius": 260, "share": 30 }, { "away": 33, "bearing": 120, "radius": 260, "share": 30 }, { "away": 48, "bearing": 135, "radius": 150, "share": 10 }],
       "rocks": [{ "shape": "tireStack", "count": 60, "size": [0.8, 1.9], "radius": 75, "height": 300 }, { "shape": "tireArch", "count": 50, "size": [0.8, 2], "radius": 110, "height": 170 }]
     },
     {
-      "name": "Scrap Canyon", "needsScoop": 2, "ground": "#66788a", "land": { "from": 180, "to": 300 },
+      "name": "Scrap Canyon", "needsScoop": 20, "worth": 4, "layers": 9, "junkPerPiece": 900000, "pad": { "away": 27, "bearing": 240, "cost": 3200000 }, "ground": "#66788a", "land": { "from": 180, "to": 300 },
       "junk": [{ "type": "tire", "count": 330 }, { "type": "bike", "count": 250 }, { "type": "box", "count": 380 }],
       "piles": [{ "away": 28, "bearing": 215, "radius": 250, "share": 30 }, { "away": 28, "bearing": 265, "radius": 250, "share": 30 }, { "away": 33, "bearing": 240, "radius": 250, "share": 30 }, { "away": 48, "bearing": 225, "radius": 160, "share": 10 }],
       "rocks": [{ "shape": "cliff", "count": 75, "size": [0.8, 1.8], "radius": 150, "height": 420 }, { "shape": "slab", "count": 45, "size": [0.7, 1.5], "radius": 80, "height": 210 }]
     },
     {
-      "name": "Car Graveyard", "needsScoop": 3, "ground": "#a99a88", "land": { "from": 300, "to": 420 },
+      "name": "Car Graveyard", "needsScoop": 30, "worth": 9, "layers": 10, "junkPerPiece": 50000000, "pad": { "away": 27, "bearing": 0, "cost": 2000000000 }, "ground": "#a99a88", "land": { "from": 300, "to": 420 },
       "junk": [{ "type": "car", "count": 270 }, { "type": "tire", "count": 400 }],
       "piles": [{ "away": 28, "bearing": 335, "radius": 260, "share": 30 }, { "away": 28, "bearing": 25, "radius": 260, "share": 30 }, { "away": 33, "bearing": 0, "radius": 260, "share": 30 }, { "away": 48, "bearing": 345, "radius": 160, "share": 10 }],
       "rocks": [{ "shape": "carTower", "count": 60, "size": [0.8, 1.6], "radius": 75, "height": 330 }, { "shape": "carNose", "count": 45, "size": [0.9, 1.5], "radius": 45, "height": 150 }]
     },
     {
-      "name": "Junk Mountain", "needsScoop": 4, "ground": "#4d4441", "land": { "away": 150, "bearing": 0, "radius": 70 },
+      "name": "Junk Mountain", "needsScoop": 40, "worth": 25, "layers": 10, "junkPerPiece": 170000000, "pad": { "away": 83.5, "bearing": 2, "cost": 2000000000000 }, "ground": "#4d4441", "land": { "away": 150, "bearing": 0, "radius": 70 },
       "junk": [{ "type": "chunk", "count": 105 }, { "type": "car", "count": 150 }, { "type": "tire", "count": 285 }],
       "piles": [{ "away": 88, "bearing": 0, "radius": 330, "share": 35 }, { "away": 91, "bearing": 12, "radius": 300, "share": 25 }, { "away": 91, "bearing": 348, "radius": 300, "share": 25 }, { "away": 112, "bearing": 0, "radius": 250, "share": 10 }, { "away": 134, "bearing": 0, "radius": 200, "share": 5 }],
       "rocks": [{ "shape": "peak", "count": 130, "size": [0.7, 2.2], "radius": 190, "height": 420 }, { "shape": "girders", "count": 70, "size": [0.8, 1.6], "radius": 50, "height": 260 }]

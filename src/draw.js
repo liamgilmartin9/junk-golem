@@ -21,7 +21,7 @@ const lookColor=(who,part)=>choicesFor(DATA,who,part)[G.save[LOOK_OF[who]][part]
 function drawAstronaut(a){
   cx.save();cx.rotate(a);
   cx.fillStyle=lookColor('astronaut','secondary');rr(-19,-10,12,20,4);cx.fill();
-  if(G.save.scoop){const w=8+G.save.scoop*3;cx.fillStyle='#7b6447';cx.fillRect(4,9,16,3);cx.fillStyle='#8f9592';cx.fillRect(19,10-w/2,7,w)}
+  const tool=toolNow();if(tool){const w=8+tool*3;cx.fillStyle='#7b6447';cx.fillRect(4,9,16,3);cx.fillStyle=TOOLS[tool].color;cx.fillRect(19,10-w/2,7,w)}
   cx.fillStyle=lookColor('astronaut','primary');for(const side of[-1,1]){cx.beginPath();cx.ellipse(4,side*12,7,4.5,0,0,6.28);cx.fill()}
   cx.beginPath();cx.arc(0,0,13,0,6.28);cx.fill();cx.strokeStyle='#3a342e';cx.lineWidth=2;cx.stroke();
   cx.fillStyle=lookColor('astronaut','visor');cx.beginPath();cx.ellipse(7,0,5,9,0,0,6.28);cx.fill();
@@ -96,16 +96,18 @@ function draw(){
     cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',base.x,base.y+32);
   }
 
+  for(const pad of workingPads(DATA,S)){const at=pad.region<0?null:near(pad.at);if(at){cx.fillStyle='#7c7a70';cx.beginPath();cx.arc(at.x,at.y,pad.radius,0,6.28);cx.fill();cx.strokeStyle='#f2b632';cx.lineWidth=4;cx.stroke();cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('SQUISH',at.x,at.y+5)}}
+  {const z=padToBuild(DATA,G),at=z===null?null:near(padSpot(DATA,z).at);if(at){cx.strokeStyle='#f2b632';cx.lineWidth=3;cx.setLineDash([8,8]);cx.beginPath();cx.arc(at.x,at.y,DATA.cleaning.pads.radius,0,6.28);cx.stroke();cx.setLineDash([])}}
   for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
   drawBuilt(near);
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
-  {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
+  {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemUnits){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
   drawAstronaut(p.a);
-  const fill=S.slots/cap();cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
+  const fill=S.slots/carryLimit(DATA,S);cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 
   for(const q of parts){const at=near(placeFrom(DATA,q.frame,q.x,q.y));if(!at)continue;cx.globalAlpha=Math.max(0,q.life);cx.fillStyle=q.c;cx.fillRect(at.x-q.s/2,at.y-q.s/2,q.s,q.s)}
   cx.globalAlpha=1;
@@ -114,8 +116,8 @@ function draw(){
   cx.globalAlpha=1;
   cx.restore();
 
-  const way=fromPlayer(BASE_FRAME.at);
-  if(carriedValue(S)>0&&Math.hypot(way.x,way.y)>vw*.5){
+  const way=fromPlayer(nearestPad(DATA,S,p.at).at);
+  if(S.slots>0&&Math.hypot(way.x,way.y)>vw*.5){
     const a=Math.atan2(way.y,way.x),ax=Math.max(24,Math.min(cw-24,cw/2+Math.cos(a)*90)),ay=Math.max(24,Math.min(ch-24,ch/2+Math.sin(a)*90));
     cx.save();cx.translate(ax,ay);cx.rotate(a);cx.fillStyle='#f2b632';cx.beginPath();cx.moveTo(12,0);cx.lineTo(-8,-9);cx.lineTo(-8,9);cx.closePath();cx.fill();cx.restore();
   }

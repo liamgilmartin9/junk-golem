@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { loadGame, makeSave, on, LAYOUT, START } from './helpers/load-game.js';
-import { DATA, LOOKS, SPECIES, UPGRADES } from './helpers/data.js';
+import { DATA, LOOKS, SPECIES, top } from './helpers/data.js';
+import { golemRoom } from '../src/logic/ladder.js';
 import { localSpot } from '../src/logic/planet.js';
 
 const V4 = JSON.parse(fs.readFileSync(new URL('./fixtures/junk-golem-v4-helpers-save.json', import.meta.url), 'utf8'));
@@ -32,7 +33,7 @@ test('creator: an old save goes through it once, with the starting choices', () 
   assert.equal(game.isOpen('creator'), true);
   assert.equal(game.has('creatorCancel', 'hidden'), true, 'there is nothing to go back to');
   game.click('creatorDone');
-  assert.deepEqual([game.isOpen('intro'), game.stored().cubes, game.stored().look], [false, V4.cubes, LOOKS.astronaut.start]);
+  assert.deepEqual([game.isOpen('intro'), game.stored().cubes, game.stored().look], [false, game.see().game.save.cubes, LOOKS.astronaut.start]);
   assert.equal(loadGame({ save: game.stored() }).isOpen('creator'), false);
 });
 
@@ -114,25 +115,25 @@ test('creator: the preview shows the figure with its choices, and turns by itsel
   assert.ok(studio.mesh.rotation.y > turn + 1, 'dragging turns it');
 });
 
-test('every tool and golem upgrade changes the figure that shows it', () => {
+test('every tool, and every big level of the other upgrades, changes the figure that shows it', () => {
   const figures = changes => { const game = atBase(changes); game.run(0.05); const { player, golem } = game.see().view; return { player: shape(player), golem: shape(golem) }; };
-  for (const [id, who] of [['scoop', 'player'], ['belly', 'player'], ['wheels', 'player'], ['magnet', 'player'], ['golemTier', 'golem'], ['golemCarry', 'golem'], ['golemSpeed', 'golem']]) {
-    const levels = Array.from({ length: UPGRADES[id].costs.length + 1 }, (_, level) => figures({ [id]: level })[who]);
-    assert.equal(new Set(levels).size, levels.length, `${id}: every level looks different`);
+  const big = id => Array.from({ length: Math.floor(top(id) / 10) + 1 }, (_, i) => i * 10);
+  for (const [id, who, levels] of [['scoop', 'player', big('scoop')], ['belly', 'player', big('belly')], ['wheels', 'player', [0, 4, 8]], ['magnet', 'player', [0, 1]], ['golem', 'golem', big('golem')]]) {
+    assert.equal(new Set(levels.map(level => figures({ [id]: level })[who])).size, levels.length, `${id}: every one of ${levels} looks different`);
   }
 });
 
-test('buying a Scoop or a golem upgrade changes the figures right away', () => {
-  const game = atBase({ cubes: 1e6 });
+test('buying a new tool or a big golem upgrade changes the figures right away', () => {
+  const game = atBase({ cubes: 1e12, scoop: 9, golem: 9 });
   game.run(0.05);
   const { player, golem } = game.see().view, was = [shape(player), shape(golem)];
-  game.buy('scoop'); game.buy('golemCarry'); game.run(0.05);
+  game.buy('scoop'); game.buy('golem'); game.run(0.05);
   assert.notEqual(shape(game.see().view.player), was[0]);
   assert.notEqual(shape(game.see().view.golem), was[1]);
 });
 
 test('the golem is drawn where the rules say, and its bin shows what it carries', () => {
-  const game = loadGame({ save: makeSave({ left: [], golemCarry: 1, golemPieces: 2, golemCargo: 2 }) });
+  const empty = makeSave({ left: [] }), game = loadGame({ save: { ...empty, golemUnits: Math.round(golemRoom(DATA, empty) * 0.4), golemCargo: 75 } });
   game.run(0.5);
   const { view, game: g } = game.see(), { bones, matrixWorld } = view.golem, at = matrixWorld.elements.slice(12, 15), { radius } = DATA.rusty;
   assert.ok(Math.abs(Math.hypot(...at) - radius) < 2, 'on the ground');

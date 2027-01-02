@@ -1,16 +1,21 @@
 {
   "pack": { "cubes": 3 },
-  "sweep": {
-    "holdSeconds": 0.18,
-    "eager": 0.8,
-    "levels": [
-      { "degrees": 60, "range": 85, "speed": 120, "atOnce": 2 },
-      { "degrees": 80, "range": 120, "speed": 190, "atOnce": 4 },
-      { "degrees": 100, "range": 155, "speed": 260, "atOnce": 7 },
-      { "degrees": 120, "range": 195, "speed": 340, "atOnce": 11 },
-      { "degrees": 145, "range": 240, "speed": 430, "atOnce": 16 }
-    ]
-  },
+  "sweep": { "holdSeconds": 0.18, "eager": 0.8, "farthestFromHome": 260 },
+  "layers": { "lastShare": 0.5 },
   "patches": { "perRegion": 30, "lastPieces": 3 },
+  "worth": { "junkPerCube": 100 },
+  "mostCubes": 999999999999999,
+  "milestones": [
+    { "percent": 10, "what": "belly", "times": 1.1 },
+    { "percent": 25, "what": "squish", "times": 1.1 },
+    { "percent": 40, "what": "golem", "times": 1.1 },
+    { "percent": 50, "what": "belly", "times": 1.25 },
+    { "percent": 75, "what": "squish", "times": 1.1 },
+    { "percent": 90, "what": "golem", "times": 1.25 },
+    { "percent": 100, "what": "belly", "times": 1.1 }
+  ],
+  "pads": { "radius": 58, "buildWithin": 190, "clearAround": 90 },
+  "haul": { "nearby": 260, "grabs": 30 },
+  "income": { "overSeconds": 60, "leastSeconds": 10 },
   "chain": { "pauseSeconds": 0.8, "pitchSteps": [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24] }
 }

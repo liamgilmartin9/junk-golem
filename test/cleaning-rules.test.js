@@ -1,7 +1,7 @@
 // Tests the rules of cleaning directly: sweeping, crunching, patches, the chain of pickup sounds, and the settings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canCarry, carriedValue, carry } from '../src/logic/belly.js';
+import { bellyCapacity, canCarry, carry, carryLimit, cubesOnBack, looseJunk } from '../src/logic/belly.js';
 import { chainPitch, nextInChain } from '../src/logic/chain.js';
 import { collectJunk } from '../src/logic/collecting.js';
 import { runGolem } from '../src/logic/companion.js';
@@ -9,30 +9,36 @@ import { STEPS, loadSave, newGame, startOver } from '../src/logic/game.js';
 import { layoutJunk } from '../src/logic/layout.js';
 import { turnToHome } from '../src/logic/looking.js';
 import { layoutPatches, lastPieces } from '../src/logic/patches.js';
-import { BASE_FRAME, distanceBetween, frameTowards, localSpot, placeFrom } from '../src/logic/planet.js';
+import { BASE_FRAME, distanceBetween, frameTowards, localSpot, moveFrame, placeFrom } from '../src/logic/planet.js';
 import { seededRandom } from '../src/logic/random.js';
-import { takeJunk, takeMany } from '../src/logic/regions.js';
-import { SAVE_VERSION, exportSave, hasProgress, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
+import { takeBites } from '../src/logic/regions.js';
+import { packSave } from '../src/logic/save-format.js';
+import { toolOf } from '../src/logic/ladder.js';
 import { readSettings, shakeAmount } from '../src/logic/settings.js';
-import { squishAtBase } from '../src/logic/squish.js';
-import { sweepJunk, sweepPower } from '../src/logic/sweeping.js';
+import { squishAtPad } from '../src/logic/squish.js';
+import { sweepJunk } from '../src/logic/sweeping.js';
 import { freeze } from './helpers/freeze.js';
-import { CLEANING, DATA, FEEL, JUNK, UPGRADES, levels, top } from './helpers/data.js';
+import { CLEANING, DATA, FEEL, JUNK, TOOLS, top } from './helpers/data.js';
 
 const LAYOUT = layoutJunk(DATA, seededRandom(DATA.rusty.layout.seed)), NEW = newGame(DATA, LAYOUT);
 const AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 }), LIMIT = CLEANING.pack.cubes, STILL = { x: 0, y: 0 };
 const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
 const turned = (type, away, degrees) => piece(type, away * Math.cos(degrees * Math.PI / 180), away * Math.sin(degrees * Math.PI / 180));
 function game(junk, { a = 0, ...save } = {}) {
-  const g = loadSave(DATA, newGame(DATA, junk), save);
-  return freeze({ ...g, player: { ...AT, a } });
+  const fresh = newGame(DATA, junk), g = loadSave(DATA, fresh, { ...packSave(fresh), ...save });
+  return freeze({ ...g, save: { ...g.save, boosts: fresh.save.boosts }, player: { ...AT, a } }); // regions without junk count as clean, with all their milestones
 }
+/** The tool power that opens region z, and with that the tool for it. */
+const OPENS = DATA.rusty.regions.map(r => r.needsScoop);
+/** Takes all junk out of these pieces, down to the ground. */
+const clear = (g, patches) => { const events = []; for (const p of patches) while (g.patchLeft[p]) { const t = takeBites(DATA, g, g.patches[p].pieces.map(i => ({ i, most: 1e15 }))); g = t.game; events.push(...t.events); } return { game: g, events }; };
+const patchesOf = region => NEW.patches.flatMap((p, k) => p.region === region ? [k] : []);
 const sweep = (g, { yaw = 0, free = false, move = STILL, dt = 0.05 } = {}) => sweepJunk(DATA, g, { move, dt, sweep: { yaw, free } });
 const ahead = (g, i = 0) => localSpot(DATA, AT, g.junk[i].at);
 const moved = (g, i = 0) => distanceBetween(DATA, g.junk[i].at, AT.at);
 
 test('sweep: pulls junk in front closer, and nothing beside, behind, too far or too big', () => {
-  const { degrees, range } = sweepPower(DATA, { scoop: 0 }), r = JUNK.types.can.radius, half = degrees / 2;
+  const { degrees, range } = TOOLS.tiers[0], r = JUNK.types.can.radius, half = degrees / 2;
   const pulls = (one, changes) => { const g = game([one], changes); return moved(sweep(g).game) < moved(g) - 1; };
   assert.equal(pulls(piece('can', 60)), true);
   assert.equal(pulls(turned('can', 60, half - 2)), true);
@@ -42,32 +48,32 @@ test('sweep: pulls junk in front closer, and nothing beside, behind, too far or 
   assert.equal(pulls(piece('can', range + r - 1)), true);
   assert.equal(pulls(piece('can', range + r + 1)), false, 'too far');
   assert.equal(pulls(piece('box', 60)), false, 'needs a better Scoop');
-  assert.equal(pulls(piece('box', 60), { scoop: 1 }), true, 'also what is not metal');
+  assert.equal(pulls(piece('box', 60), { scoop: OPENS[1] }), true, 'also what is not metal');
   const g = game([piece('can', 60)]);
   assert.deepEqual(sweepJunk(DATA, g, { move: STILL, dt: 0.05, sweep: null }), { game: g, events: [] }, 'only while sweeping');
 });
 
-test('sweep: what is pulled in ends up in the Belly, and never flies past the player', () => {
+test('sweep: what is pulled in ends up in the Backpack bite by bite, and never flies past the player', () => {
   let g = game([piece('can', 80), piece('can', 70, 20), piece('can', 900)]); const events = [];
-  for (let i = 0; i < 40; i++) for (const step of [sweepJunk, collectJunk]) { const r = step(DATA, g, { move: STILL, dt: 0.05, sweep: { yaw: 0, free: false } }); g = freeze(r.game); events.push(...r.events); assert.ok(ahead(g).x > 0); }
-  assert.deepEqual([g.junk.map(j => j.alive), g.save.cargo], [[0, 0, 1], 2]);
-  assert.equal(events.filter(e => e.type === 'collected').length, 2);
+  for (let i = 0; i < 60; i++) for (const step of [sweepJunk, collectJunk]) { const r = step(DATA, g, { move: STILL, dt: 0.05, sweep: { yaw: 0, free: false } }); g = freeze(r.game); events.push(...r.events); assert.ok(ahead(g).x > 0); }
+  const bites = events.filter(e => e.type === 'collected');
+  assert.ok(bites.length >= 8 && bites.length <= 3 * TOOLS.tiers[0].bites + 1, `${bites.length} bites in 3 seconds`);
+  assert.equal(g.save.slots, bites.reduce((sum, e) => sum + e.units, 0));
+  assert.equal(g.junk[2].home, undefined, 'the far one stays');
   const strong = sweep(game([piece('can', 40)], { scoop: top('scoop') })).game;
-  assert.ok(ahead(strong).x > 15 && ahead(strong).x < 40, `with the best Scoop it stops at ${ahead(strong).x}`);
+  assert.ok(ahead(strong).x > 15 && ahead(strong).x < 40, `with the best tool it stops at ${ahead(strong).x}`);
 });
 
-test('sweep: works with bare hands, and every Scoop level is clearly wider, longer, faster and takes more at once', () => {
-  assert.equal(CLEANING.sweep.levels.length, top('scoop') + 1);
-  for (const scoop of levels('scoop').slice(1)) {
-    const now = sweepPower(DATA, { scoop }), before = sweepPower(DATA, { scoop: scoop - 1 });
-    for (const key of ['degrees', 'range', 'speed', 'atOnce']) assert.ok(now[key] >= before[key] * 1.15, `${key} at Scoop level ${scoop}`);
-  }
+test('sweep: every new tool is clearly wider, longer, faster and takes more at once, and levels in between only make bites bigger', () => {
+  const keys = ['degrees', 'range', 'speed', 'atOnce'];
+  TOOLS.tiers.slice(1).forEach((now, i) => { for (const key of keys) assert.ok(now[key] >= TOOLS.tiers[i][key] * 1.1, `${key} of the ${now.name}`); });
+  for (let scoop = 0; scoop <= top('scoop'); scoop++) assert.equal(toolOf(DATA, { scoop }), TOOLS.tiers[Math.min(TOOLS.tiers.length - 1, Math.floor(scoop / TOOLS.levelsEach))]);
   const taken = scoop => { const g = game(Array.from({ length: 30 }, (_, i) => piece('can', 50 + i, i - 15)), { scoop }), after = sweep(g).game; return after.junk.filter((j, i) => j !== g.junk[i]).length; };
-  assert.deepEqual(levels('scoop').map(taken), CLEANING.sweep.levels.map(l => l.atOnce));
+  assert.deepEqual(OPENS.map(taken), TOOLS.tiers.map(t => t.atOnce));
 });
 
-test('sweep: with full cubes and a full Belly nothing moves, and it says so', () => {
-  const g = game([piece('can', 60)], { cargo: 6, slots: UPGRADES.belly.capacity[0], crunched: Array(LIMIT).fill(6) });
+test('sweep: with a full Backpack nothing moves, and it says so', () => {
+  const g = game([piece('can', 60)], { cargo: 6, slots: carryLimit(DATA, NEW.save) });
   const { events, game: after } = sweep(g);
   assert.deepEqual([events, moved(after)], [[{ type: 'bellyFull' }], moved(g)]);
 });
@@ -88,62 +94,37 @@ test('sweep: junk that was pulled but not picked up is back in its place in a ne
   assert.deepEqual(loadSave(DATA, after, { ...packSave(after) }).junk[0].at, g.junk[0].at);
 });
 
-test('many at once: taking a list of junk gives the same game as taking it one by one', () => {
-  const numbers = NEW.patches[0].pieces.concat(NEW.patches[40].pieces.slice(3)), before = freeze(NEW);
-  const many = takeMany(DATA, before, numbers);
-  let one = before; const events = [];
-  for (const i of numbers) { const r = takeJunk(DATA, one, i); one = r.game; events.push(...r.events); }
-  assert.deepEqual([many.game.junk, many.game.regionLeft, many.game.patchLeft], [one.junk, one.regionLeft, one.patchLeft]);
-  assert.deepEqual(many.events.map(e => [e.type, e.patch]), events.map(e => [e.type, e.patch]));
-  assert.deepEqual(takeMany(DATA, many.game, numbers).game.regionLeft, many.game.regionLeft, 'what is gone is not counted twice');
-});
-
-test('crunch: a full Belly becomes one cube with the same value, and is empty again', () => {
-  const capacity = UPGRADES.belly.capacity[0], { value } = JUNK.types.can;
-  const { save, events } = carry(DATA, { ...NEW.save, cargo: 9, slots: capacity - 1 }, 'can');
-  assert.deepEqual([save.cargo, save.slots, save.crunched], [0, 0, [9 + value]]);
-  assert.deepEqual(events, [{ type: 'crunched', cubes: 1 }]);
-  assert.deepEqual(carry(DATA, { ...NEW.save, cargo: 2, slots: 2 }, 'can').events, []);
-});
-
-test('crunch: a piece that does not fit crunches what is there first', () => {
-  const { save, events } = carry(DATA, { ...NEW.save, belly: 1, cargo: 5, slots: 5 }, 'tire');
-  assert.deepEqual([save.cargo, save.slots, save.crunched], [JUNK.types.tire.value, JUNK.types.tire.space, [5]]);
-  assert.equal(events.length, 1);
-  assert.equal(canCarry(DATA, { ...NEW.save, cargo: 1, slots: 1 }, 'tire'), false, 'an empty Belly would be too small for it');
-});
-
-test('crunch: the player carries the cubes of the limit plus one full Belly, and then no more', () => {
-  const capacity = UPGRADES.belly.capacity[0]; let { save } = NEW, taken = 0;
-  while (canCarry(DATA, save, 'can') && taken < 999) { ({ save } = carry(DATA, save, 'can')); taken++; }
-  assert.deepEqual([taken, save.crunched.length, save.slots], [(LIMIT + 1) * capacity, LIMIT, capacity]);
-  assert.equal(carriedValue(save), taken * JUNK.types.can.value);
-});
-
-test('crunch: SQUISH pays for cubes and loose junk together, with the multiplier, and the arrow points home for cubes alone', () => {
-  const at = (away, save) => freeze({ ...NEW, player: { ...placeFrame(away), a: 0 }, save: { ...NEW.save, ...save } });
-  const placeFrame = away => frameTowards(DATA, BASE_FRAME, { away, bearing: 0 });
-  const squish = 2, { events, game: after } = squishAtBase(DATA, at(0, { squish, cargo: 3, slots: 3, crunched: [10, 20] }));
-  assert.deepEqual(events, [{ type: 'squished', cubes: Math.round(33 * UPGRADES.squish.multiplier[squish]) }]);
-  assert.deepEqual([after.save.cargo, after.save.slots, after.save.crunched], [0, 0, []]);
-  assert.equal(squishAtBase(DATA, at(0, { crunched: [7] })).events[0].cubes, 7);
-  assert.notEqual(turnToHome(DATA, at(10, { crunched: [7] }), 0), null);
-  assert.equal(turnToHome(DATA, at(10, {}), 0), null);
-});
-
-test('crunch: cubes are saved, and saves from before format 7 get none', () => {
-  assert.equal(SAVE_VERSION, 7);
-  const saved = packSave({ ...NEW, save: { ...NEW.save, crunched: [6, 12] } }), { crunched, ...old } = saved, count = LAYOUT.length;
-  assert.deepEqual(crunched, [6, 12]);
-  assert.deepEqual(readImport(DATA, exportSave(saved), count), { save: saved });
-  assert.deepEqual(loadSave(DATA, NEW, saved).save.crunched, [6, 12]);
-  assert.deepEqual(updateSave(DATA, old), { ...old, crunched: [] });
-  assert.deepEqual(readImport(DATA, JSON.stringify({ game: 'junk-golem', version: 6, save: old }), count), { save: { ...old, crunched: [] } });
-  assert.equal(hasProgress(DATA, saved), true);
-  for (const bad of [[-1], [1.5], ['6'], 6, Array(100).fill(1)]) {
-    assert.equal(validSave(DATA, { ...saved, crunched: bad }, count), false);
-    assert.deepEqual(loadSave(DATA, NEW, { ...saved, crunched: bad }).save.crunched, []);
+test('sweep: junk never leaves its pile far behind', () => {
+  let g = game([piece('can', 80)]);
+  for (let k = 0; k < 400; k++) { // the player stays 60 away, whatever happens
+    g = sweep(g).game;
+    const { x, y } = localSpot(DATA, g.player, g.junk[0].at), d = Math.hypot(x, y);
+    g = { ...g, player: { ...g.player, ...moveFrame(DATA, g.player, x * (1 - 60 / d), y * (1 - 60 / d)) } };
   }
+  assert.ok(distanceBetween(DATA, g.junk[0].at, g.junk[0].home) > CLEANING.sweep.farthestFromHome / 2, 'it really was dragged');
+  assert.ok(distanceBetween(DATA, g.junk[0].at, g.junk[0].home) <= CLEANING.sweep.farthestFromHome);
+});
+
+test('crunch: every full Backpack becomes one cube on the back, and there is room again', () => {
+  const one = bellyCapacity(DATA, NEW.save), at = (slots, units) => carry(DATA, { ...NEW.save, slots, cargo: slots }, units, 0);
+  assert.deepEqual(at(one - 1, 1).events, [{ type: 'crunched', cubes: 1 }]);
+  assert.deepEqual(at(one - 2, 1).events, []);
+  assert.deepEqual(at(0, 2 * one + 3).events, [{ type: 'crunched', cubes: 2 }]);
+  const { save } = at(0, 2 * one + 3);
+  assert.deepEqual([cubesOnBack(DATA, save), looseJunk(DATA, save), save.slots], [2, 3, 2 * one + 3]);
+  const all = at(0, carryLimit(DATA, NEW.save)).save;
+  assert.deepEqual([cubesOnBack(DATA, all), looseJunk(DATA, all), canCarry(DATA, all)], [LIMIT, one, false], 'the last load stays loose');
+  assert.equal(all.slots, one * (LIMIT + 1));
+  assert.equal(canCarry(DATA, { ...all, slots: all.slots - 1 }), true);
+});
+
+test('crunch: SQUISH pays for everything that is carried, and the arrow points to the pad only with a load', () => {
+  const at = (away, save) => freeze({ ...NEW, player: { ...frameTowards(DATA, BASE_FRAME, { away, bearing: 0 }), a: 0 }, save: { ...NEW.save, ...save } });
+  const { events, game: after } = squishAtPad(DATA, at(0, { cargo: 700, slots: 130 }));
+  assert.deepEqual([events[0].type, events[0].cubes], ['squished', 700 / CLEANING.worth.junkPerCube]);
+  assert.deepEqual([after.save.cargo, after.save.slots], [0, 0]);
+  assert.notEqual(turnToHome(DATA, at(10, { cargo: 7, slots: 7 }), 0), null);
+  assert.equal(turnToHome(DATA, at(10, {}), 0), null);
 });
 
 test('patches: every piece of junk is in exactly one, none is empty, and each region has the number in the data', () => {
@@ -161,40 +142,36 @@ test('patches: every piece of junk is in exactly one, none is empty, and each re
 });
 
 test('patches: clearing one is announced once, with how clean the region is, and a clean region instead of its last patch', () => {
-  const { at, pieces, region } = NEW.patches[3], almost = takeMany(DATA, NEW, pieces.slice(1));
-  assert.deepEqual(almost.events, []);
-  const { events, game: after } = takeJunk(DATA, almost.game, pieces[0]), inRegion = LAYOUT.filter(j => j.region === region).length;
-  assert.deepEqual(events, [{ type: 'patchCleared', patch: 3, region, at, percent: Math.floor(100 * pieces.length / inRegion) }]);
+  const { at, region } = NEW.patches[3], { events, game: after } = clear(NEW, [3]), all = patchesOf(region);
+  const cleared = events.filter(e => e.type === 'patchCleared'), total = NEW.regionTotal[region];
+  assert.deepEqual(cleared, [{ type: 'patchCleared', patch: 3, region, at, percent: Math.floor(100 * (total - after.regionLeft[region]) / total) }]);
   assert.equal(after.patchLeft[3], 0);
-  const all = takeMany(DATA, NEW, LAYOUT.flatMap((j, i) => j.region === 0 ? [i] : []));
-  const names = all.events.filter(e => e.type !== 'patchCleared').map(e => e.type);
-  assert.deepEqual(names, ['regionCleaned']);
-  assert.deepEqual(takeMany(DATA, { ...NEW, ...takeMany(DATA, NEW, LAYOUT.flatMap((j, i) => j.region === 0 && i !== pieces[0] ? [i] : [])).game }, [pieces[0]]).events.map(e => e.type), ['regionCleaned']);
+  const names = clear(NEW, all).events.map(e => e.type).filter(type => type === 'patchCleared' || type === 'regionCleaned');
+  assert.deepEqual(names, [...all.slice(1).map(() => 'patchCleared'), 'regionCleaned']);
 });
 
 test('patches: what the golem takes counts too', () => {
-  const { pieces } = NEW.patches[0], g = takeMany(DATA, NEW, pieces.slice(1)).game, last = g.junk[pieces[0]];
-  const there = { ...g, player: { ...g.player, ...frameTowards(DATA, BASE_FRAME, { away: 2, bearing: 0 }) }, companion: { ...g.companion, at: last.at, target: pieces[0] } };
-  let now = { ...there, player: { ...there.player, at: placeFrom(DATA, { ...BASE_FRAME, at: last.at }, 150, 0) } }; const types = [];
-  for (let i = 0; i < 40 && !types.includes('patchCleared'); i++) { const r = runGolem(DATA, now, { move: STILL, dt: 0.05 }); now = r.game; types.push(...r.events.map(e => e.type)); }
+  // One layer with one junk in the last piece of a patch, which the golem stands on.
+  const i = NEW.patches[0].pieces[0], empty = { ...clear(NEW, [0]).game }, last = { ...NEW.junk[i], left: 1 };
+  const g = { ...empty, junk: empty.junk.map((j, k) => k === i ? last : j), patchLeft: empty.patchLeft.map((n, p) => p ? n : 1), regionLeft: empty.regionLeft.map((n, z) => z ? n : n + 1), piles: empty.piles.map((pile, p) => p ? pile : { layers: 1, upper: 1, below: 0 }) };
+  let now = { ...g, player: { ...g.player, at: placeFrom(DATA, { ...BASE_FRAME, at: last.at }, 150, 0) }, companion: { ...g.companion, at: last.at, target: i } }; const types = [];
+  for (let k = 0; k < 40 && !types.includes('patchCleared'); k++) { const r = runGolem(DATA, now, { move: STILL, dt: 0.05 }); now = r.game; types.push(...r.events.map(e => e.type)); }
   assert.ok(types.includes('golemCollected') && types.includes('patchCleared'), types.join());
 });
 
-test('patches: which are clear follows from the junk in the save, so nothing more is saved', () => {
-  const g = takeMany(DATA, NEW, [...NEW.patches[5].pieces, ...NEW.patches[9].pieces.slice(2)]).game, saved = packSave(g);
-  assert.equal(Object.keys(saved).some(key => /patch/i.test(key)), false);
-  const again = loadSave(DATA, NEW, saved);
-  assert.deepEqual(again.patchLeft, g.patchLeft);
+test('patches: what is left of each comes back from a save, and starting over fills them again', () => {
+  const g = takeBites(DATA, clear(NEW, [5]).game, NEW.patches[9].pieces.slice(2).map(i => ({ i, most: 1e15 }))).game;
+  const again = loadSave(DATA, NEW, packSave(g));
+  assert.deepEqual([again.patchLeft, again.piles, again.regionLeft], [g.patchLeft, g.piles, g.regionLeft]);
   assert.deepEqual([again.patchLeft[5], again.patchLeft[9]], [0, 2]);
-  assert.deepEqual(startOver(DATA, again).patchLeft, NEW.patchLeft);
+  assert.deepEqual([startOver(DATA, again).patchLeft, startOver(DATA, again).regionLeft], [NEW.patchLeft, NEW.regionLeft]);
 });
 
-test('patches: only the last few pieces glow', () => {
-  const { lastPieces: few } = CLEANING.patches, { pieces } = NEW.patches[2], glow = left => lastPieces(DATA, takeMany(DATA, NEW, pieces.slice(left)).game);
+test('patches: only the last few pieces of a layer glow', () => {
+  const { lastPieces: few } = CLEANING.patches, { pieces } = NEW.patches[2], glow = left => lastPieces(DATA, takeBites(DATA, NEW, pieces.slice(left).map(i => ({ i, most: NEW.junk[i].left }))).game);
   assert.equal(few, 3);
   assert.deepEqual(glow(few + 1), []);
   assert.deepEqual(glow(few), pieces.slice(0, few));
-  assert.deepEqual(glow(0), []);
 });
 
 test('pickup sounds: each quick pickup sounds higher, and after a pause it starts again', () => {

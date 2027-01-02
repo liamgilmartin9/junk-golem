@@ -1,3 +1,4 @@
+import { pileWith, topPieces } from './piles.js';
 import { BASE_FRAME, RADIANS, frameTowards, fromBase, localSpot } from './planet.js';
 
 /* Regions: where they are, which are open, and how clean they are.
@@ -27,24 +28,16 @@ export function regionAt(data, at) {
   return regions.findIndex(({ land }) => !land.radius && (bearing - land.from + 360) % 360 < land.to - land.from);
 }
 
-/** A region opens with the Scoop level its junk needs. */
+/** A region opens with the tool power its junk needs. */
 export const regionOpen = (data, save, region) => save.scoop >= data.rusty.regions[region].needsScoop;
-
-/** How many of these pieces are in each region. */
-export function countByRegion(data, junk) {
-  const counts = data.rusty.regions.map(() => 0);
-  junk.forEach(j => counts[j.region]++);
-  return counts;
-}
-export const countLeft = (data, junk) => countByRegion(data, junk.filter(j => j.alive));
 
 /** How clean a region is, from 0 to 1. */
 export const cleanFraction = (game, region) => game.regionTotal[region] ? 1 - game.regionLeft[region] / game.regionTotal[region] : 1;
 
-/** The planet's cleaned percent. Rounds down, so 100 means nothing is left. */
-export function cleanedPercent(game) {
-  const left = game.regionLeft.reduce((a, b) => a + b, 0);
-  return Math.floor((1 - left / game.junk.length) * 100);
+/** How clean the whole planet is, from 0 to 1. Like the regions it counts junk, not pieces, so the last region is most of it. */
+export function planetFraction(game) {
+  const sum = list => list.reduce((a, b) => a + b, 0), left = sum(game.regionLeft);
+  return left ? Math.min(1 - Number.EPSILON, 1 - left / sum(game.regionTotal)) : 1;
 }
 
 /** Where the landmark seems to stand from here: {x, y} in map units. It really stands at data.rusty.landmark. From far away it
@@ -57,32 +50,50 @@ export function landmarkSpot(data, frame) {
   return { x: spot.x * seems / away, y: spot.y * seems / away, away };
 }
 
-/** Takes all these pieces of junk, given by number, off the ground in one go. They count as cleaned right away.
-    Says which patches and regions that finished. The last patch of a region is not announced, because then the region is. */
-export function takeMany(data, game, numbers) {
-  const junk = game.junk.slice(), regionLeft = game.regionLeft.slice(), patchLeft = game.patchLeft.slice(), patches = new Set(), regions = new Set();
-  for (const i of numbers) {
-    const { alive, patch, region } = junk[i];
-    if (!alive) continue;
-    junk[i] = { ...junk[i], alive: 0 };
-    regionLeft[region]--; patchLeft[patch]--;
-    patches.add(patch); regions.add(region);
+/** Takes bites out of pieces of junk, all in one go. bites: [{i: the piece, most: how much junk at most}]. It counts as cleaned right away.
+    A bite that is bigger than the piece goes on into the layers below it. Returns {game, events, got: [{i, units, gone: is that piece gone?}]}.
+    The events say which layers, patches, milestones and regions that finished. The last patch of a region is not announced, because then the region is. */
+export function takeBites(data, game, bites) {
+  const junk = game.junk.slice(), regionLeft = game.regionLeft.slice(), patchLeft = game.patchLeft.slice(), piles = game.piles.slice(), touched = new Set(), got = [];
+  for (const { i, most } of bites) {
+    const { alive, left, patch, region } = junk[i];
+    if (!alive || !(most >= 1)) continue;
+    const here = Math.min(left, most), deeper = Math.min(piles[patch].below, most - here), gone = here === left;
+    junk[i] = { ...junk[i], left: left - here, alive: gone ? 0 : 1 };
+    if (deeper) piles[patch] = { ...piles[patch], below: piles[patch].below - deeper };
+    if (gone) patchLeft[patch]--;
+    regionLeft[region] -= here + deeper;
+    touched.add(patch);
+    got.push({ i, units: here + deeper, gone });
   }
-  const next = { ...game, junk, regionLeft, patchLeft }, events = [];
-  for (const patch of patches) {
+  const next = { ...game, junk, regionLeft, patchLeft, piles }, events = [], regions = new Set();
+  for (const patch of touched) {
     const { at, region } = game.patches[patch];
-    if (patchLeft[patch] === 0 && regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) });
+    regions.add(region);
+    if (patchLeft[patch] > 0) continue;
+    const { below, layers } = piles[patch];
+    piles[patch] = pileWith(game.patches[patch], below, layers - 1);
+    if (!below) { if (regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) }); continue; }
+    const rising = topPieces(game.patches[patch], piles[patch]);
+    for (const [i, left] of rising) { const { home, ...piece } = junk[i]; junk[i] = { ...piece, at: home ?? piece.at, alive: 1, left }; }
+    patchLeft[patch] = rising.length;
+    events.push({ type: 'layerCleared', patch, region, at, layers: piles[patch].layers });
+  }
+
+  for (const region of regions) {
+    const { milestones } = data.cleaning, before = next.save.boosts[region], share = cleanFraction(next, region);
+    let reached = before;
+    while (reached < milestones.length && share * 100 >= milestones[reached].percent) events.push({ type: 'milestone', region, ...milestones[reached++] });
+    if (reached > before) next.save = { ...next.save, boosts: next.save.boosts.map((n, z) => z === region ? reached : n) };
   }
   const finished = [...regions].filter(region => !game.cleared[region] && regionLeft[region] === 0);
-  if (!finished.length) return { game: next, events };
+  if (!finished.length) return { game: next, events, got };
 
   next.cleared = game.cleared.map((c, z) => finished.includes(z) ? 1 : c);
   for (const region of finished) events.push({ type: 'regionCleaned', region });
   if (next.cleared.every(Boolean) && !game.save.done) {
-    next.save = { ...game.save, done: 1 };
+    next.save = { ...next.save, done: 1 };
     events.push({ type: 'planetCleaned' });
   }
-  return { game: next, events };
+  return { game: next, events, got };
 }
-/** The same for one piece. */
-export const takeJunk = (data, game, i) => takeMany(data, game, [i]);

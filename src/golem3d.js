@@ -1,6 +1,9 @@
-/* The Junk Golem: a boxy robot built from junk. Its choices are in data/looks.json, and every upgrade changes how it looks. */
-const WHEEL_SIZE=[4.5,7,6];
-function golemFigure(look,{golemCarry:carry,golemSpeed:fast,golemTier:grab}){
+/* The Junk Golem: a boxy robot built from junk. Its choices are in data/looks.json, and every big jump of Golem power changes how it looks. */
+const WHEEL_SIZE=[4.5,7,6],GOLEM_LOAD=4; // GOLEM_LOAD: how many pieces show in a full bin
+/* its bin, wheels and arms after this many big jumps */
+const golemGear=save=>{const n=looksLevel(DATA,save.golem,4);return{carry:[0,1,1,2,2][n],fast:[0,0,1,1,2][n],grab:[0,0,1,2,2][n]}};
+function golemFigure(look,save){
+  const {carry,fast,grab}=golemGear(save);
   const {colors,glows}=DATA.looks,paint=colors[look.paint].color,trim=colors[look.trim].color,glow=glowing(glows[look.eyes].color,2.6);
   const wheel=WHEEL_SIZE[fast]??6,low=wheel+1.5,parts=[],top=low+(look.body==='telly'?25:20);
   const bones={body:[0,low,0],front:[7.5,wheel,0],back:[-7.5,wheel,0],extra:[-2,top,0,'body']};
@@ -34,7 +37,7 @@ function golemFigure(look,{golemCarry:carry,golemSpeed:fast,golemTier:grab}){
   for(const side of[-1,1])part(boxShape(deep,high,1.6),trim,[binX,binY,side*wide/2]);
   if(carry)part(boxShape(2.4,2.4,wide+3),paint,[binX-deep/2-1,y(3+high),0]);
   if(carry>1)for(const side of[-1,1])part(boxShape(2.4,high+2,2.4),paint,[binX-deep/2,binY,side*wide/2]);
-  const pieces=UP.golemCarry.pieces[carry],size=Math.min(8,wide/2.6);
+  const pieces=GOLEM_LOAD,size=Math.min(8,wide/2.6);
   for(let i=0;i<pieces;i++){
     const at=[binX-.5,y(3.5+size*.6+(i>1?size*.9:0)),(i%2?1:-1)*(pieces===1?0:wide*.22)];
     bones['load'+i]=[...at,'body'];parts.push(['load'+i,boxShape(size,size,size),['#a08562','#8f9592','#8b6a55','#7f7060'][i],at,[.2*i,.5+i,.15]]);
@@ -85,18 +88,17 @@ function poseGolem(mesh,{walk,wheel,loaded,grab=0,blink=0,time=0}){
 const blinkAt=time=>{const t=time%3.7;return t>3.5?Math.sin((t-3.5)/.2*Math.PI):0};
 
 let golemTurn=0,golemWas=null,golemLift=0,golemDressedAs=null;const golemWalk={far:0,swing:0};
-const GOLEM_GEAR=['golemTier','golemCarry','golemSpeed'];
 function makeGolem(){golemDressedAs=G.save;view.golem=makeFigure(view.scene,golemFigure(G.save.golemLook,G.save));view.golem.matrixAutoUpdate=false}
 
 /* It climbs over junk in its way instead of driving through it. How high: a smooth bump over every piece under it. */
 function bumpUnder(at){
-  let high=0;const close=nearnessOf(DATA,80);
-  for(const j of G.junk){if(!j.alive||!isNear(j.at,at,close))continue;const d=apart(j.at,at)/(j.r+10);if(d<1)high=Math.max(high,VIEW.junkHeight[j.type]*Math.min(1,2.2*(1-d)))}
+  let high=0;
+  for(const i of junkNear(DATA,G,at,80)){const j=G.junk[i],d=apart(j.at,at)/(j.r+10);if(d<1)high=Math.max(high,VIEW.junkHeight[j.type]*Math.min(1,2.2*(1-d)))}
   return high;
 }
 function drawGolem(dt){
   const {companion:c,save:S,time}=G,mesh=view.golem;
-  if(golemDressedAs!==S&&(golemDressedAs.golemLook!==S.golemLook||GOLEM_GEAR.some(id=>golemDressedAs[id]!==S[id])))dressFigure(mesh,golemFigure(S.golemLook,S));
+  if(golemDressedAs!==S&&(golemDressedAs.golemLook!==S.golemLook||looksLevel(DATA,golemDressedAs.golem,4)!==looksLevel(DATA,S.golem,4)))dressFigure(mesh,golemFigure(S.golemLook,S));
   golemDressedAs=S;
   stepAlong(golemWalk,golemWas?apart(c.at,golemWas):0,dt);golemWas=c.at;
   const turn=Math.atan2(Math.sin(c.a-golemTurn),Math.cos(c.a-golemTurn));golemTurn+=turn*(1-Math.exp(-dt*14));
@@ -104,5 +106,5 @@ function drawGolem(dt){
   const goal=Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
   mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
   mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
-  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[S.golemSpeed],loaded:S.golemPieces,grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
+  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[golemGear(S).fast],loaded:Math.ceil(GOLEM_LOAD*S.golemUnits/golemRoom(DATA,S)),grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
 }

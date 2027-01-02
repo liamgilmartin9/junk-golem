@@ -1,13 +1,13 @@
 import { squareAt } from './build-grid.js';
 import { canScoop } from './collecting.js';
-import { earn } from './earning.js';
+import { gather, sell } from './earning.js';
 import { beltRuns, factoryNet, powerOf } from './factory-net.js';
-import { dot, isNear, nearnessOf } from './planet.js';
-import { regionOpen, takeJunk } from './regions.js';
-import { squishPayout } from './squish.js';
+import { junkNear } from './patches.js';
+import { dot } from './planet.js';
+import { regionOpen, takeBites } from './regions.js';
 
 /* Running the factory. `game.line` has one entry for each piece in save.built (see factory-net.js), in the same order:
-     has: the type of junk on a belt or in a compactor, or null
+     has: the type of junk on a belt or in a compactor, or null. worth: what it is worth, before the sell value
      t: for a belt, how far the junk is, from 0 to 1. For a machine, seconds since it started on this piece
      target: for an extractor, the number of the junk it takes next, or null
      wait: seconds it has been held up, by a full belt or by having nothing to do
@@ -16,19 +16,19 @@ import { squishPayout } from './squish.js';
      born: when it was built
    game.earned has all cubes made since the page opened, by who made them. game.marks are old lines and earnings, for the numbers per minute. */
 
-export const newLine = (built, carried = [], born = 0) => built.map((_, i) => ({ has: carried[i] || null, t: 0, target: null, wait: 0, jammed: -Infinity, in: 0, out: 0, born }));
+export const newLine = (built, carried = [], worths = [], born = 0) => built.map((_, i) => ({ has: carried[i] || null, worth: worths[i] || 0, t: 0, target: null, wait: 0, jammed: -Infinity, in: 0, out: 0, born }));
 
 /** The junk of a line, for the save. */
 export const carriedBy = line => line.map(({ has }) => has ?? '');
+export const worthsOf = line => line.map(({ has, worth }) => has ? worth : 0);
 
 /** Seconds a machine needs for one piece, or belt squares per second. */
 const pace = (data, kind) => data.automation.pieces[kind].perMinute / 60;
 
 /** All junk an extractor at this place can still reach: {index, j}. liftable: only what the Scoop is strong enough for. */
 export function pileAround(data, game, at, liftable = true) {
-  const nearby = nearnessOf(data, data.automation.pieces.extractor.reach), pile = [];
-  game.junk.forEach((j, index) => { if (j.alive && isNear(j.at, at, nearby) && regionOpen(data, game.save, j.region) && (!liftable || canScoop(data, game.save, j.type))) pile.push({ index, j }); });
-  return pile;
+  return junkNear(data, game, at, data.automation.pieces.extractor.reach).map(index => ({ index, j: game.junk[index] }))
+    .filter(({ j }) => regionOpen(data, game.save, j.region) && (!liftable || canScoop(data, game.save, j.type)));
 }
 
 /** What an extractor takes next, or null. First what lies under belts and machines, and then from the outside in, so the pile shrinks. */
@@ -71,25 +71,27 @@ export function runFactory(data, game, { dt }) {
     const from = feeders[i].filter(ready).sort((a, b) => line[b].wait - line[a].wait)[0];
     if (from === undefined) return;
     const giver = line[from], digs = built[from].kind === 'extractor', late = (giver.t - needs[from]) / (digs ? 1 : pace(data, 'belt'));
-    let type = giver.has;
+    let type = giver.has, { worth } = giver;
     if (digs) {
       if (!aim(from)) return; // another extractor was first
-      const { at } = game.junk[giver.target];
+      const { at, region } = game.junk[giver.target];
       type = game.junk[giver.target].type;
-      const taken = takeJunk(data, game, giver.target);
-      game = taken.game; giver.target = nextFromPile(data, game, places[from]);
+      const { got: [{ gone, units }], ...taken } = takeBites(data, game, [{ i: giver.target, most: data.automation.digsByRegion[region] }]);
+      worth = units * data.rusty.regions[region].worth;
+      game = gather(data, taken.game, worth);
+      if (gone) giver.target = nextFromPile(data, game, places[from]);
       events.push({ type: 'extracted', at }, ...taken.events);
     }
     giver.has = null; giver.out++; giver.wait = 0;
     room[from] = late; giver.t = digs ? late : 0;
     // Time left over from this step counts, or the numbers per minute would depend on the frame rate.
-    Object.assign(line[i], { has: type, in: line[i].in + 1, t: Math.min(late, room[i]) * (built[i].kind === 'belt' ? pace(data, 'belt') : 1) });
+    Object.assign(line[i], { has: type, worth, in: line[i].in + 1, t: Math.min(late, room[i]) * (built[i].kind === 'belt' ? pace(data, 'belt') : 1) });
   }
   for (const i of order) {
     const one = line[i];
     if (built[i].kind === 'compactor' && ready(i)) {
-      const cubes = squishPayout(data, game.save, data.junk.types[one.has].value);
-      game = earn(game, 'machines', cubes);
+      const sold = sell(data, game, 'machines', one.worth), { cubes } = sold;
+      game = sold.game;
       events.push({ type: 'compacted', at: places[i], cubes });
       room[i] = one.t - needs[i]; one.has = null; one.t = 0; one.out += cubes;
     }
@@ -134,7 +136,7 @@ export function statusOf(data, game, i) {
 export function measure(data, game) {
   const { everySeconds, cubesOver } = data.automation.measure, last = game.marks.at(-1);
   if (last && game.time - last.time < everySeconds) return { game, events: [] };
-  const { built } = game.save, mark = { time: game.time, earned: game.earned, built, line: game.line };
+  const { built } = game.save, mark = { time: game.time, earned: game.earned, gathered: game.gathered, built, line: game.line };
   return { game: { ...game, marks: [...game.marks.filter(({ time }) => game.time - time <= cubesOver), mark] }, events: [] };
 }
 

@@ -1,10 +1,12 @@
 import { nextSquare, sideTowards, squarePath, squarePlace } from './build-grid.js';
-import { factoryNet } from './factory-net.js';
+import { costHere, factoryNet } from './factory-net.js';
 import { newLine, pileAround } from './factory.js';
-import { earn } from './earning.js';
-import { BASE_FRAME, distanceBetween, isNear, nearnessOf, placeFrom } from './planet.js';
+import { sell } from './earning.js';
+import { padSpot } from './pads.js';
+import { junkNear } from './patches.js';
+import { BASE_FRAME, distanceBetween, placeFrom } from './planet.js';
+import { widestJunk } from './collecting.js';
 import { regionAt, regionOpen } from './regions.js';
-import { squishPayout } from './squish.js';
 
 /* Placing and removing machines and belts. Problems are short names, see PROBLEMS in src/build-mode.js for the words. */
 
@@ -23,23 +25,23 @@ export function squareProblem(data, game, kind, square) {
   const at = squarePlace(data, square), { bySquare, places } = factoryNet(data, built), near = (place, distance) => distanceBetween(data, at, place) < distance;
   if (bySquare.has(square)) return 'taken';
   if (!regionOpen(data, game.save, regionAt(data, at))) return 'closed';
-  if (near(BASE_FRAME.at, layout.clearAroundBase) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius))) return 'base';
+  if (near(BASE_FRAME.at, layout.clearAroundBase) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius)) || data.rusty.regions.some(({ pad }, region) => pad && near(padSpot(data, region).at, data.cleaning.pads.clearAround))) return 'base';
   if (game.rocks.some(rock => near(rock.at, rock.r + room.aroundRocks))) return 'rock';
   if (!near(BASE_FRAME.at, range.base) && !places.some(place => near(place, range.pieces))) return 'far';
   if (kind === 'extractor' && pileAround(data, game, at).length < data.automation.pieces.extractor.fewestJunk) return 'noPile';
   // Belts and extractors stand over the junk, and the extractor takes what is under them first.
-  if ((kind === 'compactor' || kind === 'windmill') && game.junk.some(j => j.alive && isNear(j.at, at, nearnessOf(data, j.r + room.machineRadius)))) return 'junk';
+  if ((kind === 'compactor' || kind === 'windmill') && junkNear(data, game, at, widestJunk(data) + room.machineRadius).some(i => near(game.junk[i].at, game.junk[i].r + room.machineRadius))) return 'junk';
   return null;
 }
 
 /** Why this can't be built here now, or null. */
 export const buildProblem = (data, game, kind, square) => !canBuild(data, game.save) ? 'locked' : squareProblem(data, game, kind, square)
-  ?? (tooMany(data, game.save.built, kind, 1) ? 'tooMany' : game.save.cubes < data.automation.pieces[kind].cost ? 'cubes' : null);
+  ?? (tooMany(data, game.save.built, kind, 1) ? 'tooMany' : game.save.cubes < costHere(data, kind, square) ? 'cubes' : null);
 
 /** The game with these pieces added and paid for. */
 const withPieces = (data, game, pieces) => ({
-  ...game, line: [...game.line, ...newLine(pieces, [], game.time)],
-  save: { ...game.save, built: [...game.save.built, ...pieces], cubes: pieces.reduce((cubes, { kind }) => cubes - data.automation.pieces[kind].cost, game.save.cubes) },
+  ...game, line: [...game.line, ...newLine(pieces, [], [], game.time)],
+  save: { ...game.save, built: [...game.save.built, ...pieces], cubes: pieces.reduce((cubes, { kind, square }) => cubes - costHere(data, kind, square), game.save.cubes) },
 });
 
 /** The game after building one piece, or null if that isn't possible. */
@@ -72,7 +74,7 @@ export function planBelt(data, game, from, to, { dir = 0, turn = 0 } = {}) {
     const beside = [0, 1, 2, 3].find(side => built[bySquare.get(nextSquare(data, square, side))]?.kind === 'compactor');
     return { kind: 'belt', square, dir: beside ?? (sideTowards(data, square, before) + 2) % 4 };
   });
-  const cost = pieces.length * data.automation.pieces.belt.cost;
+  const cost = pieces.reduce((sum, { square }) => sum + costHere(data, 'belt', square), 0);
   if (!canBuild(data, game.save)) problem = 'locked';
   for (const { square } of pieces) problem ??= squareProblem(data, game, 'belt', square);
   problem ??= tooMany(data, built, 'belt', pieces.length) ? 'tooMany' : cubes < cost ? 'cubes' : null;
@@ -91,7 +93,7 @@ export function layBelt(data, game, from, to, options) {
 export function removePiece(data, game, square) {
   const i = factoryNet(data, game.save.built).bySquare.get(square);
   if (i === undefined) return null;
-  const { built } = game.save, { kind } = built[i], { has } = game.line[i], refund = data.automation.pieces[kind].cost, without = list => list.filter((_, k) => k !== i);
-  const left = { ...game, line: without(game.line), save: { ...game.save, built: without(built), cubes: game.save.cubes + refund } };
-  return { game: has ? earn(left, 'machines', squishPayout(data, game.save, data.junk.types[has].value)) : left, refund, kind };
+  const { built } = game.save, { kind } = built[i], { has, worth } = game.line[i], refund = costHere(data, kind, square), without = list => list.filter((_, k) => k !== i);
+  const left = { ...game, line: without(game.line), save: { ...game.save, built: without(built), cubes: Math.min(data.cleaning.mostCubes, game.save.cubes + refund) } };
+  return { game: has ? sell(data, left, 'machines', worth).game : left, refund, kind };
 }

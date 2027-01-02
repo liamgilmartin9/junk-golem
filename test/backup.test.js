@@ -1,17 +1,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { BASE_FRAME, frameTowards, savedPlace } from '../src/logic/planet.js';
-import { loadGame, makeSave, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
+import { carryLimit } from '../src/logic/belly.js';
+import { golemRoom } from '../src/logic/ladder.js';
+import { shortNumber } from '../src/logic/numbers.js';
+import { inFormat4, loadGame, makeOldSave, makeSave, on, LAYOUT, MIDDLE } from './helpers/load-game.js';
 import { SAVE_VERSION } from '../src/logic/save-format.js';
-import { DATA, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
+import { DATA, TOTAL_JUNK, VIEW, top } from './helpers/data.js';
 
-const FULL = UPGRADES.belly.capacity.at(-1);
-const percentClean = left => Math.floor(100 * (1 - left / TOTAL_JUNK));
 const MINE = makeSave({ cubes: 50, scoop: 1, left: [5, 6, 7] });
 const OTHER = makeSave({
   left: [TOTAL_JUNK - 8, TOTAL_JUNK - 1], cubes: 4321, scoop: top('scoop'), belly: top('belly'), wheels: top('wheels'),
-  squish: top('squish'), golemTier: top('golemTier'), golemCarry: 1, golemSpeed: top('golemSpeed'), golemCargo: 90, golemPieces: UPGRADES.golemCarry.pieces[1], look: { species: 'tinkerkin', body: 'slim', primary: 'plum', secondary: 'sand', accent: 'bone', helmet: 'crest', visor: 'pink', backpack: 'trunk' },
-  golemLook: { body: 'telly', paint: 'lagoon', trim: 'coal', eyes: 'blue', extra: 'cone' }, done: 1, wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: FULL, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),
+  squish: top('squish'), golem: 11, golemCargo: 90, golemUnits: 9, pads: [0, 1, 1, 0, 1], look: { species: 'tinkerkin', body: 'slim', primary: 'plum', secondary: 'sand', accent: 'bone', helmet: 'crest', visor: 'pink', backpack: 'trunk' },
+  golemLook: { body: 'telly', paint: 'lagoon', trim: 'coal', eyes: 'blue', extra: 'cone' }, done: 1, wind: top('wind'), magnet: top('magnet'), cargo: 97, slots: 96, ...savedPlace(frameTowards(DATA, BASE_FRAME, { away: 100, bearing: 50 }).at),
 });
 const asText = (save, extra) => JSON.stringify({ game: 'junk-golem', version: SAVE_VERSION, save, ...extra });
 
@@ -45,11 +46,11 @@ test('if copying is blocked, the text appears in the box to copy by hand', async
 test('importing updates the running game right away', () => {
   const game = loadGame({ save: makeSave({ cubes: 1 }) });
   game.importText(asText(OTHER));
-  assert.equal(game.text('cubes'), '4321');
-  assert.equal(game.text('belly'), `${FULL}/${FULL}`);
-  assert.equal(game.text('pct'), `${percentClean(2)}%`);
+  assert.equal(game.text('cubes'), shortNumber(4321));
+  assert.match(game.text('belly'), /^96\//);
+  assert.equal(game.text('pct'), '99%');
   assert.equal(game.shopButton('scoop').label, 'Maxed');
-  assert.ok(game.text('saveMsg').includes(`${percentClean(2)}% green`));
+  assert.match(game.text('saveMsg'), /Vacuum, tool power level 44, 4.32K cubes/);
 });
 
 test('regions already clean in the imported save count towards finishing Rusty', () => {
@@ -61,7 +62,7 @@ test('regions already clean in the imported save count towards finishing Rusty',
 });
 
 test('the golem of the old game does not stay after importing', () => {
-  const game = loadGame({ save: makeSave({ golemTier: top('golemTier'), golemPieces: 2, golemCargo: 60, left: [] }) });
+  const game = loadGame({ save: makeSave({ golem: 3, golemUnits: 200, golemCargo: 600, left: [] }) });
   game.importText(asText(makeSave({ left: [] })));
   game.run(30);
   assert.equal(game.save().cubes, 0, 'nothing in its bin to bring home');
@@ -87,13 +88,17 @@ const BAD = {
   'negative cubes': [asText({ ...OTHER, cubes: -1 }), /damaged/],
   'half a level': [asText({ ...OTHER, belly: 1.5 }), /damaged/],
   'a Scoop level that does not exist': [asText({ ...OTHER, scoop: top('scoop') + 1 }), /damaged/],
-  'a golem level that does not exist': [asText({ ...OTHER, golemSpeed: top('golemSpeed') + 1 }), /damaged/],
-  'an overfull golem': [asText({ ...OTHER, golemPieces: 4 }), /damaged/],
+  'a golem level that does not exist': [asText({ ...OTHER, golem: top('golem') + 1 }), /damaged/],
+  'an overfull golem': [asText({ ...OTHER, golemUnits: golemRoom(DATA, OTHER) + 1 }), /damaged/],
   'a look that does not exist': [asText({ ...OTHER, look: { ...OTHER.look, helmet: 'crown' } }), /damaged/],
   'a species that is still locked': [asText({ ...OTHER, done: 0 }), /damaged/],
-  'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: UPGRADES.belly.capacity[0] + 1 }), /damaged/],
+  'an overfull Belly': [asText({ ...OTHER, belly: 0, slots: carryLimit(DATA, { ...OTHER, belly: 0 }) + 1 }), /damaged/],
   'a spot off the planet': [asText({ ...OTHER, px: OTHER.px + 300 }), /damaged/],
   'a place in only two numbers': [asText({ ...OTHER, pz: undefined }), /damaged/],
+  'a sell pad that does not exist': [asText({ ...OTHER, pads: [0, 1, 1, 0, 1, 1] }), /damaged/],
+  'more milestones than there are': [asText({ ...OTHER, boosts: [8, 0, 0, 0, 0] }), /damaged/],
+  'piles that make no sense': [asText({ ...OTHER, piles: [[1, -5, 0]] }), /damaged/],
+  'more cubes than the game can count': [asText({ ...OTHER, cubes: 1e15 }), /damaged/],
   'a junk list that is too short': [asText({ ...OTHER, alive: '01' }), /damaged/],
   'a junk list with odd characters': [asText({ ...OTHER, alive: 'x'.repeat(TOTAL_JUNK) }), /damaged/],
 };
@@ -110,7 +115,7 @@ for (const [name, [text, message]] of Object.entries(BAD)) {
 
 test('a file that is huge or cannot be opened changes nothing and explains why', async () => {
   const game = loadGame({ save: MINE });
-  await game.importFile(asText(OTHER) + ' '.repeat(200000));
+  await game.importFile(asText(OTHER) + ' '.repeat(2000000));
   assert.match(game.text('saveMsg'), /too big/);
   await game.importFile(asText(OTHER), async () => { throw new Error('gone'); });
   assert.match(game.text('saveMsg'), /couldn't be opened/);
@@ -158,7 +163,7 @@ test('the backup is still there after closing and reopening the game', () => {
   game.click('savesBtn');
   assert.equal(game.isOpen('saves'), true);
   assert.equal(game.isDisabled('restore'), false);
-  assert.ok(game.text('backupInfo').includes(`${percentClean(3)}% green, 50 cubes`));
+  assert.ok(game.text('backupInfo').includes('Your hands, tool power level 1, 50 cubes'));
   game.click('restore');
   assert.deepEqual(game.save(), MINE);
 });
@@ -204,13 +209,12 @@ test('typing in the save box does not drive the player', () => {
 });
 
 test('backups and save files from before the camera could zoom still load, at the default zoom', () => {
-  const { zoom, ...old } = OTHER;
+  const { zoom, ...old } = inFormat4(makeOldSave({ cubes: 77, scoop: 2, belly: 3 }), 2);
   const game = loadGame({ save: MINE, backup: { why: 'importing', at: 1, save: old } });
   game.click('savesBtn');
   assert.equal(game.isDisabled('restore'), false);
   game.click('restore');
-  assert.deepEqual(game.stored(), { ...OTHER, zoom: VIEW.camera.defaultZoom });
   const other = loadGame();
   other.importText(asText(old, { version: 1 }));
-  assert.deepEqual(other.stored(), { ...OTHER, zoom: VIEW.camera.defaultZoom });
+  for (const s of [game.stored(), other.stored()]) assert.deepEqual([s.zoom, s.scoop, s.pads], [VIEW.camera.defaultZoom, 20, [0, 0, 0, 0, 0]]);
 });

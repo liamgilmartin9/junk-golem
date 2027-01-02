@@ -1,42 +1,61 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AUTOMATION, JUNK, LOOKS, RUSTY, SPECIES, UPGRADES } from './helpers/data.js';
+import { AUTOMATION, CLEANING, IDS, JUNK, LOOKS, RUSTY, SPECIES, TOOLS, UPGRADES, costs } from './helpers/data.js';
 
 // The other tests take their numbers from data/*.json, so they can't notice a
 // typo there. These catch the kinds of typo that would break the game.
 
 test('every upgrade has whole costs above 0, and each level costs more than the last', () => {
-  for (const [id, { costs }] of Object.entries(UPGRADES)) {
-    assert.ok(costs.length > 0, id);
-    costs.forEach((cost, i) => {
-      assert.ok(Number.isInteger(cost) && cost > (costs[i - 1] ?? 0), `${id} level ${i + 1} costs ${cost}`);
-    });
+  for (const id of IDS) {
+    assert.equal(costs(id).length, UPGRADES[id].levels, id);
+    costs(id).forEach((cost, i) => assert.ok(Number.isInteger(cost) && cost > (costs(id)[i - 1] ?? 0), `${id} level ${i + 1} costs ${cost}`));
   }
 });
 
-test('Belly, Wheels, Squisher and the golem have a value for every level, each better than the last', () => {
-  for (const [id, field] of [['belly', 'capacity'], ['wheels', 'speed'], ['squish', 'multiplier'], ['golemCarry', 'pieces'], ['golemSpeed', 'speed']]) {
-    const values = UPGRADES[id][field];
-    assert.equal(values.length, UPGRADES[id].costs.length + 1, `${id} ${field}: one for level 0 and one per cost`);
-    values.forEach((v, i) => assert.ok(v > (values[i - 1] ?? 0), `${id} ${field} at level ${i} is ${v}`));
-  }
+test('the ladders are as long as planned: 150 to 200 levels, about 40 each for tool power, Backpack, sell value and golem', () => {
+  const { most, every, big } = UPGRADES.steps, all = IDS.reduce((sum, id) => sum + UPGRADES[id].levels, 0);
+  assert.ok(all >= 150 && all <= 200, `${all} levels`);
+  for (const id of ['scoop', 'belly', 'squish', 'golem']) assert.ok(UPGRADES[id].levels >= 30 && UPGRADES[id].levels <= 45, id);
+  assert.ok(most >= 1.3 && most <= 1.5 && every === 10 && big === 3);
+  assert.ok(UPGRADES.wheels.each > 0, 'Boots add up, so walking stays easy to steer');
 });
 
-test('regions use junk types that exist, and every type has a tier with a name and a Scoop level', () => {
-  assert.deepEqual(UPGRADES.golemTier.tier, UPGRADES.golemTier.tier.map((_, i) => i), 'each grabber lifts one tier more');
-  assert.equal(UPGRADES.golemTier.tier.length, UPGRADES.golemTier.costs.length + 1);
-  for (const { name, junk } of RUSTY.regions) {
+test('every region needs the big jump that brings a new tool, and is worth 2 to 4 times as much as the one before', () => {
+  assert.equal(TOOLS.tiers.length, RUSTY.regions.length);
+  assert.equal(JUNK.tierNames.length, TOOLS.tiers.length);
+  RUSTY.regions.forEach(({ junk, layers, name, needsScoop, pad, worth }, z) => {
+    assert.equal(needsScoop, z * TOOLS.levelsEach, name);
+    assert.ok(needsScoop % UPGRADES.steps.every === 0 && needsScoop <= UPGRADES.scoop.levels, name);
+    assert.ok(layers >= 5 && layers <= 10, `${name} has ${layers} layers`);
+    if (z) assert.ok(worth >= 2 * RUSTY.regions[z - 1].worth && worth <= 4 * RUSTY.regions[z - 1].worth, `${name} is worth ${worth}`);
+    assert.equal(Boolean(pad), z > 0, 'every region but the first has a sell pad of its own');
     for (const { type, count } of junk) {
       assert.ok(JUNK.types[type], `${name} uses "${type}"`);
       assert.ok(Number.isInteger(count) && count > 0, `${name} has ${count} of ${type}`);
     }
-  }
-  assert.equal(JUNK.tierNames.length, UPGRADES.scoop.costs.length + 1);
+  });
   for (const [type, { tier }] of Object.entries(JUNK.types)) assert.ok(JUNK.tierNames[tier], type);
 });
 
+test('each tool has its own name, color, sound and bits', () => {
+  for (const look of [t => t.name, t => t.short, t => t.color, t => t.bits, t => JSON.stringify(t.hum)]) assert.equal(new Set(TOOLS.tiers.map(look)).size, TOOLS.tiers.length);
+  for (const { color } of TOOLS.tiers) assert.match(color, /^#[0-9a-f]{6}$/);
+  assert.deepEqual(TOOLS.tiers.map(t => t.name), ['Your hands', 'Scoop', 'Compactor arm', 'Junk blaster', 'Vacuum']);
+});
+
+test('milestones: 7 in each region, all small, and only 50% and 90% bigger', () => {
+  const { milestones } = CLEANING;
+  assert.equal(milestones.length, 7);
+  milestones.forEach(({ percent, times, what }, i) => {
+    assert.ok(percent > (milestones[i - 1]?.percent ?? 0) && percent <= 100);
+    assert.equal(times, percent === 50 || percent === 90 ? 1.25 : 1.1);
+    assert.ok(['belly', 'squish', 'golem', 'scoop'].includes(what));
+  });
+});
+
 test('there is a place for every windmill', () => {
-  assert.ok(RUSTY.windmillSpots.length >= UPGRADES.wind.costs.length);
+  assert.ok(RUSTY.windmillSpots.length >= UPGRADES.wind.levels);
+  assert.equal(UPGRADES.wind.cubesPerSecond.length, UPGRADES.wind.levels + 1);
 });
 
 test('looks: as many choices as in the spec, and everyone starts with choices that exist', () => {
@@ -68,5 +87,6 @@ test('automation: one windmill runs a small line, every piece costs whole cubes,
   assert.ok(extractor.perMinute < compactor.perMinute && compactor.perMinute < belt.perMinute, 'a few extractors fill a compactor, and too many jam it');
   assert.equal(belt.uses, undefined, 'belts need no power');
   assert.ok(RUSTY.regions[unlockRegion], 'it opens with a region that exists');
+  for (const list of [AUTOMATION.priceByRegion, AUTOMATION.digsByRegion]) { assert.equal(list.length, RUSTY.regions.length); list.forEach((n, z) => assert.ok(Number.isInteger(n) && n > (list[z - 1] ?? 0))); }
   assert.ok(Number.isInteger(grid.squares) && grid.squares % 2 === 0 && limits.machines > 0 && limits.belts > 0 && range.base > 0 && range.pieces > 0);
 });

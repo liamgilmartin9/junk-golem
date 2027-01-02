@@ -1,33 +1,28 @@
+import { powerOfUpgrade } from './ladder.js';
+
 /* The Belly (called Backpack in the game): how much junk the player can carry. When it is full, the load is crunched into
-   one small cube on the player's back, and it is empty again. data.cleaning.pack.cubes is how many of those fit there.
-     save.cargo, save.slots: the value and the space of the loose junk in it
-     save.crunched: the value of each cube on the player's back */
+   one small cube on the player's back, and there is room again. data.cleaning.pack.cubes is how many of those fit there.
+     save.slots: how much junk is in it, loose and in cubes
+     save.cargo: what that junk is worth. Junk from later regions is worth more, see `worth` in data/rusty.json */
 
-export const bellyCapacity = (data, save) => data.upgrades.belly.capacity[save.belly];
-export const fitsInBelly = (data, save, type) => save.slots + data.junk.types[type].space <= bellyCapacity(data, save);
+/** How much fits before it is crunched. */
+export const bellyCapacity = (data, save, level) => Math.round(powerOfUpgrade(data, save, 'belly', level));
+/** How much fits in all, with the cubes. */
+export const carryLimit = (data, save) => bellyCapacity(data, save) * (data.cleaning.pack.cubes + 1);
+export const roomLeft = (data, save) => Math.max(0, carryLimit(data, save) - save.slots);
 
-/** Everything the player carries, loose and crunched, in cubes before the Squisher multiplier. */
-export const carriedValue = save => (save.crunched ?? []).reduce((sum, value) => sum + value, save.cargo);
+/** How many crunched cubes are on the player's back. */
+export const cubesOnBack = (data, save) => Math.min(data.cleaning.pack.cubes, Math.floor(save.slots / bellyCapacity(data, save)));
+/** How much loose junk is in the Backpack. */
+export const looseJunk = (data, save) => Math.min(bellyCapacity(data, save), save.slots - cubesOnBack(data, save) * bellyCapacity(data, save));
 
-const canCrunch = (data, save) => save.cargo > 0 && save.crunched.length < data.cleaning.pack.cubes;
+/** Can the player take anything along? */
+export const canCarry = (data, save) => roomLeft(data, save) > 0;
 
-/** Can the player take this along, if needed after crunching what is in the Belly? */
-export const canCarry = (data, save, type) => fitsInBelly(data, save, type) || data.junk.types[type].space <= bellyCapacity(data, save) && canCrunch(data, save);
-
-/** Puts one piece of junk in the Belly. */
-export function addToBelly(data, save, type) {
-  const { value, space } = data.junk.types[type];
-  return { ...save, cargo: save.cargo + value, slots: save.slots + space };
-}
-
-/** Turns the load into one cube that is worth just as much. */
-const crunch = save => ({ ...save, cargo: 0, slots: 0, crunched: [...save.crunched, save.cargo] });
-
-/** Takes along a piece that canCarry allows, and crunches when the Belly is full. Returns {save, events}. */
-export function carry(data, save, type) {
-  const before = save.crunched.length;
-  if (!fitsInBelly(data, save, type)) save = crunch(save);
-  save = addToBelly(data, save, type);
-  if (save.slots >= bellyCapacity(data, save) && canCrunch(data, save)) save = crunch(save);
-  return { save, events: save.crunched.length > before ? [{ type: 'crunched', cubes: save.crunched.length }] : [] };
+/** Puts this much junk from a region in the Backpack. Returns {save, events}. */
+export function carry(data, save, units, region) {
+  const before = cubesOnBack(data, save);
+  save = { ...save, slots: save.slots + units, cargo: save.cargo + units * data.rusty.regions[region].worth };
+  const cubes = cubesOnBack(data, save);
+  return { save, events: cubes > before ? [{ type: 'crunched', cubes }] : [] };
 }

@@ -11,14 +11,18 @@ h1{margin:0;font-size:26px;line-height:1.05;font-weight:800;color:var(--acc);fle
 #map div{flex:1;height:10px;border-radius:5px;background:#8a6a4a}
 #map .here{outline:2px solid var(--ink)}
 #map .closed{opacity:.5}
-#where{margin:-5px 12px 6px;font-weight:700;font-size:14px;line-height:18px;min-height:18px}
+#where{display:flex;align-items:baseline;gap:7px;margin:-6px 12px 4px;font-weight:700;font-size:15px;line-height:24px;min-height:24px;white-space:nowrap}
+#wherePct{font-size:25px;font-weight:800}
+#where small{margin-left:auto;font-size:13px;color:var(--mut)}
+.v3 #where small{color:var(--ink)}
+#perMinute{margin-left:3px;font-size:13px;color:#a9d98c}
 #mapBox{position:absolute;left:10px;bottom:10px;width:84px;height:84px;border-radius:50%;overflow:hidden;background:#16231d;box-shadow:0 0 0 3px #16231dcc;pointer-events:none;z-index:1}
 #globe{position:static}
 #dot{position:absolute;width:16px;height:16px;fill:var(--acc);stroke:#16231d;stroke-width:1.5}
 #shipDot{position:absolute;width:8px;height:8px;margin:-4px;background:var(--ink);border:2px solid #16231d;transform:rotate(45deg)}
 #wrap{flex:1;position:relative;border-radius:14px;overflow:hidden;margin:0 8px;background:#3a2c20}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#16231dee;color:var(--ink);padding:6px 14px;border-radius:12px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:#16231dee;color:var(--ink);padding:6px 14px;border-radius:12px;font-weight:700;pointer-events:none;opacity:0;transition:opacity .3s;width:max-content;max-width:min(92%,440px);text-align:center;line-height:1.3}
 #toast.on{opacity:1}
 footer{display:flex;gap:10px;align-items:center;padding:8px 12px 12px}
 #hint{flex:1;color:var(--mut);font-size:14px;line-height:1.25}
@@ -42,6 +46,13 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
 .pips i{width:8px;height:8px;border-radius:50%;background:#ffffff30}
 .pips i.f{background:var(--acc)}
 .row button{min-width:108px}
+.row .n small{font-size:13px;color:var(--mut);font-weight:700}
+.row .d b{color:var(--acc)}
+.buys{display:flex;flex-direction:column;gap:6px;width:124px;flex:none}
+.buys button{padding:0 6px;width:100%}
+.buys .ghost{color:var(--ink);font-size:14px}
+.buys .ghost:disabled{background:transparent;color:var(--mut);opacity:.6}
+.pips i.big{width:11px;height:11px;border-radius:3px;margin:-1px 0}
 label.row{min-height:58px}
 label.row .n,label.row .d{display:block}
 input[type=range]{flex:0 1 46%;height:44px;margin:0;accent-color:var(--acc);touch-action:pan-y}
@@ -61,7 +72,7 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 
 /* the 3D view fills the screen, with everything else on top of it */
 #cv3,#hud3,.v3 #cv{display:none}
-.v3{--hud:calc(env(safe-area-inset-top) + 115px)} /* where the counters and region bar end */
+.v3{--hud:calc(env(safe-area-inset-top) + 121px)} /* where the counters and region bar end */
 .v3 #mapBox{left:calc(env(safe-area-inset-left) + 12px);top:calc(var(--hud) + 2px);bottom:auto}
 .v3 #cv3,.v3 #hud3{display:block}
 .v3 #wrap{position:fixed;inset:0;margin:0;border-radius:0}
@@ -101,11 +112,50 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 .touch #zoomBtns{right:calc(env(safe-area-inset-right) + 46px);bottom:calc(env(safe-area-inset-bottom) + 210px)}
 #stats{position:absolute;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 215px);font:12px/1.4 ui-monospace,monospace;white-space:pre;background:#000a;padding:4px 8px;border-radius:6px}
 #stats:empty{display:none}
-@media(min-width:600px){.v3{--hud:calc(env(safe-area-inset-top) + 79px)}}
+@media(min-width:600px){.v3{--hud:calc(env(safe-area-inset-top) + 85px)}}
 @media(max-height:480px){
   .touch #stick{top:calc(100% - env(safe-area-inset-bottom) - 130px)}.touch #collectBtn{bottom:calc(env(safe-area-inset-bottom) + 76px)}
   .touch #zoomBtns{right:calc(env(safe-area-inset-right) + 132px);bottom:calc(env(safe-area-inset-bottom) + 70px)}
+  #unlock{top:4px}#unlockGap{height:60px}#acts{bottom:calc(env(safe-area-inset-bottom) + 62px)}
 }
+
+/* the tool in hand, the buttons for what can be done now, and the moment of a new tool */
+#padDots i{position:absolute;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:var(--ink);border:1.5px solid #c9861a;display:none}
+#tool{position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hud) + 2px);display:flex;align-items:center;gap:8px;padding:5px 11px 5px 6px;border-radius:13px;background:#16231de0;border-left:5px solid var(--tool)}
+#toolIcon{fill:var(--tool)}
+#tool b,#tool small{display:block;line-height:1.2;font-size:15px}
+#tool small{font-size:12px;color:var(--mut)}
+#acts{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;width:136px}
+#acts button{display:none;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:3px 8px;line-height:1.12;font-size:14px;pointer-events:auto;touch-action:manipulation;box-shadow:0 2px 0 #0005}
+#acts button.on{display:flex}
+#acts button small{display:block;font-size:13px;font-weight:700;opacity:.85}
+#acts button>span{text-align:center}
+#acts button:active{transform:scale(.96)}
+#acts #golemBtn,#acts #padBtn{background:var(--ink)}
+#acts #padBtn:disabled{background:#4a5a4d}
+#acts #buyBtn.new{outline:3px solid #fff;animation:beat 1s infinite alternate}
+#acts kbd{background:#1d1a10;color:var(--acc)}
+.touch #acts{left:calc(50% + 13px);width:126px}
+.touch #acts kbd,.building #acts{display:none}
+@keyframes beat{to{transform:scale(1.05)}}
+.calm #buyBtn{animation:none!important}
+#unlock{position:absolute;left:50%;top:calc(var(--hud) + 62px);transform:translateX(-50%);display:none;width:260px;text-align:center;text-shadow:0 1px 3px #000,0 0 6px #000a}
+#unlock.on{display:block;animation:arrive .35s ease-out}
+.calm #unlock.on{animation:none}
+/* the moment has the middle of the screen to itself */
+.unlocking #toast,.unlocking #zoomBtns{visibility:hidden}
+@keyframes arrive{from{opacity:0;transform:translateX(-50%) scale(.8)}}
+#unlock h2{margin:0;font-size:31px;white-space:nowrap;line-height:1.05;color:#fff;font-weight:800}
+#unlockTier{font-size:15px}
+#unlockGap{height:clamp(90px,16dvh,150px)}
+#unlockStats{padding:6px 12px;border-radius:14px;background:#16231df0;border-top:4px solid var(--tool);text-shadow:none}
+#unlockStats div{display:flex;align-items:baseline;gap:8px;font-size:15px;line-height:1.45}
+#unlockStats span{flex:1;text-align:left}
+#unlockStats i{font-style:normal;color:var(--mut)}
+#unlockStats i::after{content:" \2192"}
+#unlockStats b{min-width:44px;text-align:right;color:var(--acc);font-size:17px}
+#unlockOpens:not(:empty){display:inline-block;margin-top:6px;padding:2px 12px;border-radius:10px;background:var(--green);color:#16231d;text-shadow:none}
+.creating #hud3{visibility:hidden}
 
 /* the character creator: the choices below on a phone, beside the preview on a wide screen */
 #creator{position:fixed;inset:0;display:none;z-index:6;touch-action:none;cursor:grab}

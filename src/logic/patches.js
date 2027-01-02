@@ -1,8 +1,9 @@
-import { BASE_FRAME, distanceBetween, dot, frameTowards, unit } from './planet.js';
+import { layersOf } from './piles.js';
+import { BASE_FRAME, distanceBetween, dot, frameTowards, isNear, nearnessOf, unit } from './planet.js';
 
 /* Each region is divided into small patches, built around where its junk really lies, so none is empty.
-   A patch is clear when all its junk is gone, whoever took it. That follows from the junk that is left, so saves don't mention patches.
-     patch: {region, at: its middle, r: how far its junk lies from there, pieces: the numbers of its junk} */
+   A patch is a pile of layers (piles.js), and it is clear when the last one is gone, whoever took it.
+     patch: {region, at: its middle, r: how far its junk lies from there, pieces: the numbers of its junk, from the middle outwards, sizes, counts: see piles.js} */
 
 /** Shares `count` patches between piles by how much junk is in each. Every pile gets at least one, and never more than it has junk. */
 function sharePatches(piles, count) {
@@ -37,7 +38,8 @@ export function layoutPatches(data, junk) {
     const full = heaps.filter(heap => heap.length), groups = full.length > perRegion ? [full.flat()] : full, shares = sharePatches(groups, perRegion);
     return groups.flatMap((heap, k) => cut(junk, heap, shares[k])).map(pieces => {
       const at = unit([0, 1, 2].map(axis => pieces.reduce((sum, i) => sum + junk[i].at[axis], 0)));
-      return { region, at, r: Math.max(...pieces.map(i => distanceBetween(data, at, junk[i].at) + junk[i].r)), pieces };
+      const away = new Map(pieces.map(i => [i, distanceBetween(data, at, junk[i].at)]));
+      return { region, at, r: Math.max(...pieces.map(i => away.get(i) + junk[i].r)), pieces: [...pieces].sort((a, b) => away.get(a) - away.get(b) || a - b), ...layersOf(data, region, pieces.length) };
     });
   });
 }
@@ -45,5 +47,15 @@ export function layoutPatches(data, junk) {
 /** How many pieces are left in each patch. */
 export const countPatches = (patches, junk) => patches.map(({ pieces }) => pieces.reduce((sum, i) => sum + (junk[i].alive ? 1 : 0), 0));
 
-/** The last few pieces of patches that are nearly clear. These glow, so they are easy to find. */
+/** The numbers of all junk on the ground whose middle is closer than `range` to a place. Patches that are too far away are skipped, so this is quick. */
+export function junkNear(data, game, at, range) {
+  const { farthestFromHome } = data.cleaning.sweep, near = nearnessOf(data, range), found = [];
+  game.patches.forEach((patch, p) => {
+    if (!game.patchLeft[p] || !isNear(patch.at, at, nearnessOf(data, range + patch.r + farthestFromHome))) return;
+    for (const i of patch.pieces) if (game.junk[i].alive && isNear(game.junk[i].at, at, near)) found.push(i);
+  });
+  return found;
+}
+
+/** The last few pieces of a layer. These glow, so they are easy to find. */
 export const lastPieces = (data, game) => game.patches.flatMap(({ pieces }, p) => game.patchLeft[p] > 0 && game.patchLeft[p] <= data.cleaning.patches.lastPieces ? pieces.filter(i => game.junk[i].alive) : []);

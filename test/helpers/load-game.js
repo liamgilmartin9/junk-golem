@@ -45,14 +45,14 @@ function fakeElement(id) {
   const classes = new Set();
   const listeners = {};
   return {
-    id, style: {}, textContent: '', innerHTML: '', value: '', children: [], listeners,
+    id, style: { setProperty(name, value) { this[name] = value; } }, textContent: '', innerHTML: '', value: '', children: [], listeners,
     classList: {
       add: c => classes.add(c), remove: c => classes.delete(c), contains: c => classes.has(c),
       toggle: (c, on = !classes.has(c)) => { classes[on ? 'add' : 'delete'](c); return on; },
     },
     getContext: () => PRETEND_PEN,
     addEventListener: (type, fn) => (listeners[type] ??= []).push(fn),
-    getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }),
+    getBoundingClientRect: () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600 }),
     setPointerCapture() {}, focus() {}, select() {},
   };
 }
@@ -77,7 +77,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
   if (backup !== undefined) storage.set(BACKUP_KEY, typeof backup === 'string' ? backup : JSON.stringify(backup));
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
-  els.map.children = RUSTY.regions.map(() => fakeElement());
+  for (const id of ['map', 'padDots']) els[id].children = RUSTY.regions.map(() => fakeElement());
+  els.pops.children = Array.from({ length: 8 }, () => fakeElement());
   // Where the joystick rests on a phone. In build mode only a finger that lands on it walks.
   els.stick.getBoundingClientRect = () => ({ left: 30, top: 400, width: 110, height: 110 });
 
@@ -199,12 +200,18 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       const target = { closest: () => ({ dataset: { id } }) };
       els.rows.listeners.click.forEach(fn => fn({ target }));
     },
+    /** Press its "Buy max" button. */
+    buyMax(id) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { max: id } }) } })); },
+    /** Tap one of the buttons that come up on the main screen: 'buyBtn', 'golemBtn' or 'padBtn'. */
+    act(id) { for (const type of ['pointerdown', 'pointerup']) tell(els[id].listeners, type, { type, pointerId: 9, clientX: 5, clientY: 5 }); },
     /** What an item's Shop button shows. */
     shopButton(id) {
       const m = els.rows.innerHTML.match(new RegExp(`data-id="${id}"( disabled)?>([^<]*)<`));
       return m && { enabled: !m[1], label: m[2] };
     },
     text: id => String(els[id].textContent),
+    /** The rising numbers on the screen now. */
+    pops: () => els.pops.children.filter(one => one.textContent && one.style.display !== 'none').map(one => one.textContent),
     html: id => els[id].innerHTML,
     isOpen: id => els[id].classList.contains('on'),
     /** Hide the page, which makes the game save, then read that save. */
@@ -218,6 +225,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     /** The copy of a save from before Rusty got more junk, and from before it was round. */
     storedOld: () => JSON.parse(storage.get('junk-golem-old-rusty') ?? 'null'),
     storedFlat: () => JSON.parse(storage.get('junk-golem-flat-rusty') ?? 'null'),
+    /** And from before junk had layers and the numbers got big. */
+    storedBeforeLayers: () => JSON.parse(storage.get('junk-golem-before-layers') ?? 'null'),
     downloads,
     copied,
     importText(text) { els.saveText.value = text; click('importText'); },
@@ -265,13 +274,36 @@ export function before(at, distance) {
   const frame = frameAt(at), ship = localSpot(DATA, frame, frameTowards(DATA, BASE_FRAME, RUSTY.landmark).at), d = Math.hypot(ship.x, ship.y);
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
 }
-/** The same save as it was in format 4, when there were helper bots and no looks. */
-export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, built, carried, tripped, crunched, ...save }, helpers = 0) { return { ...save, helpers }; }
 /** Right on top of a place. */
 export const on = at => savedPlace(at);
 
-/** A complete save. `left` lists the junk pieces (by number) still on the ground. */
-export function makeSave({ left = layout.keys(), ...changes } = {}) {
+const PATCHES = [...loadGame().see().game.patches]; // a list of this page, not of the pretend one
+/** How much junk every region starts with. */
+export const REGION_JUNK = RUSTY.regions.map((_, z) => PATCHES.reduce((sum, { region, sizes }) => region === z ? sum + sizes.reduce((a, b) => a + b, 0) : sum, 0));
+
+/** A complete save. `left` lists the junk pieces (by number) still on the ground, in the last layer of their pile, with `each` junk in every one.
+    Without `left`, all piles are as on a new planet, except in the `clean` regions, by number. Milestones are reached as far as the junk that is gone says. */
+export function makeSave({ left, each = 1, clean: cleaned = [], ...changes } = {}) {
+  const keep = left && new Set(left), gone = RUSTY.regions.map(() => 0);
+  const piles = PATCHES.map(({ pieces, region, sizes }) => {
+    const layers = sizes.length - 1, all = sizes.reduce((a, b) => a + b, 0);
+    if (!keep && !cleaned.includes(region)) return [layers, sizes[layers], all - sizes[layers]];
+    if (!keep) { gone[region] += all; return [0, 0, 0]; }
+    const some = pieces.filter(i => keep.has(i)).length;
+    gone[region] += all - some * each;
+    return some ? [layers, pieces.length * each, 0] : [0, 0, 0];
+  });
+  const clean = z => Math.min(1, gone[z] / REGION_JUNK[z]);
+  return {
+    cubes: 0, crumbs: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golem: 0, wind: 0, magnet: 0,
+    golemCargo: 0, golemUnits: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
+    cargo: 0, slots: 0, alive: layout.map(({ region }, i) => ((keep ? keep.has(i) : !cleaned.includes(region)) ? '1' : '0')).join(''), piles, bitten: [],
+    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], worths: [], tripped: 0,
+    pads: RUSTY.regions.map(() => 0), boosts: RUSTY.regions.map((_, z) => DATA.cleaning.milestones.filter(({ percent }) => clean(z) * 100 >= percent).length), ...changes,
+  };
+}
+/** A complete save in format 7, from before junk had layers: one piece after another, and small numbers. */
+export function makeOldSave({ left = layout.keys(), ...changes } = {}) {
   const keep = new Set(left);
   return {
     cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0,
@@ -280,3 +312,5 @@ export function makeSave({ left = layout.keys(), ...changes } = {}) {
     ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], tripped: 0, crunched: [], ...changes,
   };
 }
+/** A format 7 save as it was in format 4, when there were helper bots and no looks. */
+export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, built, carried, tripped, crunched, ...save }, helpers = 0) { return { ...save, helpers }; }

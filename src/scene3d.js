@@ -38,7 +38,7 @@ function start3d(){
   const sprouts=copies(sproutShape(),1900),trees=copies(treeShape(),300),pebbles=copies(new THREE.BoxGeometry(1,1,1),700,new THREE.MeshLambertMaterial({color:'#8a6e54'})),ridge=copies(ridgeShape(),ridges.length,distant);
   const tint=new THREE.Color();
   view.near={
-    junk:nearby(startingJunk,j=>junkMeshes[j.type],j=>onGround(frameAt(j.at),0,-j.rot),{shows:(_,i)=>G.junk[i].alive,tall:120}),
+    junk:nearby(startingJunk,j=>junkMeshes[j.type],junkMatrix,{shows:(_,i)=>G.junk[i].alive,tall:120}),
     rocks:nearby(mounds,r=>rockMeshes[r.shape],r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:900}),
     ridges:nearby(ridges,()=>ridge,r=>onGround(frameAt(r.at),0,r.turn,r.size),{tall:140,shows:ridgeStands,color:r=>tint.set(REGIONS[r.region].ground).multiplyScalar(.8)}),
     plants:nearby([...deco,...tufts],d=>d.k===2?trees:sprouts,plantMatrix,{within:1700,shows:d=>{if(d.tuft!==undefined)return blots[d.tuft].grown>0;const f=frac(d.region);return f>=d.th&&f>0}}),
@@ -51,8 +51,8 @@ function start3d(){
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
-  makeFactory(copies);
-  view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
+  makeFactory(copies);makePads(copies);
+  view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
   for(let i=0;i<220;i++){const x=random()*500-250,y=random()*300,z=random()*500-250;drops.push(x,y,z,x-1,y+13,z)}
@@ -105,7 +105,7 @@ const onGround=(frame,up=0,turn=0,size=1)=>spot(0,up,0,turn,size).premultiply(fr
    shows: should it be there at all? within: how far away it is drawn. Without that, as far as something this `tall` can be seen over the horizon. */
 function nearby(list,meshOf,matrixOf,{shows=()=>true,within,tall,color}){
   const matrices=new Float32Array(16*list.length),meshes=[...new Set(list.map(meshOf))];
-  list.forEach((one,i)=>matrixOf(one).toArray(matrices,16*i));
+  list.forEach((one,i)=>matrixOf(one,i).toArray(matrices,16*i));
   return{list,meshOf,matrixOf,matrices,meshes,shows,within,tall,color,stale:true};
 }
 function fillNear(set,player,eyeHigh){
@@ -136,8 +136,30 @@ function fillAllNear(player,eyeHigh){
 /* collected and pulled junk */
 function placeJunk(j,i){
   const set=view.near.junk;
-  if(j.at!==set.list[i].at){if(set.list===startingJunk)set.list=startingJunk.slice();set.list[i]=j;set.matrixOf(j).toArray(set.matrices,16*i)}
-  set.stale=true;if(Boolean(j.alive)!==Boolean(view.shownJunk[i].alive))placeBlot(i,0);view.shownJunk[i]=j;
+  if(set.list===startingJunk)set.list=startingJunk.slice();set.list[i]=j;
+  if(Boolean(j.alive)!==Boolean(view.shownJunk[i].alive)){placeBlot(i,0);if(j.alive)riseUp(i)}view.shownJunk[i]=j;placePiece(i);
+}
+const junkMatrix=(j,i)=>{const [wide,high]=pieceSize({...j,i});return onGround(frameAt(j.at),0,-j.rot).scale(spotSize.set(wide,high,wide))};
+function placePiece(i){const set=view.near.junk;junkMatrix(set.list[i],i).toArray(set.matrices,16*i);set.stale=true}
+
+/* The small SQUISH pads of the regions: a ring like the one at the base, with one arm that holds the press. Where one can be built, a see-through one shows the spot. */
+const padShape=()=>{const r=DATA.cleaning.pads.radius;return join([
+  [tube(r,r+4,2.4,24),'#c9a24a',[0,1.2,0]],[tube(r-7,r-7,2,24),'#7c7a70',[0,2.2,0]],[boxShape(12,112,16),'#5f6360',[-r+4,56,0]],[boxShape(r+12,12,18),'#6d716d',[-r/2+6,114,0]],
+  [tube(7,7,22),'#a3a19c',[0,98,0]],[boxShape(44,10,44),'#8a8478',[0,84,0]],[boxShape(46,3,46),'#c9a24a',[0,79,0]],[tube(3,5,110,8),'#5f6360',[-r+4,166,0]],[boxShape(28,13,28),'#c9a24a',[-r+4,226,0]],
+])};
+function makePads(copies){
+  const shape=padShape();
+  view.pads=copies(shape,REGIONS.length);view.pads.count=0;
+  view.padGhost=copies(shape,1,new THREE.MeshBasicMaterial({color:'#f2b632',transparent:true,opacity:.34,depthWrite:false}));view.padGhost.count=0;
+  // Sell value shows on the mast of the base: a golden ring for every big jump.
+  view.sellRings=copies(join([[new THREE.TorusGeometry(20,4.5,6,16),GOLD,[0,0,0],[FLAT,0,0]]]),topLevel(DATA,'squish'));view.sellRings.count=0;
+}
+function drawPads(){
+  const near=at=>apart(at,G.player.at)<VIEW.farthestThings,{pads,padGhost,sellRings}=view,add=(mesh,matrix)=>{mesh.setMatrixAt(mesh.count++,matrix);mesh.instanceMatrix.needsUpdate=true};
+  pads.count=padGhost.count=sellRings.count=0;
+  REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z);if(at&&G.save.pads[z]&&near(at.at))add(pads,onGround(at))});
+  const z=padToBuild(DATA,G);if(z!==null&&near(padSpot(DATA,z).at))add(padGhost,onGround(padSpot(DATA,z)));
+  if(near(BASE_FRAME.at))for(let i=0;i<looksLevel(DATA,G.save.squish,9);i++)add(sellRings,spot(-BASE.squishRadius*.72,200+i*34,0,0).premultiply(frameOnPlanet(BASE_FRAME)));
 }
 
 /* The crashed ship. It really stands on the mountain, but from far away it is drawn closer, so the planet doesn't hide it (see landmarkSpot in src/logic/regions.js). */
@@ -192,7 +214,7 @@ function makeSigns(){
 }
 function drawSigns(again){
   const {canvas,texture}=view.signs,c=canvas.getContext('2d'),{width:w,height:h}=SIGN;
-  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs Scoop level '+region.needsScoop]),['SQUISH','']];
+  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs the '+TOOLS[toolFor(region.needsScoop)].name]),['SQUISH','']];
   if(!again&&view.signs.shown===rows.join())return;view.signs.shown=rows.join();
   rows.forEach(([name,more],i)=>{
     c.fillStyle='#4a4038';c.fillRect(0,i*h,w,h);c.strokeStyle='#8a7a68';c.lineWidth=8;c.strokeRect(4,i*h+4,w-8,h-8);

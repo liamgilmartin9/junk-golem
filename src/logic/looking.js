@@ -1,4 +1,4 @@
-import { carriedValue } from './belly.js';
+import { nearestPad } from './pads.js';
 import { BASE_FRAME, distanceBetween, localSpot } from './planet.js';
 
 /* First person: which way things are from where the player looks. Angles are in
@@ -17,12 +17,16 @@ export function moveWhereLooking(move, yaw) {
   return { x: -move.y * cos - move.x * sin, y: -move.y * sin + move.x * cos };
 }
 
-/** How far to turn right to face home, from -π to π. null when no arrow is needed: the player carries nothing, or the player is on the pad. */
-export function turnToHome(data, game, yaw) {
-  const { base } = data.rusty, { x: dx, y: dy } = localSpot(data, game.player, BASE_FRAME.at);
-  if (!(carriedValue(game.save) > 0) || Math.hypot(dx, dy) <= base.squishRadius) return null;
-  const turn = Math.atan2(dy, dx) - yaw;
+/** How far to turn right to face a place, from -π to π. */
+export function turnTowards(data, { player }, at, yaw) {
+  const { x, y } = localSpot(data, player, at), turn = Math.atan2(y, x) - yaw;
   return Math.atan2(Math.sin(turn), Math.cos(turn));
+}
+
+/** How far to turn right to face the nearest SQUISH pad, from -π to π. null when no arrow is needed: the player carries nothing, or is on the pad. */
+export function turnToHome(data, game, yaw) {
+  const pad = nearestPad(data, game.save, game.player.at);
+  return game.save.slots > 0 && pad.away > pad.radius ? turnTowards(data, game, pad.at, yaw) : null;
 }
 
 /** Is the player close enough to its base to use it? */

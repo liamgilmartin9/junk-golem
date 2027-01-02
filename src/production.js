@@ -5,14 +5,14 @@ const WHY={
   digging:'Digging',moving:'Moving',squishing:'Squishing',power:'Making power',emptyBelt:'Empty',
   noPower:'No power',
   fullAhead:'Backed up: the way ahead is full',noEnd:'Backed up: this belt leads nowhere',noBelt:'Backed up: no belt in front of it',
-  emptyPile:'Done: nothing left in reach',tooHeavy:'Starved: what is left needs a better Scoop',nothingComes:'Starved: no junk is coming',noInput:'Starved: no belt leads here',
+  emptyPile:'Done: nothing left in reach',tooHeavy:'Starved: what is left needs a better tool',nothingComes:'Starved: no junk is coming',noInput:'Starved: no belt leads here',
 };
 const STATE_ICONS={
   backedUp:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h3v10H1zM5.5 3h3v10h-3zM10 3h2v10h-2zM13.5 1H16v14h-2.5z"/></svg>',
   starved:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h14l-2 8H3zM3.4 7.6l1.1 4.8h7l1.1-4.8zM7 1h2v3h-2z"/></svg>',
   off:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 0 3 9h4l-1 7 7-10H8.5z"/></svg>',
 };
-const perMin=n=>n<9.95?String(Math.round(n*10)/10):String(Math.round(n));
+const perMin=n=>n<9.95?String(Math.round(n*10)/10):shortNumber(Math.round(n));
 const unlocked=()=>canBuild(DATA,G.save);
 /* too much used: the grid can't come back yet */
 const powerShort=()=>{const{makes,uses}=powerOf(DATA,G.save);return Math.max(0,uses-makes)};

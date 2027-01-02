@@ -1,13 +1,14 @@
 /* The astronaut. Species come from data/species.json and the other choices from data/looks.json. */
-function astronautFigure(look,{scoop,belly,wheels,magnet}){
+function astronautFigure(look,save){
+  const {belly,magnet,tool,wheels}=gearOf(save);
   const {astronaut,colors,glows}=DATA.looks,kind=DATA.species[look.species],shape=astronaut.body[look.body],{head}=kind;
   const main=colors[look.primary].color,second=colors[look.secondary].color,accent=colors[look.accent].color,glow=glowing(glows[look.visor].color);
   const w=kind.width*shape.width,h=kind.height*shape.height,thick=shape.limbs,reach=11*kind.arms;
   const hip=11*h,shoulder=23.5*h,neck=25*h,s=12.5*head.size,top=neck+s*.9*head.tall;
-  const grow=1+belly*.035,back=-9*w; // a bigger backpack for every level
+  const grow=1+belly*.055,back=-9*w; // a bigger backpack for every big jump
   const bones={
     body:[0,hip,0],head:[0,neck,0,'body'],pack:[back,17*h,0,'body'],
-    armL:[0,shoulder,-9.5*w,'body'],armR:[0,shoulder,9.5*w,'body'],tool:[0,shoulder-reach,10.5*w,'armR'],magnet:[0,shoulder-reach,-10.5*w,'armL'],
+    armL:[0,shoulder,-9.5*w,'body'],armR:[0,shoulder,9.5*w,'body'],tool:[2,shoulder-2,9.5*w+reach,'body'],magnet:[0,shoulder-reach,-10.5*w,'armL'],
     legL:[0,hip,-5.2*w],legR:[0,hip,5.2*w],
   };
   const parts=[
@@ -39,6 +40,8 @@ function astronautFigure(look,{scoop,belly,wheels,magnet}){
     for(const side of[-1,1]){const z=side*5.6*grow,x=back-3;parts.push(['pack',tube(5*grow,5*grow,13*grow,10),second,[x,packY,z]],['pack',ball(10,6),second,[x,packY+6.5*grow,z],[0,0,0],[5*grow,4,5*grow]],['pack',ball(10,6),second,[x,packY-6.5*grow,z],[0,0,0],[5*grow,3,5*grow]],['pack',tube(5.3*grow,5.3*grow,2.2,10),accent,[x,packY+3,z]],['pack',tube(1.5,1.5,3,6),METAL,[x,packY+6.5*grow+4.6,z]])}
     parts.push(['pack',boxShape(6,11*grow,6),DARK_METAL,[back-4*grow,packY,0]]);
   }else parts.push(['pack',boxShape(9*grow,16*grow,18*grow),second,[back-4*grow,packY,0]],['pack',boxShape(9.6*grow,2.2,18.6*grow),accent,[back-4*grow,packY+3,0]],['pack',tube(4*grow,4*grow,20*grow,9),accent,[back-3.4*grow,packY+11*grow,0],[FLAT,0,0]],...[-6,6].map(z=>['pack',tube(4.3*grow,4.3*grow,1.8,9),DARK_METAL,[back-3.4*grow,packY+11*grow,z*grow],[FLAT,0,0]]));
+  // every big jump adds a pair of pockets
+  for(let i=0;i<belly;i++)for(const side of[-1,1])parts.push(['pack',boxShape(6*grow,4.4,4),i%2?accent:main,[back-4*grow,packY-6*grow+i*5,side*(look.backpack==='tanks'?11:10.5)*grow]]);
   const gaugeEnd=packEnd-.6,gaugeLow=packY-5.5;
   bones.fill=[gaugeEnd-.5,gaugeLow,0,'pack'];
   // Crunched cubes, stacked on top
@@ -57,34 +60,41 @@ function astronautFigure(look,{scoop,belly,wheels,magnet}){
     if(wheels>1)parts.push([leg,tube(5.4*thick,5.4*thick,2,8),accent,[0,5.5*boot+1,legZ]]);
     if(wheels>3)parts.push([leg,tube(1.8,2.6,6,7),METAL,[-6*boot,5.5,legZ],[0,0,-.5]],[leg,ball(6,4),glowing('#ffb04f',1.6),[-7.6*boot,3.2,legZ],[0,0,0],[1.5,1.5,1.5]]);
   }
-  parts.push(...scoopParts(scoop,[0,shoulder-reach,10.5*w],accent));
+  parts.push(...toolParts(tool,[2,shoulder-2,9.5*w+reach]));
   if(magnet){const y=shoulder-reach-1,z=-10.5*w;parts.push(['magnet',new THREE.TorusGeometry(5,1.9,5,8,Math.PI),'#7d4f63',[5,y,z],[0,0,-FLAT]],...[-5,5].map(up=>['magnet',boxShape(4,3.8,3.8),glowing('#9ad7ff',1.3),[3.6,y+up,z]]),['magnet',boxShape(5,3,3),DARK_METAL,[8.5,y,z]])}
   return{bones,parts};
 }
 
-/* The Scoop, held in the right hand and pointing ahead. It gets wider, and then teeth, pistons and a motor. Level 0 is bare hands. */
-function scoopParts(level,[x,y,z],accent){
-  if(!level)return[];
-  const size=[0,1,1.3,1.65,2][level]??2,long=13+level*1.5,wide=10*size,deep=8*size,tip=x+long+deep/2,at=(px,py,pz=0)=>[x+px,y+py,z+pz];
+/* The tools, held in the right hand and pointing ahead: one for every tier in data/tools.json, each in its own color. Tier 0 is bare hands. */
+function toolParts(tier,[x,y,z]){
+  const color=TOOLS[tier].color,at=(px,py,pz=0)=>[x+px,y+py,z+pz],part=(...p)=>['tool',...p],both=make=>[-1,1].flatMap(make);
+  const handle=long=>[part(boxShape(long,2.6,2.6),'#7b6447',at(long/2-7,0)),part(boxShape(3,4.6,6),color,at(-7,0))];
   return[
-    ['tool',boxShape(long+7,2+level*.3,2+level*.3),'#7b6447',at(long/2-3.5,0)],['tool',boxShape(3,4.4,6),accent,at(-7,0)],
-    ['tool',boxShape(deep,1.5,wide),METAL,[tip,y-2.6*size,z]],['tool',boxShape(1.5,6*size,wide),METAL,[tip-deep/2,y,z]],
-    ...[-1,1].map(side=>['tool',boxShape(deep*.9,4.6*size,1.3),level>2?accent:METAL,[tip-1,y-.6*size,z+side*wide/2],[0,0,-.12]]),
-    ...(level>1?Array.from({length:level+2},(_,i)=>['tool',boxShape(3.4,1.6,1.6),'#d2ccbd',[tip+deep/2+1,y-2.6*size,z+(i/(level+1)-.5)*(wide-1.6)]]):[]),
-    ...(level>2?[-1,1].flatMap(side=>[['tool',tube(1.3,1.3,long*.8,6),DARK_METAL,at(long*.6,3.2,side*4),[0,0,FLAT-.16]],['tool',tube(.7,.7,long,6),'#d2ccbd',at(long*.6,3.2,side*4),[0,0,FLAT-.16]]]):[]),
-    ...(level>3?[['tool',tube(4,4,8,9),DARK_METAL,at(2,4.5),[FLAT,0,0]],['tool',tube(4.3,4.3,2,9),GOLD,at(2,4.5),[FLAT,0,0]],['tool',tube(1,1.3,7,6),METAL,at(-1,10)]]:[]),
-  ];
+    ()=>[],
+    // the Scoop: a wide shovel with teeth
+    ()=>[...handle(22),part(boxShape(12,1.6,17),METAL,at(20,-4)),part(boxShape(2,10,17),color,at(14,0)),...both(side=>[part(boxShape(11,7,1.6),color,at(19,-1,side*8.5),[0,0,-.12])]),...[-6,-2,2,6].map(w=>part(boxShape(4,1.7,1.8),'#d2ccbd',at(27,-4,w)))],
+    // the Compactor arm: a thick arm with two big jaws
+    ()=>[...handle(14),part(tube(5.5,6.5,16,9),color,at(9,1),[0,0,-FLAT]),part(tube(7,7,3,9),DARK_METAL,at(17,1),[0,0,-FLAT]),part(boxShape(5,26,9),DARK_METAL,at(20,1)),
+      ...both(side=>[part(boxShape(18,4,17),color,at(30,1+side*12),[0,0,-side*.2]),part(boxShape(3,5,15),'#d2ccbd',at(37,1+side*8)),part(tube(1.6,1.6,15,6),METAL,at(14,1+side*8),[0,0,FLAT-side*.25])])],
+    // the Junk blaster: a fat barrel with glowing rings
+    ()=>[part(boxShape(8,10,5),DARK_METAL,at(0,-3),[0,0,-.25]),part(tube(6.5,7.5,26,10),color,at(12,4),[0,0,-FLAT]),part(tube(12,7,9,10),DARK_METAL,at(28,4),[0,0,-FLAT]),part(tube(10,10,1,10),glowing('#cdb6ff',1.5),at(32.3,4),[0,0,-FLAT]),
+      ...[4,12,20].map(far=>part(ring(8,1.5,12,5),far===12?glowing('#cdb6ff',1.5):GOLD,at(far,4),[0,FLAT,0])),part(boxShape(12,6,8),METAL,at(-5,10)),part(boxShape(10,3,3),GOLD,at(10,13))],
+    // the Vacuum: a round tank, a hose and a very wide mouth
+    ()=>[part(ball(12,8),color,at(-3,8),[0,0,0],[10,10,9]),part(tube(9.4,9.4,2.6,12),GOLD,at(-3,8),[.0,0,FLAT]),part(boxShape(3,4,3),glowing('#8ff0ff',1.6),at(-3,18)),...[7,11,15,19].map((far,i)=>part(tube(4.6,4.6,3.2,9),i%2?DARK_METAL:METAL,at(far,4-i*.6),[0,0,-FLAT])),
+      part(boxShape(6,9,16),color,at(24,0)),part(boxShape(9,10,36),color,at(31,-1)),part(boxShape(1.4,7,32),DARK_GLASS,at(36,-1)),part(boxShape(10,2,38),GOLD,at(31,5)),part(boxShape(10,2,38),DARK_METAL,at(31,-7))],
+  ][tier]();
 }
 
 /* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
+const TOOL_OUT=1.4,TOOL_TURN=.3,TOOL_SIZE=1.45; // a tool is held out to the side, turned a little and a bit too big, so the astronaut's own back never hides it
 function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
   const b=mesh.bones,step=Math.sin(walk.far/8.5)*walk.swing,breath=idle?Math.sin(idle*2)*.5:0;
   b.legL.rotation.z=step*.75;b.legR.rotation.z=-step*.75;
   liftBone(mesh,'body',Math.abs(Math.cos(walk.far/8.5))*1.6*walk.swing+breath);
   b.body.rotation.x=step*.06;b.body.rotation.z=-.07*walk.swing-dig*.16;b.head.rotation.x=-step*.05;b.head.rotation.z=breath*.03;
-  b.armL.rotation.z=.12-step*.7+dig*(armed?.1:1.1);b.armL.rotation.x=.16+breath*.04;b.armR.rotation.x=-.16-breath*.04;
-  b.armR.rotation.z=armed?.75+step*.12+dig*.75:.12+step*.7+dig*1.1;
-  b.tool.rotation.z=-.42-b.armR.rotation.z+dig*.5;
+  b.armL.rotation.z=.12-step*.7+dig*(armed?.1:1.1);b.armL.rotation.x=.16+breath*.04;b.armR.rotation.x=-(armed?TOOL_OUT:.16)-breath*.04;
+  b.armR.rotation.z=armed?.2:.12+step*.7+dig*1.1;
+  b.tool.rotation.z=.12-step*.06-dig*.5;b.tool.rotation.y=-TOOL_TURN;b.tool.scale.setScalar(TOOL_SIZE);
   b.magnet.rotation.z=-b.armL.rotation.z;
   const bounce=FEEL.pickup.packBounce*Math.sin(pop*Math.PI);b.pack.scale.set((1+.12*full)*(1+bounce),(1+.12*full)*(1-bounce*.4),(1+.12*full)*(1+bounce));
   for(let i=0;b['cube'+i];i++)b['cube'+i].scale.setScalar(i<cubes?1:.001);
@@ -92,11 +102,12 @@ b.fill.scale.y=Math.max(.001,full);
 }
 
 let playerTurn=0,playerWas=null,dressedAs=null,digging=0;const playerWalk={far:0,swing:0};
-const GEAR=['scoop','belly','wheels','magnet'];
+/* What is worn and held: it changes with every big jump, and the Boots every two levels. */
+const gearOf=save=>({tool:toolTier(DATA,save),belly:looksLevel(DATA,save.belly,4),wheels:Math.floor(save.wheels/2),magnet:save.magnet}),gearText=save=>Object.values(gearOf(save)).join();
 function makePlayer(){dressedAs=G.save;view.player=makeFigure(view.here,astronautFigure(G.save.look,G.save))}
 function drawPlayer(dt){
   const {save:S}=G,{at:place,a}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
-  if(dressedAs!==S&&(dressedAs.look!==S.look||GEAR.some(id=>dressedAs[id]!==S[id])))dressFigure(mesh,astronautFigure(S.look,S));
+  if(dressedAs!==S&&(dressedAs.look!==S.look||gearText(dressedAs)!==gearText(S)))dressFigure(mesh,astronautFigure(S.look,S));
   dressedAs=S;
   stepAlong(playerWalk,playerWas?apart(place,playerWas):0,dt);playerWas=place;
   const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
@@ -108,7 +119,7 @@ function drawPlayer(dt){
   mesh.visible=seen>0;if(!mesh.visible)return;
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
-  view.playerFill=Math.min(1,S.slots/cap());
+  view.playerFill=Math.min(1,looseJunk(DATA,S)/cap());
   mesh.rotation.y=-playerTurn;
-  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:S.scoop>0,cubes:S.crunched.length,pop:packPop});
+  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:toolNow()>0,cubes:cubesOnBack(DATA,S),pop:packPop});
 }

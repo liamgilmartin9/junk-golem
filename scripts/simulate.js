@@ -7,7 +7,8 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
-import { PLAYERS, longestWait, playRun, readData, rewards } from './run-simulator.js';
+import { shortNumber } from '../src/logic/numbers.js';
+import { PLAYERS, incomeAtMoves, incomeByRegion, longestWait, playRun, readData } from './run-simulator.js';
 
 const MINUTE = 60, HOUR = 3600;
 
@@ -34,16 +35,18 @@ async function playAll(jobs) {
 }
 
 function report(jobs) {
-  const data = readData(), time = s => `${Math.floor(s / HOUR)}:${String(Math.floor(s / MINUTE % 60)).padStart(2, '0')}`, minutes = s => `${Math.round(s / MINUTE)} min`;
+  const data = readData(), { regions } = data.rusty, time = s => `${Math.floor(s / HOUR)}:${String(Math.floor(s / MINUTE % 60)).padStart(2, '0')}`, minutes = s => `${(s / MINUTE).toFixed(1)} min`;
+  const table = rows => rows.forEach(row => console.log('  ' + row.map((cell, i) => i ? String(cell).padStart(13) : String(cell).padEnd(16)).join(' ')));
   for (const kind in PLAYERS) {
-    const runs = jobs.filter(j => j.kind === kind).map(j => j.run), run = runs[0];
+    const runs = jobs.filter(j => j.kind === kind).map(j => j.run), run = runs[0], share = what => `${Math.round(100 * run.spent[what] / run.seconds)}%`;
     console.log(`\n${PLAYERS[kind].name}`);
     console.log(`  Whole planet: ${runs.map(r => r.finished ? time(r.seconds) : `NOT FINISHED, ${r.stuck ? 'stuck' : 'stopped'} at ${time(r.seconds)}`).join(', ')}   (hours:minutes, one for each game)`);
-    console.log(`  First upgrade: ${runs.map(r => `${Math.round(r.bought[0]?.at)} s`).join(', ')}`);
+    console.log(`  First upgrade: ${runs.map(r => `${Math.round(r.bought[0]?.at)} s`).join(', ')}. ${run.bought.length} upgrades, ${run.pads.length} sell pads, ${run.milestones} milestones, ${run.patches} patches.`);
     console.log(`  Longest wait for a reward: ${minutes(longestWait(run, 0, 15 * MINUTE))} in the first 15 minutes, ${minutes(longestWait(run, 15 * MINUTE, 2 * HOUR))} up to 2 hours, ${minutes(longestWait(run, 2 * HOUR, Infinity))} after`);
-    console.log(`  Regions clean at: ${run.regions.map(z => `${data.rusty.regions[z.region].name} ${time(z.at)}`).join(', ')}`);
-    console.log(`  Scoop: ${run.bought.filter(b => b.id === 'scoop').map(b => `level ${b.level} at ${time(b.at)}`).join(', ')}`);
-    console.log(`  ${run.trips} trips to the pad, ${(run.collected / run.trips).toFixed(1)} pieces each. ${rewards(run).length} rewards. ${run.cubes} cubes left over.`);
-    if (run.factory.outposts) console.log(`  Factory: first machine at ${time(run.factory.from)}, ${run.factory.outposts} places dug, ${run.factory.pieces} of ${run.total} pieces and ${run.factory.cubes} cubes by machines`);
+    console.log(`  Time: ${share('home')} walking home to sell, ${share('walking')} walking to junk, ${share('sweeping')} sweeping, ${share('standing')} standing (shopping, looking around, waiting)`);
+    console.log(`  ${run.trips} trips to a pad and ${run.hauls} loads given to the golem. ${(run.sweepBites / run.spent.sweeping).toFixed(1)} bites a second while sweeping, ${(run.pieces / run.spent.sweeping).toFixed(1)} pieces a second gone for good. Most cubes at once: ${shortNumber(run.mostCubes)}.`);
+    const income = incomeByRegion(run), moves = incomeAtMoves(run), move = z => moves.find(m => m.region === z);
+    table([['Region', 'clean at', 'cubes a min', 'before moving', 'after moving', 'bites a second'], ...regions.map(({ name }, z) => [name, time(run.regions.find(r => r.region === z)?.at ?? 0), shortNumber(income[z]), move(z) ? shortNumber(move(z).before) : '-', move(z) ? shortNumber(move(z).after) : '-', (run.worked[z].bites / (run.worked[z].sweeping || 1)).toFixed(1)])]);
+    if (run.factory.outposts) console.log(`  Factory: first machine at ${time(run.factory.from)}, ${run.factory.outposts} places dug, ${run.factory.pieces} digs and ${shortNumber(run.factory.cubes)} cubes by machines`);
   }
 }

@@ -10,13 +10,19 @@ import { drivePlayer } from '../src/logic/driving.js';
 import { loadSave, newGame, startOver } from '../src/logic/game.js';
 import { BASE_FRAME, distanceBetween, frameTowards, moveFrame, placeFrom } from '../src/logic/planet.js';
 import { addFactory, freshSave, hasProgress, migrateSave, packSave, readImport, exportSave, updateSave, validSave } from '../src/logic/save-format.js';
-import { squishPayout } from '../src/logic/squish.js';
+import { sellsFor } from '../src/logic/earning.js';
+import { costHere } from '../src/logic/factory-net.js';
 import { buyUpgrade } from '../src/logic/upgrades.js';
 import { cubesInReach } from '../src/logic/saving-up.js';
 import { freeze } from './helpers/freeze.js';
-import { AUTOMATION, DATA, JUNK, UPGRADES } from './helpers/data.js';
+import { AUTOMATION, DATA as REAL, JUNK, costs, top } from './helpers/data.js';
 
-freeze(DATA);
+/* A simple planet, so a test can count pieces: one layer, one dig takes one whole piece, and that is worth one cube. */
+const ONE = REAL.cleaning.worth.junkPerCube;
+const DATA = { ...REAL, cleaning: { ...REAL.cleaning, milestones: [] }, automation: { ...AUTOMATION, digsByRegion: AUTOMATION.digsByRegion.map(() => ONE) },
+  rusty: { ...REAL.rusty, regions: REAL.rusty.regions.map(region => ({ ...region, layers: 1, junkPerPiece: ONE, worth: 1 })) } };
+freeze(DATA); freeze(REAL);
+const NEED = DATA.rusty.regions[AUTOMATION.unlockRegion].needsScoop;
 const { extractor, belt, compactor, windmill } = AUTOMATION.pieces;
 const near = (a, b, room, why) => assert.ok(Math.abs(a - b) <= room, `${why ?? ''} ${a} is not about ${b}`);
 
@@ -29,7 +35,7 @@ function heap(count, square = S(0), type = 'can', spread = 100) {
   const at = squarePlace(DATA, square);
   return Array.from({ length: count }, (_, i) => ({ type, region: 0, at: placeFrom(DATA, { at, east: BASE_FRAME.east }, Math.cos(i * 2.4) * spread * (i + 1) / count, Math.sin(i * 2.4) * spread * (i + 1) / count), r: JUNK.types[type].radius, rot: 0, alive: 1 }));
 }
-const BUILDER = { cubes: 1e6, scoop: AUTOMATION.unlockRegion };
+const BUILDER = { cubes: 1e6, scoop: NEED };
 const play = (junk = heap(200), save = {}, rocks = []) => freeze(loadSave(DATA, newGame(DATA, junk, rocks), { ...freshSave(DATA), ...BUILDER, ...save }));
 const put = (game, ...pieces) => pieces.reduce((g, [kind, square, dir = 0]) => buildPiece(DATA, g, kind, square, dir) ?? assert.fail(`${kind}: ${buildProblem(DATA, g, kind, square)}`), game);
 /** Runs the factory for this long. Nothing may change the old game. */
@@ -80,7 +86,7 @@ test('grid: turning goes right, and a path is straight with one corner, which ca
 });
 
 test('building: it unlocks with its region, costs cubes, and removing gives exactly that back', () => {
-  const need = DATA.rusty.regions[AUTOMATION.unlockRegion].needsScoop;
+  const need = NEED;
   assert.deepEqual([need - 1, need].map(scoop => canBuild(DATA, { scoop })), [false, true]);
   assert.equal(buildProblem(DATA, play(undefined, { scoop: need - 1 }), 'belt', S(9)), 'locked');
   for (const [kind, { cost }] of Object.entries(AUTOMATION.pieces)) {
@@ -104,7 +110,7 @@ test('building: nothing on the base, on rocks, on other pieces, in closed region
   assert.equal(problem('belt', S(9), play(undefined, {}, [{ at: squarePlace(DATA, S(9)), r: 50, height: 10 }])), 'rock');
   assert.equal(problem('belt', S(9), put(play(), ['windmill', S(9)])), 'taken');
   assert.equal(problem('belt', squareAt(DATA, frameTowards(DATA, BASE_FRAME, { away: 30, bearing: 0 }).at)), 'closed');
-  const far = frameTowards(DATA, BASE_FRAME, { away: 36, bearing: 120 }), inBetween = frameTowards(DATA, BASE_FRAME, { away: 27, bearing: 120 });
+  const far = frameTowards(DATA, BASE_FRAME, { away: 36, bearing: 140 }), inBetween = frameTowards(DATA, BASE_FRAME, { away: 27, bearing: 140 });
   assert.equal(problem('belt', squareAt(DATA, far.at)), 'far');
   assert.equal(problem('belt', squareAt(DATA, far.at), put(play(), ['windmill', squareAt(DATA, inBetween.at)])), null, 'a piece in between is a stepping stone');
   const full = { ...play(), save: { ...play().save, built: Array.from({ length: AUTOMATION.limits.machines }, (_, i) => ({ kind: 'windmill', square: i, dir: 0 })) } };
@@ -159,18 +165,18 @@ test('belts: one alone goes where it is turned, and an end beside a compactor tu
 });
 
 test('factory: junk goes from the pile along the belt and becomes cubes, at the rates in data/', () => {
-  const made = squishPayout(DATA, { squish: 2 }, JUNK.types.can.value), start = factory(play(undefined, { squish: 2 }));
+  const start = factory(play(undefined, { squish: 2 })), made = sellsFor(DATA, start.save, ONE);
   const one = 60 / extractor.perMinute, way = LENGTH * 60 / belt.perMinute, press = 60 / compactor.perMinute;
   const early = run(start, one + way + press - 0.3);
   assert.deepEqual([early.game.save.cubes, early.events.filter(e => e.type === 'extracted').length > 0], [start.save.cubes, true]);
   const first = run(early.game, 0.6);
-  assert.equal(first.game.save.cubes, start.save.cubes + made, 'the first one, after digging, moving and squishing');
-  assert.equal(first.game.earned.machines, made);
+  assert.equal(first.game.save.cubes, start.save.cubes + Math.floor(made + 1e-6), 'the first one, after digging, moving and squishing');
+  assert.equal(first.game.earned.machines, Math.floor(made + 1e-6));
 
   const later = run(first.game, 60);
   near((later.game.save.cubes - first.game.save.cubes) / made, extractor.perMinute, 1, 'each minute');
   assert.equal(alive(start) - alive(later.game), later.game.line[at(start, S(0))].out, 'every piece left the pile');
-  assert.equal(later.game.regionLeft[0], alive(later.game), 'and counts as cleaned');
+  assert.equal(later.game.regionLeft[0], ONE * alive(later.game), 'and counts as cleaned');
   for (const square of [S(0), S(LENGTH + 1)]) assert.match(status(later.game, square), /^working/);
 });
 
@@ -274,7 +280,7 @@ test('numbers: items per minute are what really came in and went out, also just 
 test('removing: junk on a belt is squished, so nothing is lost', () => {
   const { game } = run(factory(), 9), i = game.line.findIndex((one, k) => one.has && game.save.built[k].kind === 'belt');
   const gone = removePiece(DATA, game, game.save.built[i].square);
-  assert.equal(gone.game.save.cubes, game.save.cubes + belt.cost + squishPayout(DATA, game.save, JUNK.types.can.value));
+  assert.equal(gone.game.save.cubes, game.save.cubes + belt.cost + sellsFor(DATA, game.save, game.line[i].worth));
   assert.equal(gone.game.line.length, game.line.length - 1);
 });
 
@@ -291,8 +297,9 @@ test('the player walks around machines, and steps over belts', () => {
 });
 
 test('saving up: cubes in machines count as cubes, because removing them pays everything back', () => {
-  const junk = heap(3), rich = play(junk, { cubes: 5000 }), built = put(rich, ['windmill', S(9)]);
-  assert.equal(cubesInReach(DATA, built.save, junk), cubesInReach(DATA, rich.save, junk));
+  const rich = play(heap(3), { cubes: 5000 }), built = put(rich, ['windmill', S(9)]);
+  assert.ok(built.save.cubes < 5000);
+  assert.equal(cubesInReach(DATA, built), cubesInReach(DATA, rich));
 });
 
 test('the last piece of junk can be dug up by a machine: the region and the planet are clean then', () => {
@@ -318,25 +325,23 @@ test('factory save: a running factory comes back with everything on its belts, a
 });
 
 test('factory save: format 5 saves get an empty factory, and a factory that cannot be right is refused', () => {
-  const { built, carried, tripped, ...old } = packSave(play());
+  const old = { cubes: 4 }, today = packSave(play());
   assert.deepEqual(addFactory(old), { ...old, built: [], carried: [], tripped: 0 });
-  const today = addFactory(old);
   assert.equal(updateSave(DATA, today), today, 'and only once');
-  assert.deepEqual(readImport(DATA, JSON.stringify({ game: 'junk-golem', version: 5, save: old }), 200), { save: today });
-  const good = { kind: 'belt', square: 5, dir: 0 }, valid = changes => validSave(DATA, { ...today, ...changes }, 200);
+  const good = { kind: 'belt', square: 5, dir: 0 }, valid = changes => validSave(DATA, { ...today, worths: (changes.carried ?? []).map?.(type => type ? 5 : 0), ...changes }, 200);
   assert.equal(valid({ built: [good], carried: ['can'] }), true);
-  for (const bad of [{ built: [good] }, { built: 'belt' }, { carried: undefined }, { tripped: 2 }, { built: [good, good], carried: ['', ''] }, { built: [good], carried: ['cat'] }, { built: [good], carried: ['toString'] },
+  for (const bad of [{ built: [good] }, { built: [good], carried: ['can'], worths: [] }, { built: [good], carried: ['can'], worths: [-1] }, { built: 'belt' }, { carried: undefined }, { tripped: 2 }, { built: [good, good], carried: ['', ''] }, { built: [good], carried: ['cat'] }, { built: [good], carried: ['toString'] },
     { built: [{ ...good, kind: 'extractor' }], carried: ['can'] }, { built: [{ ...good, kind: 'toString' }], carried: [''] }, { built: [{ ...good, square: squareCount(DATA) }], carried: [''] }, { built: [{ ...good, square: 1.5 }], carried: [''] }, { built: [{ ...good, dir: 4 }], carried: [''] }, { built: [null], carried: [''] },
     { built: Array.from({ length: AUTOMATION.limits.belts + 1 }, (_, i) => ({ ...good, square: i })), carried: Array(AUTOMATION.limits.belts + 1).fill('') }]) {
     assert.equal(valid(bad), false, JSON.stringify(bad).slice(0, 90));
     const fixed = migrateSave(DATA, { ...today, ...bad });
-    assert.deepEqual([fixed.built, fixed.carried, fixed.tripped], [[], [], 0], 'loaded anyway, it is left out');
+    assert.deepEqual([fixed.built, fixed.carried, fixed.worths, fixed.tripped], [[], [], [], 0], 'loaded anyway, it is left out');
   }
   assert.equal(hasProgress(DATA, { ...packSave(newGame(DATA, heap(5))), built: [good], carried: [''] }), true);
 });
 
 test('the Scoop that opens the third region is what unlocks building', () => {
-  const need = DATA.rusty.regions[AUTOMATION.unlockRegion].needsScoop, game = play(undefined, { scoop: need - 1, cubes: UPGRADES.scoop.costs[need - 1] });
+  const need = DATA.rusty.regions[AUTOMATION.unlockRegion].needsScoop, game = play(undefined, { scoop: need - 1, cubes: costs('scoop')[need - 1] });
   assert.deepEqual([canBuild(DATA, game.save), canBuild(DATA, buyUpgrade(DATA, game, 'scoop').save)], [false, true]);
 });
 
@@ -358,4 +363,22 @@ test('production: one line for each machine and each whole belt, and the numbers
   assert.ok(productionLines(DATA, open).some(({ kind, state, why }) => kind === 'belt' && state === 'backedUp' && why === 'noEnd'));
   const off = productionLines(DATA, { ...open, save: { ...open.save, tripped: 1 } });
   assert.ok(off.every(({ state }) => state === 'off'));
+});
+
+test('layers: an extractor eats its way through every layer, and each dig takes what its region says', () => {
+  const play2 = (region, junk) => freeze(loadSave(REAL, newGame(REAL, junk, []), { ...freshSave(REAL), cubes: 1e14, scoop: top('scoop') }));
+  const start = factory(play2(0, heap(40))), { game, events } = (() => { let g = start, all = []; for (let i = 0; i < 400; i++) { const went = runFactory(REAL, { ...g, time: g.time + 0.25 }, { dt: 0.25 }); g = went.game; all.push(...went.events); } return { game: g, events: all }; })();
+  const digs = events.filter(e => e.type === 'extracted').length, gone = start.regionLeft[0] - game.regionLeft[0];
+  assert.ok(digs > 5 && gone > 0.9 * digs * AUTOMATION.digsByRegion[0] && gone <= digs * AUTOMATION.digsByRegion[0], `${gone} in ${digs} digs`);
+  assert.ok(game.earned.machines > 0);
+  assert.ok(events.some(e => e.type === 'layerCleared'), 'the next layer rose');
+});
+
+test('prices: machines cost more in later regions, and every one pays back just what it cost', () => {
+  const spots = REAL.rusty.regions.map(({ piles: [pile] }) => squareAt(REAL, frameTowards(REAL, BASE_FRAME, pile).at));
+  spots.forEach((square, z) => assert.equal(costHere(REAL, 'belt', square), belt.cost * AUTOMATION.priceByRegion[z]));
+  const rich = freeze(loadSave(REAL, newGame(REAL, []), { ...freshSave(REAL), cubes: 1e14, scoop: top('scoop') }));
+  const near0 = put({ ...rich, rocks: [] }, ['belt', S(9)]);
+  assert.equal(rich.save.cubes - near0.save.cubes, belt.cost);
+  AUTOMATION.priceByRegion.slice(1).forEach((price, z) => assert.ok(price > AUTOMATION.priceByRegion[z]));
 });

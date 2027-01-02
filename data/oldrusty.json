@@ -6,5 +6,11 @@
     [{ "type": "car", "count": 18 }, { "type": "tire", "count": 8 }],
     [{ "type": "car", "count": 6 }, { "type": "chunk", "count": 12 }]
   ],
-  "topLevels": { "scoop": 4, "belly": 5, "wheels": 4, "squish": 4, "wind": 3, "magnet": 1 }
+  "topLevels": { "scoop": 4, "belly": 5, "wheels": 4, "squish": 4, "wind": 3, "magnet": 1 },
+  "format7": {
+    "topLevels": { "scoop": 4, "belly": 11, "wheels": 5, "squish": 11, "golemTier": 2, "golemCarry": 2, "golemSpeed": 2, "wind": 3, "magnet": 1 },
+    "multiplier": [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7],
+    "values": { "can": 1, "box": 8, "tire": 30, "bike": 36, "car": 180, "chunk": 800 },
+    "scoopCosts": [400, 3400, 9000, 42000]
+  }
 }

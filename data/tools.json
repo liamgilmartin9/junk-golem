@@ -1,0 +1,10 @@
+{
+  "levelsEach": 10,
+  "tiers": [
+    { "name": "Your hands", "short": "Hands", "color": "#e8dcc0", "degrees": 60, "range": 85, "speed": 150, "atOnce": 3, "bites": 4, "bits": "dust", "hum": { "pitch": 420, "shape": "none", "note": 0 } },
+    { "name": "Scoop", "short": "Scoop", "color": "#d98a4b", "degrees": 75, "range": 115, "speed": 220, "atOnce": 5, "bites": 4.5, "bits": "grit", "hum": { "pitch": 620, "shape": "triangle", "note": 82 } },
+    { "name": "Compactor arm", "short": "Arm", "color": "#c95f8f", "degrees": 90, "range": 145, "speed": 290, "atOnce": 7, "bites": 5, "bits": "blocks", "hum": { "pitch": 340, "shape": "square", "note": 55 } },
+    { "name": "Junk blaster", "short": "Blaster", "color": "#8d6bd6", "degrees": 105, "range": 175, "speed": 370, "atOnce": 10, "bites": 5.5, "bits": "rings", "hum": { "pitch": 900, "shape": "sawtooth", "note": 110 } },
+    { "name": "Vacuum", "short": "Vacuum", "color": "#3fa7b5", "degrees": 120, "range": 205, "speed": 450, "atOnce": 14, "bites": 6, "bits": "stream", "hum": { "pitch": 1300, "shape": "sawtooth", "note": 165 } }
+  ]
+}

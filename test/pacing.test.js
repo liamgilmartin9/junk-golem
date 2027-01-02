@@ -3,44 +3,67 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { longestWait, playRun, readData } from '../scripts/run-simulator.js';
+import { incomeAtMoves, longestWait, playRun, readData } from '../scripts/run-simulator.js';
 
 const HOUR = 3600, MINUTE = 60;
 const { stdout, stderr } = spawnSync(process.execPath, [fileURLToPath(new URL('../scripts/simulate.js', import.meta.url)), '--json'], { encoding: 'utf8', maxBuffer: 1e8 });
 const runs = Object.fromEntries(JSON.parse(stdout || assert.fail(stderr)).map(({ kind, run }) => [kind, run]));
-const hours = run => run.seconds / HOUR;
+const hours = run => run.seconds / HOUR, everyone = Object.entries(runs), { regions } = readData().rusty;
 
 test('pacing: everyone can finish Rusty, also someone who shops carelessly', () => {
-  for (const [kind, run] of Object.entries(runs)) assert.ok(run.finished && run.cleaned === run.total, `${kind} cleaned ${run.cleaned} of ${run.total}`);
+  for (const [kind, run] of everyone) assert.ok(run.finished && run.cleaned === 1, `${kind} cleaned ${run.cleaned}`);
 });
 
-// Carrying 3 crunched cubes makes trips hold 4 times as much, which is faster than the target. Prices and values stay as they are until the balance build.
-test('pacing: by hand the whole planet takes 3.5 to 5.5 hours with crunched cubes, until the balance build', () => {
-  for (const kind of ['hand', 'careless', 'relaxed']) assert.ok(hours(runs[kind]) >= 3.5 && hours(runs[kind]) <= 5.5, `${kind}: ${hours(runs[kind]).toFixed(2)} hours`);
+test('income: cubes per minute never drop when the player moves to a new region', () => {
+  for (const [kind, run] of everyone) {
+    const moves = incomeAtMoves(run);
+    assert.deepEqual(moves.map(m => m.region).sort(), regions.slice(1).map((_, z) => z + 1), kind);
+    for (const { region, before, after } of moves) assert.ok(after >= before && before > 0, `${kind}: from ${before.toFixed()} to ${after.toFixed()} cubes a minute in ${regions[region].name}`);
+  }
 });
 
-test('pacing target: by hand the whole planet takes 6 to 8 hours', { todo: 'the balance build' }, () => {
-  for (const kind of ['hand', 'careless', 'relaxed']) assert.ok(hours(runs[kind]) >= 6 && hours(runs[kind]) <= 8, `${kind}: ${hours(runs[kind]).toFixed(2)} hours`);
+test('walking: taking the load home is never more than 25% of the play time', () => {
+  for (const [kind, { seconds, spent }] of everyone) assert.ok(spent.home / seconds <= 0.25, `${kind}: ${(100 * spent.home / seconds).toFixed()}%`);
 });
 
-test('pacing: with golem upgrades and windmills it is not slower, and never under 3 hours', () => {
-  assert.ok(hours(runs.machines) < hours(runs.hand) * 1.05 && hours(runs.machines) > 3, `${hours(runs.machines).toFixed(2)} hours`);
+test('pacing: by hand and brisk the whole planet takes 6 to 8 hours, and Rust Flats about 15 minutes', () => {
+  const { hand } = runs, flats = hand.regions.find(r => r.region === 0).at / MINUTE;
+  assert.ok(hours(hand) >= 6 && hours(hand) <= 8, `${hours(hand).toFixed(2)} hours`);
+  assert.ok(flats >= 12 && flats <= 19, `${flats.toFixed(1)} minutes`);
 });
 
-test('pacing: with a good factory the whole planet takes 1 to 2 hours, and most cubes come from the machines', () => {
+test('pacing: with golem upgrades and windmills it is not slower', () => {
+  assert.ok(hours(runs.machines) < hours(runs.hand), `${hours(runs.machines).toFixed(2)} hours`);
+});
+
+test('pacing: with a good factory the whole planet takes 3 to 4 hours, and most cubes come from the machines', () => {
   const run = runs.automation, { factory } = run;
-  assert.ok(hours(run) >= 1 && hours(run) <= 2, `${hours(run).toFixed(2)} hours`);
-  assert.ok(factory.from > 0.4 * HOUR && factory.from < 1.25 * HOUR, `the first machine stands after ${(factory.from / HOUR).toFixed(2)} hours of playing by hand`);
-  assert.ok(factory.pieces > run.total / 2, `machines dug ${factory.pieces} of ${run.total}`);
+  assert.ok(hours(run) >= 3 && hours(run) <= 4, `${hours(run).toFixed(2)} hours`);
+  assert.ok(factory.from < 1.5 * HOUR, `the first machine stands after ${(factory.from / HOUR).toFixed(2)} hours`);
+  assert.ok(factory.cubes > run.marks.at(-1).worth / 2, `machines made ${factory.cubes} of ${run.marks.at(-1).worth}`);
+});
+
+test('pacing: several bites a second while sweeping, in every region from the first to the last', () => {
+  for (const [kind, run] of everyone) run.worked.forEach(({ bites, sweeping }, z) => assert.ok(bites / sweeping >= 4, `${kind}: ${(bites / sweeping).toFixed(1)} in ${regions[z].name}`));
 });
 
 test('pacing: the first upgrade comes within 2 minutes, and rewards then come further apart', () => {
-  // Much more than the targets in the spec after the first 15 minutes, until the balance build. Someone in no hurry waits longer for everything.
-  for (const [kind, run] of Object.entries(runs)) {
+  // The spec hopes for at most about 20 minutes at the end. Someone in no hurry, or waiting for machines, gets a bit more.
+  for (const [kind, run] of everyone) {
     assert.ok(run.bought[0].at < 2 * MINUTE, `${kind}: first upgrade after ${run.bought[0].at} s`);
-    const waits = [[0, 15 * MINUTE, 7], [15 * MINUTE, 2 * HOUR, 40], [2 * HOUR, Infinity, 100]].map(([from, to, most]) => [longestWait(run, from, to) / MINUTE, kind === 'relaxed' ? most * 1.3 : most]);
+    const waits = [[0, 15 * MINUTE, 4], [15 * MINUTE, 2 * HOUR, 10], [2 * HOUR, Infinity, 30]].map(([from, to, most]) => [longestWait(run, from, to) / MINUTE, most]);
     for (const [wait, most] of waits) assert.ok(wait <= most, `${kind}: waits of ${waits.map(([w]) => w.toFixed(1)).join(', ')} minutes`);
   }
+});
+
+test('numbers: nobody ever has a quadrillion cubes, so every sum stays exact', () => {
+  for (const [kind, run] of everyone) assert.ok(run.mostCubes < 1e15, `${kind}: ${run.mostCubes}`);
+});
+
+test('the simulator uses everything a player has: sweeping, layers, crunched cubes, milestones, pads and the golem', () => {
+  const { hand } = runs;
+  assert.ok(hand.sweepBites > 1000 && hand.patches > 100 && hand.hauls > 0);
+  assert.deepEqual([hand.milestones, hand.pads.length], [7 * regions.length, regions.length - 1]);
 });
 
 test('the simulator repeats: the same seed plays the same game', () => {

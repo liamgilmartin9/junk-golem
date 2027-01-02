@@ -1,7 +1,7 @@
-import { canCarry, carry } from './belly.js';
-import { canScoop, widestJunk } from './collecting.js';
-import { isNear, localSpot, nearnessOf } from './planet.js';
-import { takeJunk } from './regions.js';
+import { canCarry } from './belly.js';
+import { biteJunk, canScoop, readyToBite, widestJunk } from './collecting.js';
+import { junkNear } from './patches.js';
+import { localSpot } from './planet.js';
 
 /* First person: collecting the junk under the crosshair. Walking into junk
    collects it too, with the same rules (collecting.js). */
@@ -11,9 +11,8 @@ export function aimedJunk(data, game, look) {
   const { aimForgiveness, aimReach, eyeHeight, junkHeight } = data.view3d;
   const cos = Math.cos(look.yaw), sin = Math.sin(look.yaw), slope = Math.tan(look.pitch);
   let best = null, bestMiss = aimForgiveness, bestAhead = Infinity;
-  const nearby = nearnessOf(data, aimReach + widestJunk(data));
-  game.junk.forEach((j, i) => {
-    if (!j.alive || !isNear(j.at, game.player.at, nearby)) return;
+  junkNear(data, game, game.player.at, aimReach + widestJunk(data)).forEach(i => {
+    const j = game.junk[i];
     const { x: dx, y: dy } = localSpot(data, game.player, j.at);
     if (Math.hypot(dx, dy) > j.r + aimReach) return;
     const ahead = dx * cos + dy * sin, aside = Math.abs(dy * cos - dx * sin);
@@ -29,14 +28,14 @@ export function aimedJunk(data, game, look) {
 }
 
 /** What stops the player from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
-export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !canCarry(data, save, type) ? 'bellyFull' : null;
+export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !canCarry(data, save) ? 'bellyFull' : null;
 
-/** Collects the junk under the crosshair. Returns {game, events}, like the steps in game.js. */
-export function collectAimed(data, game, look) {
-  const i = aimedJunk(data, game, look);
+/** Takes a bite out of piece i, for a tap or click. Tapping faster than the tool bites doesn't help. Returns {game, events}, like the steps in game.js. */
+export function collectPiece(data, game, i) {
   if (i === null) return { game, events: [] };
-  const { type, at } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
-  if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
-  const put = carry(data, game.save, type), taken = takeJunk(data, { ...game, save: put.save }, i);
-  return { game: taken.game, events: [{ type: 'collected', at, value, kind: type }, ...put.events, ...taken.events] };
+  const { type } = game.junk[i], problem = whyNot(data, game.save, type);
+  if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier: data.junk.types[type].tier }] };
+  return readyToBite(game) ? biteJunk(data, { ...game, chew: game.chew - 1 }, i) : { game, events: [] };
 }
+/** Collects from the junk under the crosshair. */
+export const collectAimed = (data, game, look) => collectPiece(data, game, aimedJunk(data, game, look));

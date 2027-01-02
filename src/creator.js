@@ -78,8 +78,8 @@ function drawStudio(dt){
   s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!feel.calm)studioTurn+=dt*.55;
   s.mesh.rotation.y=studioTurn;
   const walk={far:0,swing:0};
-  if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:Math.ceil(UP.golemCarry.pieces[G.save.golemCarry]/2),blink:blinkAt(s.time)});
-  else poseAstronaut(s.mesh,{walk,full:.5,armed:G.save.scoop>0,idle:s.time});
+  if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:2,blink:blinkAt(s.time)});
+  else poseAstronaut(s.mesh,{walk,full:.5,armed:toolNow()>0,idle:s.time});
 
   // The figure goes in the middle of what the choices leave free: above them on a phone, beside them on a wide screen.
   const sheet=$('creatorSheet').getBoundingClientRect(),beside=sheet.width<width*.7;

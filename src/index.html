@@ -25,18 +25,20 @@
 <div id="app">
   <header>
     <h1>Junk Golem</h1>
-    <span class="stat"><b id="cubes">0</b> cubes</span>
+    <span class="stat"><b id="cubes">0</b> cubes <span id="perMinute"><span id="income">+0</span>/min</span></span>
     <span class="stat">Pack <span id="belly">0/5</span><span id="load" aria-hidden="true"></span></span>
-    <span class="stat">Rusty <span id="pct">0%</span> green</span>
   </header>
   <div id="map"><div></div><div></div><div></div><div></div><div></div></div>
-  <div id="where"></div>
+  <div id="where"><span id="whereName"></span> <b id="wherePct">0%</b><small>Rusty <span id="pct">0%</span></small></div>
   <div id="wrap"><canvas id="cv"></canvas><canvas id="cv3"></canvas>
     <div id="hud3">
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
-      <div id="home" aria-label="Home is this way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span>Home</span></div>
+      <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
       <div id="useText"><kbd>E</kbd> Open Shop</div>
+      <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
+      <div id="acts"><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
+      <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Sweep</button>
@@ -49,7 +51,7 @@
       <button id="powerAlert" type="button"></button>
       <div id="stats"></div>
     </div>
-    <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. Your base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><span id="padDots"><i></i><i></i><i></i><i></i><i></i></span><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -118,7 +120,7 @@
 <div class="over" id="intro">
   <div class="sheet card">
     <h2>Planet Rusty</h2>
-    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, and when your pack is full your golem crunches it into a cube for your back. Bring it all to your base to squish it into cubes, and spend cubes in the Shop. Better Scoops open new regions, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
+    <p>Everyone left Rusty long ago, except one little cleanup golem. You switched it back on, and now it follows you and brings home small junk by itself. <span id="introControls">Move, look around and zoom in or out.</span> Scoop up junk, and when your pack is full your golem crunches it into a cube for your back. Bring it all to your base to squish it into cubes, and spend cubes on upgrades. Every new tool opens a new region, where junk is worth more and you can build a sell pad, all the way around Rusty to the crashed ship. Clean all 5 to turn it green again.</p>
     <button id="go" type="button">Start cleaning</button>
   </div>
 </div>
