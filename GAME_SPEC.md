@@ -22,7 +22,7 @@ Tech: Three.js in the browser, built into one playable `index.html` from source 
 
 - A small, chunky astronaut with a big, readable silhouette: a round helmet with a glowing visor, a backpack, and boots.
 - Tools are held in the hands and visible in third person, so each tool upgrade changes what you see. Today: bare hands, Scoop, Compactor arm, Junk blaster and Vacuum, each with its own simple model and color. Every 10th level of tool power is a new tool. Tools are held out to the side and a bit too big, so the astronaut's own back never hides them. The Magnet Arm is a magnet in the other hand.
-- The Backpack gets a new look at every 10th level, and a gold gauge on it shows how full it is. Boots get bigger, and the last ones have small jets. Sell value is part of the pad, so it doesn't change the astronaut (proposed).
+- The Backpack gets a new look at every 10th level, and a gold gauge on it shows how full it is. Boots get bigger, and the last ones have small jets. Sell value shows on the squishers, not on the astronaut (see The look ladder).
 
 ### Character creator
 
@@ -284,7 +284,7 @@ Each tool has its own held model, color, fan, sweeping particles and hum (`data/
 - The HUD shows the tool, its level, and cubes a minute. Cubes a minute is what the junk picked up in the last minute is worth, so it shows income before selling too (proposed).
 - **Sweep** is not the Vacuum: it works with every tool. The Magnet Arm stays useful: it pulls metal from all around, without holding anything.
 - Tools carry over to every planet, like bot upgrades (proposed). On later planets, stronger parts from workshops raise tool power further, so their regions still have to be earned (proposed).
-- Every upgrade should change the look of the tool, astronaut, or golem slightly. Sell value doesn't yet.
+- Every upgrade changes how things look, see The look ladder.
 
 Upgrades for the astronaut and the golem, kept on every planet (today's values, `data/upgrades.json`). Most levels multiply by 1.3, and every 10th level is a big jump of 3 with a new look:
 
@@ -309,6 +309,37 @@ Rusty only (today's values):
 - Golden can (not built yet): a rare find. Its bonus follows from the current income, never a fixed number of cubes.
 
 Cube towers: delivered cubes stack into towers near base. Proposed: towers show the total cubes ever made on that planet and stay standing when cubes are spent; group large totals into fewer rendered stacks for performance.
+
+## The look ladder
+
+Every upgrade is seen, not only felt in numbers. Everything that can be upgraded goes up the same five looks, and so must everything new: vehicles, belts, machines, and buildings. The looks, and which level has which look, are in `data/lookladder.json`. Each new item shows all its looks in its PR.
+
+| Look | Shape and material | Motion and effects |
+| --- | --- | --- |
+| Scrap | Rusty, crooked, taped | Turns in jerks, a few small warm sparks |
+| Salvaged | Patched and straightened, fresh paint | Steadier |
+| Refined | Clean panels, pipes, small lamps | Smooth, light steam |
+| Advanced | Some polished metal, lines of light, floating or turning parts | Smooth, a soft hum |
+| Legendary | An energy core, and still a few odd old parts | Floating motes, a soft glow seen from far |
+
+From which level each look starts:
+
+| Upgrade | Scrap | Salvaged | Refined | Advanced | Legendary | In the game |
+| --- | --- | --- | --- | --- | --- | --- |
+| Sell value (all squishers) | 0 | 4 | 10 | 18 | 26 | Yes |
+| Tool power (each tool is one look) | 0 | 10 | 20 | 30 | 40 | Next build |
+| Backpack | 0 | 10 | 20 | 30 | 40 | Next build |
+| Golem power | 0 | 10 | 20 | 30 | 40 | Next build |
+| Boots | 0 | 2 | 4 | 6 | 8 | Next build |
+| Windmill (proposed) | 1 | | 2 | | 3 | Next build |
+| Magnet Arm (proposed) | | | 1 | | | Next build |
+
+- The rover's three tracks each change their own parts, also in the next build.
+- **Squishers:** the one at the base and the sell pads of the regions always have the same look. The ones in the regions are smaller. From a crank crusher, to a flywheel with a belt, a boiler with chimneys, rams with floating rings, and four claws around a spinning core with cubes that circle it. The roof, the press and the sign stay at the same height.
+- **Glow** has the color of the item, or the one the player chose for the visor. The squishers use the visor's. Gold, green, scanner blue and warning red-orange keep their meanings.
+- **A new look is a moment:** parts fly in and bolt on for about a second, with a soft flash, a sound, and the name of the look. It never stops walking or sweeping. A tap on the name, Enter or Esc skips it. If the player can't see the item, or a menu is open, it waits until they can. Buying many levels at once plays one moment, for the best look. A new tool keeps its own unlock moment instead. Loading a save never plays any. With reduced motion the new look is just there, with its name.
+- **Shop:** shows the look now, a picture of the next one, and how many levels it takes.
+- **Checking:** `?looks` in the address adds buttons that step through the looks without changing the game, and a sheet with all of them side by side, also as black outlines.
 
 ## Vehicles
 
@@ -467,7 +498,7 @@ Mix R.E.P.O. and WALL-E: chunky, slightly goofy, lo-fi robots and junk in a gent
 - **Astronaut character:** smooth round shapes, so they stand out from the boxy junk. The glowing visor with simple dark eyes is the face. The backpack's gauge fills as cargo goes up. Show the whole astronaut and their tools in third person, and the hands and tools in first person (first person shows neither yet).
 - **Golem character:** boxy and made of recognizable junk. It starts in faded yellow (same gold family, less saturated than cubes) with mismatched patch panels. Two large glowing eyes that blink, widen, and droop.
 - **The two together:** round and pale next to square and yellow, so they can be told apart at far zoom at a glance, with the starting looks.
-- **Shapes and materials:** simple procedural boxes, cylinders, and chunky blobs with slightly beveled edges, taper, tilt, and asymmetry. Use vertex colors, darker bases for contact shading, and mostly matte surfaces. Fine grain and a subtly low-resolution render give the lo-fi look; keep UI text crisp.
+- **Shapes and materials:** simple procedural boxes, cylinders, and chunky blobs with slightly beveled edges, taper, tilt, and asymmetry. Use vertex colors, darker bases for contact shading, and mostly matte surfaces. Shiny metal is allowed on a few parts of Refined, Advanced and Legendary things only, so it stays special. Even Legendary still looks built from junk: polished and lovingly repaired, with a few odd old parts left on. Fine grain and a subtly low-resolution render give the lo-fi look; keep UI text crisp.
 - **Junk motion:** heavy junk lags behind the hand, swings, and settles; light junk bounces. Simulate nearby active junk only.
 - **World:** the planet is small, so the horizon is close and visibly curved. Crooked towers of junk cubes and half-buried ruins rise over it as the player walks. Every region has a tall landmark, and the Home arrow covers places where the base towers are out of sight.
 - **Ruins:** calm, pale shapes with rounder, more careful lines than the junk, so they read as made and lived in (proposed).
@@ -493,7 +524,7 @@ Avoid:
 ## Game feel and juice
 
 - **Pickup:** junk squashes, stretches and flies into the Backpack, which bounces, with a small dust puff, a tiny camera nudge and a floating number that adds up during quick pickups: how much junk went into the Backpack. Every quick pickup in a row sounds a bit higher, until a short pause. Heavy grabs use a short hit-stop of about 40–80 ms; input stays responsive.
-- **SQUISH:** the pad slams down, junk squashes flat and stretches into a cube, the cube bounces onto the tower. The cube counter ticks upward.
+- **SQUISH:** the pad slams down, junk squashes flat and stretches into a cube, the cube bounces onto the tower. The cube counter ticks upward. The press of the squisher comes down with every sale, faster for a better look.
 - **Unlocks and samples:** a brighter pop and a short chime for samples, more special for rare ones; regrown plants sprout with a small overshoot.
 - **Patches:** each region is split into 30 small patches, built around where the junk lies (`data/cleaning.json`). The last 3 pieces of a patch glow in scanner blue. A patch is done when its last layer is gone. Clearing it plays a chime, a ring runs over the ground, grass comes up, and a message says "Patch cleared, Tire Swamp 34%". Junk the golem or machines take counts too. The save has the layers left in each patch.
 - **Before and after:** where junk is gone the ground shows soil, and a clear patch turns green. The whole region also goes from rust through soil to green, its haze gets thinner, and its sky goes from dusty orange through cream to blue. Colors are in `data/view3d.json`.
@@ -577,6 +608,12 @@ Avoid:
   - E uses the nearest thing and shows one prompt. Shift boosts. Call and Reset buttons.
   - The longest wait for a reward after the first 2 hours is now 10 minutes at most. Prices of Tool power, Backpack and Sell value changed a little for that.
   - Still to come: build 2, the vacuum truck. Build 3, the digger mech, and a core in Junk Mountain that only it can break, sized so a full planet by hand takes about 7 hours.
+
+- 2027-01-02: The look ladder, build 1 of 2, requested by the owner, so every upgrade is seen:
+  - Five shared looks, from Scrap to Legendary, with a moment for each new one. It is now a rule for everything that can be upgraded.
+  - The squisher at the base and the sell pads go up it with Sell value. This replaces the gold rings on the mast. Region pads are now small squishers on four legs.
+  - The art direction allows shiny metal on a few parts.
+  - Still to come, build 2: tools, golem, Backpack, Boots, rover, Windmill and Magnet Arm.
 
 ## Known bugs
 

@@ -167,6 +167,25 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 /* the moment has the middle of the screen to itself */
 .unlocking #toast,.unlocking #zoomBtns,.unlocking #callBtn,.unlocking #resetBtn{visibility:hidden}
 @keyframes arrive{from{opacity:0;transform:translateX(-50%) scale(.8)}}
+/* a new look: the name of it, for a moment. Tapping it skips the moment */
+#newLook{position:absolute;left:50%;top:calc(var(--hud) + 90px);transform:translateX(-50%);display:none;min-width:150px;padding:4px 18px 6px;background:#16231de6;color:var(--ink);border:2px solid #fff6;text-align:center;line-height:1.1;pointer-events:auto;touch-action:manipulation}
+#newLook.on{display:block;animation:arrive .25s ease-out}
+.calm #newLook.on{animation:none}
+.newlook #toast{visibility:hidden}
+#newLook small,#newLook b{display:block;white-space:nowrap}
+#newLook small{font-size:13px;color:var(--mut)}
+#newLook b{font-size:25px;font-weight:800}
+.look{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:14px;line-height:1.3;color:var(--mut)}
+.look img{width:64px;height:64px;flex:none;border-radius:10px;background:#3a4d3f}
+.look b{color:var(--ink)}
+/* ?looks: steps everything through its looks */
+#looksBar{position:absolute;left:50%;top:calc(var(--hud) + 148px);transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto}
+#looksBar button{padding:0 10px;font-size:13px;white-space:nowrap;color:var(--ink);background:#16231de6;border:1.5px solid #fff5}
+#looksSheet{position:fixed;inset:0;z-index:9;overflow:auto;background:#2b3a30;padding:calc(env(safe-area-inset-top) + 12px) 12px 12px;pointer-events:auto}
+#looksSheet h2{margin:0 0 6px;font-size:20px}
+#looksSheet div{display:flex;gap:6px;margin-bottom:8px}
+#looksSheet figure{flex:1;margin:0;text-align:center;font-size:13px}
+#looksSheet img{width:100%;max-width:240px;display:block;margin:auto;border-radius:8px}
 #unlock h2{margin:0;font-size:31px;white-space:nowrap;line-height:1.05;color:#fff;font-weight:800}
 #unlockTier{font-size:15px}
 #unlockGap{height:clamp(90px,16dvh,150px)}
@@ -300,6 +319,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
       <div id="acts"><div id="useText"></div><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
+      <button id="newLook" type="button"><small id="newLookItem"></small><b id="newLookName" role="status"></b></button>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Sweep</button>
@@ -429,6 +449,7 @@ const DATA={
 "cleaning":{"pack":{"cubes":3},"sweep":{"holdSeconds":0.18,"eager":0.8,"farthestFromHome":260},"layers":{"lastShare":0.5},"patches":{"perRegion":30,"lastPieces":3},"worth":{"junkPerCube":100},"mostCubes":999999999999999,"milestones":[{"percent":10,"what":"belly","times":1.1},{"percent":25,"what":"squish","times":1.1},{"percent":40,"what":"golem","times":1.1},{"percent":50,"what":"belly","times":1.25},{"percent":75,"what":"squish","times":1.1},{"percent":90,"what":"golem","times":1.25},{"percent":100,"what":"belly","times":1.1}],"pads":{"radius":58,"buildWithin":190,"clearAround":90},"haul":{"nearby":260,"grabs":30},"income":{"overSeconds":60,"leastSeconds":10},"chain":{"pauseSeconds":0.8,"pitchSteps":[0,2,4,7,9,12,14,16,19,21,24]}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2,"unlock":{"seconds":4.2,"turnsPerSecond":0.45,"growSeconds":0.45},"rise":{"seconds":0.5,"lowest":0.5,"smallest":0.6},"settings":{"shake":1,"volume":0.7},"shake":{"pickup":14,"crunch":75,"patch":95,"most":130,"stiffness":420,"damping":24},"pickup":{"flySeconds":0.32,"stretch":0.45,"packBounce":0.28,"dust":4},"bloom":{"seconds":0.55,"spreadPerSecond":260,"ringSeconds":0.9,"soilSize":1.8,"grassSize":2.5},"notes":{"can":660,"box":300,"tire":190,"bike":520,"car":150,"chunk":98},"glow":{"height":80,"width":6,"within":1600}},
 "junk":{"types":{"can":{"tier":0,"radius":9,"metal":true},"box":{"tier":1,"radius":14,"metal":false},"tire":{"tier":2,"radius":15,"metal":true},"bike":{"tier":2,"radius":18,"metal":true},"car":{"tier":3,"radius":30,"metal":true},"chunk":{"tier":4,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
+"lookladder":{"tiers":[{"id":"scrap","name":"Scrap","turnsPerSecond":0.22,"jerk":1,"pressSeconds":0.75,"halo":0,"sparks":3,"steam":0,"motes":0,"hum":null},{"id":"salvaged","name":"Salvaged","turnsPerSecond":0.3,"jerk":0.4,"pressSeconds":0.6,"halo":0,"sparks":0,"steam":0,"motes":0,"hum":null},{"id":"refined","name":"Refined","turnsPerSecond":0.35,"jerk":0,"pressSeconds":0.5,"halo":0.16,"sparks":0,"steam":6,"motes":0,"hum":null},{"id":"advanced","name":"Advanced","turnsPerSecond":0.3,"jerk":0,"pressSeconds":0.42,"halo":0.2,"sparks":0,"steam":0,"motes":0,"hum":{"pitch":65,"loud":0.05}},{"id":"legendary","name":"Legendary","turnsPerSecond":0.4,"jerk":0,"pressSeconds":0.36,"halo":0.27,"sparks":0,"steam":0,"motes":12,"hum":{"pitch":82,"loud":0.07}}],"items":{"scoop":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"belly":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"squish":{"scrap":0,"salvaged":4,"refined":10,"advanced":18,"legendary":26},"golem":{"scrap":0,"salvaged":10,"refined":20,"advanced":30,"legendary":40},"wheels":{"scrap":0,"salvaged":2,"refined":4,"advanced":6,"legendary":8},"wind":{"scrap":1,"refined":2,"legendary":3},"magnet":{"refined":1}},"tierUp":{"seconds":1,"nameSeconds":1.9,"within":620,"flyFrom":130},"particles":{"most":24,"within":900},"pictures":{"size":128}},
 "looks":{"colors":{"bone":{"name":"Bone","color":"#eee4cf"},"sand":{"name":"Sand","color":"#cfae7e"},"straw":{"name":"Straw","color":"#c9a75a"},"clay":{"name":"Clay","color":"#b5694a"},"rose":{"name":"Dusty rose","color":"#c48a86"},"plum":{"name":"Plum","color":"#7d4f63"},"cocoa":{"name":"Cocoa","color":"#6b4636"},"olive":{"name":"Olive","color":"#7b7c4e"},"lagoon":{"name":"Lagoon","color":"#4b8b8a"},"slate":{"name":"Slate","color":"#5c7086"},"dusk":{"name":"Dusk","color":"#77709c"},"coal":{"name":"Coal","color":"#47464a"}},"glows":{"amber":{"name":"Amber","color":"#ffb04f"},"cream":{"name":"Cream","color":"#fff0c4"},"pink":{"name":"Pink","color":"#ff9bb0"},"lilac":{"name":"Lilac","color":"#bb9cff"},"blue":{"name":"Deep blue","color":"#6f92ff"}},"astronaut":{"start":{"species":"nubbin","body":"round","primary":"bone","secondary":"clay","accent":"lagoon","helmet":"bubble","visor":"amber","backpack":"tanks"},"body":{"round":{"name":"Round","width":1.1,"height":0.95,"limbs":1},"sturdy":{"name":"Sturdy","width":1.2,"height":1.02,"limbs":1.25},"slim":{"name":"Slim","width":0.88,"height":1.14,"limbs":0.86}},"helmet":{"bubble":{"name":"Bubble"},"porthole":{"name":"Porthole"},"crest":{"name":"Crest"}},"backpack":{"tanks":{"name":"Twin tanks"},"trunk":{"name":"Trunk and bedroll"}}},"golem":{"start":{"body":"washer","paint":"straw","trim":"slate","eyes":"cream","extra":"antenna"},"body":{"washer":{"name":"Washing machine"},"drum":{"name":"Oil drum"},"telly":{"name":"Old TV"}},"extra":{"none":{"name":"Nothing"},"antenna":{"name":"Antenna"},"cone":{"name":"Traffic cone"},"flag":{"name":"Little flag"}}},"rover":{"start":{"paint":"clay","trim":"bone","decal":"stripe","ornament":"golem"},"decal":{"none":{"name":"Nothing"},"stripe":{"name":"Racing stripe"},"star":{"name":"Star"},"bolt":{"name":"Lightning"}},"ornament":{"none":{"name":"Nothing"},"golem":{"name":"Bobblehead golem"},"cone":{"name":"Traffic cone"},"flag":{"name":"Flag"}}}},
 "oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"wind":3,"magnet":1},"format7":{"topLevels":{"scoop":4,"belly":11,"wheels":5,"squish":11,"golemTier":2,"golemCarry":2,"golemSpeed":2,"wind":3,"magnet":1},"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7],"values":{"can":1,"box":8,"tire":30,"bike":36,"car":180,"chunk":800},"scoopCosts":[400,3400,9000,42000]}},
 "rusty":{"radius":5586,"base":{"squishRadius":78},"borderBend":3,"regions":[{"name":"Rust Flats","needsScoop":0,"worth":1,"layers":5,"junkPerPiece":60,"ground":"#9c6a48","land":{"away":0,"bearing":0,"radius":20},"junk":[{"type":"can","count":800}],"piles":[{"away":2.6,"bearing":0,"radius":300,"share":50},{"away":7.5,"bearing":40,"radius":170,"share":10},{"away":7.5,"bearing":120,"radius":170,"share":10},{"away":7.5,"bearing":240,"radius":170,"share":10},{"away":7.5,"bearing":320,"radius":170,"share":10}],"rocks":[{"shape":"mesa","count":9,"size":[0.8,1.7],"radius":120,"height":110},{"shape":"pylon","count":7,"size":[0.9,1.4],"radius":22,"height":330}]},{"name":"Tire Swamp","needsScoop":10,"worth":2,"layers":8,"junkPerPiece":18000,"pad":{"away":27,"bearing":120,"cost":4400},"ground":"#6b6a3c","land":{"from":60,"to":180},"junk":[{"type":"box","count":640},{"type":"can","count":600}],"piles":[{"away":28,"bearing":95,"radius":260,"share":30},{"away":28,"bearing":145,"radius":260,"share":30},{"away":33,"bearing":120,"radius":260,"share":30},{"away":48,"bearing":135,"radius":150,"share":10}],"rocks":[{"shape":"tireStack","count":60,"size":[0.8,1.9],"radius":75,"height":300},{"shape":"tireArch","count":50,"size":[0.8,2],"radius":110,"height":170}]},{"name":"Scrap Canyon","needsScoop":20,"worth":4,"layers":9,"junkPerPiece":900000,"pad":{"away":27,"bearing":240,"cost":3200000},"ground":"#66788a","land":{"from":180,"to":300},"junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}],"piles":[{"away":28,"bearing":215,"radius":250,"share":30},{"away":28,"bearing":265,"radius":250,"share":30},{"away":33,"bearing":240,"radius":250,"share":30},{"away":48,"bearing":225,"radius":160,"share":10}],"rocks":[{"shape":"cliff","count":75,"size":[0.8,1.8],"radius":150,"height":420},{"shape":"slab","count":45,"size":[0.7,1.5],"radius":80,"height":210}]},{"name":"Car Graveyard","needsScoop":30,"worth":9,"layers":10,"junkPerPiece":50000000,"pad":{"away":27,"bearing":0,"cost":2000000000},"ground":"#a99a88","land":{"from":300,"to":420},"junk":[{"type":"car","count":270},{"type":"tire","count":400}],"piles":[{"away":28,"bearing":335,"radius":260,"share":30},{"away":28,"bearing":25,"radius":260,"share":30},{"away":33,"bearing":0,"radius":260,"share":30},{"away":48,"bearing":345,"radius":160,"share":10}],"rocks":[{"shape":"carTower","count":60,"size":[0.8,1.6],"radius":75,"height":330},{"shape":"carNose","count":45,"size":[0.9,1.5],"radius":45,"height":150}]},{"name":"Junk Mountain","needsScoop":40,"worth":25,"layers":10,"junkPerPiece":170000000,"pad":{"away":83.5,"bearing":2,"cost":2000000000000},"ground":"#4d4441","land":{"away":150,"bearing":0,"radius":70},"junk":[{"type":"chunk","count":105},{"type":"car","count":150},{"type":"tire","count":285}],"piles":[{"away":88,"bearing":0,"radius":330,"share":35},{"away":91,"bearing":12,"radius":300,"share":25},{"away":91,"bearing":348,"radius":300,"share":25},{"away":112,"bearing":0,"radius":250,"share":10},{"away":134,"bearing":0,"radius":200,"share":5}],"rocks":[{"shape":"peak","count":130,"size":[0.7,2.2],"radius":190,"height":420},{"shape":"girders","count":70,"size":[0.8,1.6],"radius":50,"height":260}]}],"landmark":{"name":"Crashed colony ship","away":150,"bearing":0,"footRadius":760,"footHeight":1500,"realWithin":25,"leastCloser":0.1,"sinksAfter":160,"mostHaze":0.55},"ridge":{"every":75,"size":[0.8,1.5],"height":95,"inside":55,"signsEvery":800},"windmillSpots":[{"x":-55,"y":-200},{"x":-55,"y":200},{"x":-210,"y":0}],"layout":{"seed":7,"triesPerPiece":400,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"triesForRocks":60000,"gapAroundRocks":90,"gapAtBorders":160,"plants":12000,"stones":20000}},
@@ -594,6 +615,52 @@ const toolTier = (data, save, level = save.scoop) => Math.min(data.tools.tiers.l
 const toolOf = (data, save, level) => data.tools.tiers[toolTier(data, save, level)];
 /** How far a ladder is as looks go, from 0 to `most`: one step for every big jump. */
 const looksLevel = (data, level, most) => Math.min(most, Math.floor(level / data.upgrades.steps.every));
+
+/* ===== src/logic/look-ladder.js ===== */
+/* How things that can be upgraded look. There are 5 looks for everything, from Scrap to Legendary, in data/lookladder.json:
+     tiers: what belongs to each look: how it moves, sparks, steam, glow and hum
+     items: from which level on each upgrade has which look. One with few levels can skip some looks
+   Everything new that can be upgraded must be in there too. A look follows from the level, so it is not in the save. */
+
+/** The looks of one thing, from the first to the last: [{tier: its number, from 0 for Scrap, level: where it starts}]. */
+const looksOf = (data, item) => data.lookladder.tiers.flatMap(({ id }, tier) => id in data.lookladder.items[item] ? [{ tier, level: data.lookladder.items[item][id] }] : []);
+
+/** The number of the look at this level, or null when there is nothing to see yet. */
+const lookTier = (data, item, level) => looksOf(data, item).findLast(look => look.level <= level)?.tier ?? null;
+
+/** The next look: {tier, level, levelsLeft}, or null when this is the last one. */
+function nextLook(data, item, level) {
+  const next = looksOf(data, item).find(look => look.level > level);
+  return next ? { ...next, levelsLeft: next.level - level } : null;
+}
+
+/* The moment something gets a new look. `state` is what the player sees of one thing:
+     tier: the look that is shown, from: the one before, age: how many seconds the moment has run, or null */
+const calmLook = tier => ({ tier, from: tier, age: null });
+
+/** One frame of that. goal: the look that belongs to its level, near: can the player see it well now? skip: does the player want to go on? calm: reduced motion.
+    Until the player is near, the old look stays. A few new looks at once are one moment, for the last of them. Returns {state, started, ended}. */
+function stepLook(data, state, { calm = false, dt, goal, near, skip = false }) {
+  const playing = state.age !== null;
+  if (playing) {
+    const age = state.age + dt, ended = skip || age >= data.lookladder.tierUp.seconds;
+    return { state: ended ? calmLook(state.tier) : { ...state, age }, started: false, ended };
+  }
+  if (goal === state.tier) return { state, started: false, ended: false };
+  // Something taken back, such as after starting over, is no moment.
+  if (goal === null || goal < (state.tier ?? 0)) return { state: calmLook(goal), started: false, ended: false };
+  if (!near) return { state, started: false, ended: false };
+  return { state: calm ? calmLook(goal) : { tier: goal, from: state.tier, age: 0 }, started: true, ended: calm };
+}
+
+/** How far parts have flown in, from 0 to 1. 1 when nothing is going on. */
+const lookProgress = (data, { age }) => age === null ? 1 : Math.min(1, age / data.lookladder.tierUp.seconds);
+
+/** How fast something turns now, in turns a second: clunky ones stop and go. Reduced motion is slow and even. */
+function turnSpeed(data, tier, time, calm) {
+  const { jerk, turnsPerSecond } = data.lookladder.tiers[tier];
+  return calm ? turnsPerSecond * 0.3 : turnsPerSecond * (1 - jerk + jerk * 2 * Math.max(0, Math.sin(time * 5)) ** 2);
+}
 
 /* ===== src/logic/vehicle-ladder.js ===== */
 /* What vehicles can do. data/vehicles.json has the numbers. Each has three upgrade tracks:
@@ -2945,7 +3012,13 @@ function pickupSound(kind){
 function crunchSound(){for(let i=0;i<4;i++)puff(1400-i*260,{wait:i*.055,lasts:.09,loud:.5,sharp:2});note(170,{to:55,wait:.16,lasts:.28,loud:.5});note(880,{wait:.3,lasts:.2,loud:.1,shape:'sine'})}
 function patchSound(loud=1){[0,4,7,12].forEach((step,i)=>note(587*2**(step/12),{wait:i*.07,lasts:.5,loud:.16*loud,shape:'sine'}));puff(5200,{wait:.1,lasts:.5,loud:.05*loud})}
 function regionSound(){[0,4,7,12,16,19,24].forEach((step,i)=>note(392*2**(step/12),{wait:i*.11,lasts:.8,loud:.18}))}
-function sellSound(){puff(500,{lasts:.18,loud:.5});note(120,{to:60,lasts:.2,loud:.4});[0,5,9].forEach((step,i)=>note(988*2**(step/12),{wait:.12+i*.06,lasts:.22,loud:.11}))}
+/* a squisher sells: the same crunch for all, and then it rattles, hisses or rings with its look */
+function sellSound(tier=1){
+  if(tier===0)for(let i=0;i<3;i++)puff(2300-i*500,{wait:.1+i*.07,lasts:.05,loud:.3,sharp:4});
+  if(tier===2)puff(4200,{wait:.14,lasts:.4,loud:.14});
+  if(tier>2)note(60*tier,{to:30*tier,lasts:.3,loud:.16,shape:'sine'});
+  if(tier>3)[12,19,24].forEach((step,i)=>note(988*2**(step/12),{wait:.3+i*.05,lasts:.5,loud:.04,shape:'sine'}));
+  puff(500,{lasts:.18,loud:.5});note(120,{to:60,lasts:.2,loud:.4});[0,5,9].forEach((step,i)=>note(988*2**(step/12),{wait:.12+i*.06,lasts:.22,loud:.11}))}
 /* a new tool: a rush of air up, a fanfare, and the tool's own hum */
 function toolSound(tier){
   const {note:hum,shape}=TOOLS[tier].hum;
@@ -2955,6 +3028,20 @@ function toolSound(tier){
 }
 function buySound(){note(660,{to:990,lasts:.12,loud:.14});note(1320,{wait:.07,lasts:.14,loud:.07,shape:'sine'})}
 function bigSound(){[0,7,12].forEach((step,i)=>note(523*2**(step/12),{wait:i*.08,lasts:.4,loud:.16}))}
+/* a new look: parts clank on one after another, then a chord that is fuller for a better look */
+function newLookSound(tier){
+  for(let i=0;i<5;i++){puff(1500+(i%3)*700,{wait:i*.13,lasts:.06,loud:.4,sharp:3});note(210+i*45,{to:150+i*30,wait:i*.13,lasts:.09,loud:.16,shape:'square'})}
+  [0,7,12,16,19].slice(0,tier+1).forEach((step,i)=>note(440*2**(step/12),{wait:.7+i*.05,lasts:.6,loud:.13}));puff(5600,{wait:.7,lasts:.4,loud:.08});
+}
+/* The soft hum of a look that has one (`hum` in data/lookladder.json), louder close by. share: how close, from 0 to 1. */
+function humSound(hum,share){
+  if(!speaker)return;const {context,out}=speaker,loud=hum&&canSound()?hum.loud*share:0;
+  if(loud&&!speaker.hum){
+    const o=context.createOscillator(),soft=context.createBiquadFilter(),g=context.createGain();
+    o.type='sawtooth';o.frequency.value=hum.pitch;soft.type='lowpass';soft.frequency.value=240;g.gain.value=0;o.connect(soft);soft.connect(g);g.connect(out);o.start();speaker.hum={o,g};
+  }
+  if(speaker.hum){const {o,g}=speaker.hum,now=context.currentTime;if(loud){o.frequency.setTargetAtTime(hum.pitch,now,.3);g.gain.setTargetAtTime(loud,now,.2)}else{speaker.hum=null;g.gain.setTargetAtTime(0,now,.1);o.stop(now+.6)}}
+}
 function milestoneSound(){[0,5,9,12].forEach((step,i)=>note(659*2**(step/12),{wait:i*.06,lasts:.35,loud:.13,shape:'sine'}))}
 function padSound(){for(let i=0;i<3;i++)puff(700-i*120,{wait:i*.12,lasts:.1,loud:.5,sharp:2});note(140,{to:280,wait:.36,lasts:.3,loud:.35});note(988,{wait:.5,lasts:.3,loud:.1})}
 function handOverSound(){note(330,{to:220,lasts:.14,loud:.25,shape:'square'});note(440,{to:660,wait:.14,lasts:.14,loud:.12,shape:'square'});puff(600,{lasts:.12,loud:.4})}
@@ -3039,7 +3126,7 @@ const soldPop={at:null,cubes:0,due:false,wait:0};
 function showSold(dt){
   soldPop.wait-=dt;if(!soldPop.due||soldPop.wait>0)return;
   const {at,cubes}=soldPop;Object.assign(soldPop,{cubes:0,due:false,wait:.7});
-  if(cubes){pop(at,'+'+shortNumber(cubes)+' cubes','#f2b632');burst(at,'#f2b632',16);sellSound()}
+  if(cubes){pop(at,'+'+shortNumber(cubes)+' cubes','#f2b632');burst(at,'#f2b632',16);sellSound(looksNow.squish?.tier)}
   renderShop();
 }
 
@@ -3078,7 +3165,7 @@ const SHOW={
     $('winSpecies').textContent='The '+people+' came home! You can now play as one: change your astronaut at your base.';
     rain=FEEL.rainSeconds;setTimeout(()=>$('win').classList.add('on'),FEEL.winMessageDelaySeconds*1000);
   },
-  squished(e){soldPop.cubes+=e.cubes;Object.assign(soldPop,{at:e.at,due:true});hudDue=true},
+  squished(e){slamPress();soldPop.cubes+=e.cubes;Object.assign(soldPop,{at:e.at,due:true});hudDue=true},
   golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
   golemDelivered(e){pop(e.at,'Golem +'+shortNumber(e.cubes),'#f2b632');hud();renderShop()},
   helpedOut(e){toast('Your golem found '+shortNumber(e.cubes)+' old cubes. Enough for your next tool!');hud();renderShop();save()},
@@ -3271,7 +3358,7 @@ function renderShop(){
     // A long ladder shows the way to its next big jump, and a short one all its levels.
     const pips='<span class="pips">'+Array.from({length:long?every:max},(_,i)=>'<i class="'+(i<(long&&l<max?l%every:l)?'f':'')+(long&&i===every-1?' big':'')+'"></i>').join('')+'</span>';
     const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first,most=ok&&max>1?buyMax(DATA,G,it.id):null,jump=long&&c!==null&&isBigLevel(DATA,l+1)&&it.id!=='wheels';
-    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+' <small>'+l+'/'+max+'</small>'+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':(jump?'<b>Big jump, ×'+big+'!</b> ':'')+it.desc(l))+'</div></div><div class="buys"><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':shortNumber(c)+' cubes')+'</button>'
+    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+' <small>'+l+'/'+max+'</small>'+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':(jump?'<b>Big jump, ×'+big+'!</b> ':'')+it.desc(l))+'</div>'+lookLine(it.id)+'</div><div class="buys"><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':shortNumber(c)+' cubes')+'</button>'
       +(max>1&&c!==null?'<button type="button" class="ghost" data-max="'+it.id+'"'+(most?.levels>1?'':' disabled')+'>Buy max'+(most?.levels>1?' +'+most.levels:'')+'</button>':'')+'</div></div>';
   }).join('');
 }
@@ -3283,7 +3370,7 @@ function buy(id,all=false){
   if(toolNow()>tier){$('shop').classList.remove('on');showUnlock(tier,toolNow())}
   else if(big){toast(UP[id].name+': big jump, ×'+UP.steps.big+'!');bigSound();burst(G.player.at,'#f2b632',18)}
   else{toast(UP[id].name+' level '+to);buySound()}
-  showFactoryButtons();hud();renderShop();save();return true;
+  newLookFar(id,from,to);showFactoryButtons();hud();renderShop();save();return true;
 }
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
@@ -3292,14 +3379,14 @@ $('rows').addEventListener('click',e=>{
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
   buy(id??max,Boolean(max));
 });
-$('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
+$('shopBtn').onclick=()=>{$('shop').classList.add('on');renderShop()};
 $('closeShop').onclick=()=>$('shop').classList.remove('on');
 $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classList.remove('on')});
 let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');closeBuild();
-  const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
+  const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead();resetLooks(); // the zoom is how you like to play, not progress
   resetPatches();showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
@@ -3532,7 +3619,7 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 function applySave(d){
   closeBuild();
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;resetPatches();lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();showFactoryButtons();renderShop();
+  rain=0;resetPatches();resetLooks();lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();showFactoryButtons();renderShop();
 }
 
 /* ===== src/game.js ===== */
@@ -3808,19 +3895,337 @@ function planetShape(){
   return{shape,places};
 }
 
-/* the SQUISH pad: a flat ring you walk onto, a press overhead, and a tall mast to find home by. The base is at 0,0,0. */
-function baseShape(){
-  const at=(x,y,z)=>[x,y,z],post=BASE.squishRadius*.72;
-  return[
-    [tube(BASE.squishRadius,BASE.squishRadius+4,2.4,28),'#c9a24a',at(0,1.2,0)],[tube(BASE.squishRadius-7,BASE.squishRadius-7,2,28),'#7c7a70',at(0,2.2,0)],
-    ...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(8,120,8),'#5f6360',at(x*post,60,z*post)]),
-    [boxShape(post*2+16,12,post*2+16),'#6d716d',at(0,122,0)],[tube(9,9,26),'#a3a19c',at(0,106,0)],[boxShape(56,12,56),'#8a8478',at(0,90,0)],
-    [tube(4,7,230,8),'#5f6360',at(-post,240,0)],[boxShape(34,16,34),'#c9a24a',at(-post,352,0)],
-  ];
+/* ===== src/ladder3d.js ===== */
+/* The shared look ladder in 3D (data/lookladder.json, src/logic/look-ladder.js): one paint for everything that goes up it, the moment something gets a new look, its glow and particles, and small pictures for the Shop.
+   A model is a list of pieces like the parts of join(), each with one more thing at the end, its traits:
+     shine: 0 to 1, how much it is polished metal. glow: 0 to 1, a light in the color the player chose for the visor
+     move: how it moves (MOVES), around `pivot`, which is the middle of the piece if left out
+     stays: true for a piece that doesn't fly in at a new look
+   The graphics card does all the moving, so each model stays one piece to draw. */
+const LOOKS_LADDER=DATA.lookladder;
+const MOVES={still:0,press:1,turn:2,wheel:3,hover:4,back:5,tumble:6};
+
+/* Joins the pieces, and writes their traits into every corner. */
+function ladderShape(pieces){
+  const shape=join(pieces),trait=[],pivots=[];
+  pieces.forEach(([g,,at=[0,0,0],,,{glow=0,move='still',pivot=at,shine=0,stays=false}={}],k)=>{
+    const late=stays?-1:(k*.618)%1; // parts bolt on one after another
+    for(let i=(g.index??g.attributes.position).count;i>0;i--){trait.push(shine,glow,MOVES[move],late);pivots.push(...pivot)}
+  });
+  shape.setAttribute('trait',new THREE.Float32BufferAttribute(trait,4));shape.setAttribute('pivot',new THREE.Float32BufferAttribute(pivots,3));
+  return shape;
+}
+/* a straight piece from one place to another, as the start of a piece: shape, color, place and turn */
+function barFrom(from,to,color,thick=6,deep=thick,round=0){
+  const a=new THREE.Vector3(...from),b=new THREE.Vector3(...to),way=b.clone().sub(a),long=way.length(),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(UP_AXIS,way.normalize()));
+  return[round?tube(thick/2,deep/2,long,round):boxShape(thick,long,deep),color,a.add(b).multiplyScalar(.5).toArray(),[e.x,e.y,e.z]];
 }
 
-/* The blocks over the base that can hide the player from the camera: [width, height, depth, how high]. */
-const ROOFS=[[BASE.squishRadius*1.44+16,12,BASE.squishRadius*1.44+16,122],[56,12,56,90]];
+/* The paint: matte as everything else, except where a piece shines or glows. No real lights and no pictures: what polished metal mirrors is worked out from the way it faces. */
+function ladderPaint(){
+  const paint=new THREE.MeshLambertMaterial({vertexColors:true}),now={uBuild:{value:1},uFly:{value:LOOKS_LADDER.tierUp.flyFrom},uPress:{value:0},uTurn:{value:0},uBob:{value:0},uGlow:{value:new THREE.Color()},uUp:{value:new THREE.Vector3(0,1,0)}};
+  paint.now=now;
+  paint.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,now);
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',`#include <common>
+attribute vec4 trait;attribute vec3 pivot;uniform float uBuild,uFly,uPress,uTurn,uBob;varying vec2 vTrait;
+vec3 ladderTurn(vec3 v){
+  float k=trait.z,a=k<4.5?uTurn:k<5.5?-uTurn*.7:uTurn*1.3,c=cos(a),s=sin(a);
+  if(k<1.5)return v;
+  if(k>2.5&&k<3.5)return vec3(c*v.x-s*v.y,s*v.x+c*v.y,v.z);
+  if(k>5.5)return vec3(v.x,c*v.y-s*v.z,s*v.y+c*v.z);
+  return vec3(c*v.x+s*v.z,v.y,c*v.z-s*v.x);
+}`).replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nobjectNormal=ladderTurn(objectNormal);').replace('#include <begin_vertex>',`#include <begin_vertex>
+vTrait=trait.xy;
+{
+  vec3 off=ladderTurn(transformed-pivot);
+  float late=trait.w,t=late<0.?1.:clamp((uBuild-late*.55)/.45,0.,1.),u=t-1.,come=1.+2.2*u*u*u+1.2*u*u;
+  transformed=pivot+off*clamp(t*3.,0.,1.)+normalize(vec3(pivot.x,50.,pivot.z))*uFly*(1.-come);
+  if(trait.z>.5&&trait.z<1.5)transformed.y+=uPress;
+  if(trait.z>3.5)transformed.y+=uBob;
+}`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vTrait;uniform vec3 uGlow,uUp;').replace('#include <opaque_fragment>',`{
+  vec3 toEye=normalize(vViewPosition),mirrored=reflect(-toEye,normal);
+  float high=dot(mirrored,normalize((viewMatrix*vec4(uUp,0.)).xyz)),hit=0.;
+#if NUM_DIR_LIGHTS>0
+  hit=pow(max(dot(mirrored,directionalLights[0].direction),0.),14.);
+#endif
+  vec3 seen=mix(vec3(.2,.14,.1),vec3(1.,.86,.66),smoothstep(-.2,.3,high));seen=mix(seen,vec3(.62,.72,.84),smoothstep(.45,.95,high));
+  outgoingLight=mix(outgoingLight,diffuseColor.rgb*seen*1.25+hit*.8,vTrait.x);
+  outgoingLight=mix(outgoingLight,uGlow*(.85+.6*max(0.,dot(normal,toEye))),vTrait.y);
+}
+#include <opaque_fragment>`);
+  };
+  paint.customProgramCacheKey=()=>'ladder';
+  return paint;
+}
+
+/* ---- everything on the ladder that has its own models. tierShape: the whole model for one look, level: of the upgrade it follows ---- */
+const LADDER_ITEMS={squish:{name:'Squisher',level:()=>G.save.squish,tierShape:tier=>squisherModel(tier).shape}};
+const tierName=tier=>LOOKS_LADDER.tiers[tier].name;
+const looksNow={},looksForced={}; // what is shown now, and what ?looks wants to show
+const lookGoal=id=>looksForced[id]??lookTier(DATA,id,LADDER_ITEMS[id].level());
+/* After loading or starting over everything just is as it should be, without a moment. */
+function resetLooks(){for(const id in LADDER_ITEMS)looksNow[id]=calmLook(lookGoal(id));hideLookCard()}
+/* near: can the player see it well now? Returns what is shown. */
+function keepLook(id,dt,near){
+  const now=looksNow[id]??=calmLook(lookGoal(id)),skip=skipLook&&now.age!==null,{started,state}=stepLook(DATA,now,{calm:feel.calm,dt,goal:lookGoal(id),near,skip});
+  looksNow[id]=state;if(skip)skipLook=false;
+  if(started)showNewLook(id,state.tier);
+  return state;
+}
+
+/* ---- the moment of a new look: its name on the screen. It never stops the player. ---- */
+let skipLook=false,lookCardFor=0;
+function showNewLook(id,tier){
+  setText('newLookItem',LADDER_ITEMS[id].name+', look '+(tier+1)+' of '+LOOKS_LADDER.tiers.length);setText('newLookName',tierName(tier));
+  setClass('newLook','on',true);setClass('app','newlook',true);lookCardFor=LOOKS_LADDER.tierUp.nameSeconds;newLookSound(tier);nudge(FEEL.shake.crunch);
+}
+function hideLookCard(){lookCardFor=0;setClass('newLook','on',false);setClass('app','newlook',false)}
+function keepLookCard(dt){if(lookCardFor&&(lookCardFor-=dt)<=0)hideLookCard()}
+/* A tap on the name, or Enter or Esc, goes straight to the end. */
+function skipNewLook(){if(!lookCardFor)return;skipLook=Object.values(looksNow).some(({age})=>age!==null);hideLookCard()}
+$('newLook').addEventListener('click',skipNewLook);
+/* Bought too far away to see it: the message says there is something to go and see. */
+function newLookFar(id,from,to){
+  if(!LADDER_ITEMS[id]||!view3d)return;const tier=lookTier(DATA,id,to);
+  if(tier!==lookTier(DATA,id,from)&&nearestPad(DATA,G.save,G.player.at).away>LOOKS_LADDER.tierUp.within)toast(UP[id].name+' level '+to+'. Go and see your squisher: '+tierName(tier)+'!');
+}
+
+/* ---- glow, steam, sparks and motes: soft round spots that face the camera, all drawn in one go and only near the player ---- */
+function makeLadder(copies){
+  const spotShape=new THREE.RingGeometry(.001,1,14,4),{position}=spotShape.attributes;
+  spotShape.setAttribute('color',new THREE.Float32BufferAttribute(Array.from({length:position.count},(_,i)=>Array(3).fill(Math.max(0,1-Math.hypot(position.getX(i),position.getY(i)))**2.2)).flat(),3)); // added to the picture, so black is nothing
+  const {most}=LOOKS_LADDER.particles;
+  view.haze=copies(spotShape,most+12,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  view.haze.count=0;view.haze.setColorAt(0,new THREE.Color());view.haze.renderOrder=2;
+}
+const hazeColor=new THREE.Color(),hazeAt=new THREE.Matrix4(),hazeSize=new THREE.Vector3(),hazePlace=new THREE.Vector3();
+/* one spot at x, y, z from a thing that stands at `matrix` */
+function addHaze(matrix,[x,y,z],size,color,strength){
+  const mesh=view.haze;if(strength<=.004||mesh.count>=mesh.instanceMatrix.count)return;
+  hazePlace.set(x,y,z).applyMatrix4(matrix);view.camera.getWorldQuaternion(spotTurn);
+  mesh.setMatrixAt(mesh.count,hazeAt.compose(hazePlace,spotTurn,hazeSize.setScalar(size)));mesh.setColorAt(mesh.count++,hazeColor.set(color).multiplyScalar(strength));
+}
+/* emit: where a model lets things out: {halo: [x, y, z, size], steam: [[x, y, z], ...], sparks: the same, motes: [x, y, z, how far around]} */
+function addParticles(matrix,tier,emit,glow,time){
+  if(feel.calm)return;
+  const look=LOOKS_LADDER.tiers[tier],most=LOOKS_LADDER.particles.most,turn=i=>i*2.4;
+  for(let i=0;i<Math.min(most,look.steam)&&emit.steam;i++){
+    const [x,y,z]=emit.steam[i%emit.steam.length],t=(time*.42+i*.381)%1;
+    addHaze(matrix,[x+Math.sin(turn(i)+t*2)*9*t,y+t*62,z+Math.cos(turn(i))*9*t],8+20*t,'#d9d2c4',.24*Math.sin(Math.PI*Math.min(1,t*1.1)));
+  }
+  // Small warm sparks that drop, now and then. They are pale, so they never look like a warning.
+  for(let i=0;i<Math.min(most,look.sparks)&&emit.sparks;i++){
+    const round=time*.55+i*.11,t=(round%1)*4;if(t>1)continue;
+    const [x,y,z]=emit.sparks[Math.floor(round)%emit.sparks.length],a=turn(i+Math.floor(round)*3);
+    addHaze(matrix,[x+Math.cos(a)*26*t,y+12*t-46*t*t,z+Math.sin(a)*26*t],2.4,'#ffdca8',1.3*(1-t));
+  }
+  for(let i=0;i<Math.min(most,look.motes)&&emit.motes;i++){
+    const [x,y,z,far]=emit.motes,t=(time*.16+i*.618)%1,a=turn(i)+t*4,r=far*(1-.75*t);
+    addHaze(matrix,[x+Math.cos(a)*r,y-70+95*t,z+Math.sin(a)*r],3.2,glow,1.1*Math.sin(Math.PI*t));
+  }
+}
+
+/* ---- pictures of a look, for the Shop and for ?looks. Made once each, next to the picture on the screen. black: only its outline ---- */
+const lookPictures=new Map();
+function lookPicture(id,tier,{black=false,size=LOOKS_LADDER.pictures.size}={}){
+  const {renderer}=view,glow=glowOfPlayer(),key=[id,tier,glow,black,size].join();
+  if(!renderer?.readRenderTargetPixels)return'';
+  if(!lookPictures.has(key)){
+    if(!view.booth){
+      const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(24,1,10,6000),sky=new THREE.HemisphereLight('#f3dfc4','#80684f',2.1),sun=new THREE.DirectionalLight('#ffe2b8',2.2);
+      sun.position.set(.75,.85,.55);scene.add(sky,sun);view.booth={scene,camera,paint:ladderPaint(),black:new THREE.MeshBasicMaterial({color:'#000'})};
+    }
+    const {scene,camera,paint,black:ink}=view.booth,shape=LADDER_ITEMS[id].tierShape(tier),mesh=new THREE.Mesh(shape,black?ink:paint),target=new THREE.WebGLRenderTarget(size,size,{samples:4});
+    shape.computeBoundingSphere();const {center,radius}=shape.boundingSphere,away=radius/Math.sin(camera.fov*Math.PI/360)*.94;
+    paint.now.uGlow.value.set(glow).multiplyScalar(1.25);paint.now.uTurn.value=.5;
+    camera.position.set(center.x+away*.8,center.y+away*.2,center.z+away*.57);camera.lookAt(center);scene.background=new THREE.Color(black?'#ffffff':'#3a4d3f');scene.add(mesh);
+    renderer.setRenderTarget(target);renderer.render(scene,camera);
+    const raw=new Uint8Array(size*size*4);renderer.readRenderTargetPixels(target,0,0,size,size,raw);renderer.setRenderTarget(null);scene.remove(mesh);target.dispose();
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
+    const pen=canvas.getContext('2d'),image=pen.createImageData(size,size);
+    for(let y=0;y<size;y++)for(let x=0;x<size;x++)for(let k=0;k<4;k++){const c=raw[((size-1-y)*size+x)*4+k]/255;image.data[(y*size+x)*4+k]=k===3?255:255*(c<=.0031308?c*12.92:1.055*c**(1/2.4)-.055)}
+    pen.putImageData(image,0,0);lookPictures.set(key,canvas.toDataURL());
+  }
+  return lookPictures.get(key);
+}
+/* Lights on what the player owns have the color chosen for the visor. */
+const glowOfPlayer=()=>DATA.looks.glows[G.save.look.visor].color;
+
+/* the line in the Shop: the look now, and a picture of the next one */
+function lookLine(id){
+  if(!LADDER_ITEMS[id]||!view3d)return'';
+  const level=LADDER_ITEMS[id].level(),tier=lookTier(DATA,id,level),next=nextLook(DATA,id,level),shown=next?.tier??tier,picture=$('shop').classList.contains('on')?lookPicture(id,shown):'';
+  return'<div class="look">'+(picture?'<img src="'+picture+'" alt="'+LADDER_ITEMS[id].name+', '+tierName(shown)+'" width="64" height="64">':'')+'<span>'+LADDER_ITEMS[id].name+' look: <b>'+tierName(tier)+'</b><br>'
+    +(next?'Next: <b>'+tierName(next.tier)+'</b> in '+next.levelsLeft+(next.levelsLeft===1?' level':' levels'):'The best look there is')+'</span></div>';
+}
+
+/* ===== src/squisher3d.js ===== */
+/* The SQUISH pads on the look ladder: the big squisher at the base, and a smaller one in each region. Sell value sets the look of them all.
+   Every look has its own shape, and keeps a few odd parts, because it is still built from junk. The deck, the roof and the press are always equally high, so the camera and the signs fit every one. */
+const SQUISHER={roof:122,press:90,slam:20};
+const RUST=['#8e5638','#a0683f','#774a33'],STEEL=['#6d716d','#5f6360','#4b4f4d'],BRASS='#c9a24a',CREAM='#d9cdb2',TAPE='#ddd2b4',CHROME='#d3d5d2',TIRE='#4a4541',WOOD='#8a6a4a';
+/* for each look: (size) => {pieces, emit}. size: {r: of the deck, post: from the middle to a corner, k: how big the things on the roof are} */
+const CORNERS=[[-1,-1],[1,-1],[-1,1],[1,1]];
+const SQUISHERS=[
+  // Scrap: crooked posts that don't match, tape, a press on a chain, and a big crank that turns in jerks
+  ({k,post,r})=>{
+    const {roof,press}=SQUISHER,up=(x,y,z)=>[x*k,roof+y*k,z*k],p=[],wheel={move:'wheel',pivot:up(0,34,post/k+16)};
+    p.push([tube(r,r+4,2.4,9),RUST[0],[0,1.2,0],[0,.2,0],[1,1,1],{stays:true}],[tube(r-9,r-9,2,9),'#6d6a62',[0,2.2,0],[0,.5,0],[1,1,1],{stays:true}]);
+    for(const [x,z,turn,color] of[[.35,.2,.3,WOOD],[-.3,-.35,-.5,'#7f6a52'],[-.1,.5,1.3,RUST[1]]])p.push([boxShape(r*.75,1.4,r*.24),color,[x*r,3.4,z*r],[0,turn,0]]);
+    [[7,WOOD,5,-4],[9,STEEL[0],-6,2],[6,RUST[1],3,6],[10,RUST[2],-3,-7]].forEach(([thick,color,dx,dz],i)=>{
+      const [x,z]=CORNERS[i],foot=[x*post+dx,0,z*post+dz],top=[x*post-dx,roof,z*post-dz];
+      p.push(barFrom(foot,top,color,thick,thick+2,i%2?7:0));
+      const at=barFrom(foot,top,TAPE),h=.3+i*.14;p.push([boxShape(thick+4,7,thick+5),TAPE,foot.map((f,j)=>f+(top[j]-f)*h),at[3]]);
+    });
+    p.push([boxShape(post*2+22,8,13),WOOD,[0,roof,-post],[0,.04,.05]],[boxShape(post*2+14,9,12),RUST[1],[0,roof+1,post],[0,-.05,-.04]],[boxShape(11,8,post*2+18),RUST[2],[-post,roof+6,0],[.05,0,0]],[boxShape(11,8,post*2+12),WOOD,[post,roof+5,0],[-.05,0,0]]);
+    p.push([boxShape(post*1.25,3,post*2.1),RUST[0],[-post*.42,roof+13,0],[.05,.1,.16]],[boxShape(post*.8,3,post*1.5),'#7f8a86',[post*.5,roof+10,6],[-.1,-.2,-.08]]);
+    // the press: a rusty crate on a chain
+    for(let i=0;i<4;i++)p.push([boxShape(5,8,2.6),STEEL[2],[0,roof-4-i*7,0],[0,i*FLAT,0],[1,1,1],{move:'press'}]);
+    p.push([boxShape(50,13,46),RUST[1],[0,press,0],[.04,.1,-.05],[1,1,1],{move:'press'}],[boxShape(53,4,12),TAPE,[1,press-3,5],[.04,.1,-.05],[1,1,1],{move:'press'}]);
+    // the crank
+    p.push([ring(25*k,3.4*k,9,4),RUST[2],wheel.pivot,[0,0,0],[1,1,1],wheel],[boxShape(48*k,4.5*k,4*k),WOOD,wheel.pivot,[0,0,.4],[1,1,1],wheel],[boxShape(4.5*k,48*k,4*k),STEEL[0],wheel.pivot,[0,0,.5],[1,1,1],wheel]);
+    p.push([tube(3.2*k,3.2*k,20*k,6),WOOD,[wheel.pivot[0]+22*k,wheel.pivot[1]+8*k,wheel.pivot[2]+10*k],[FLAT,0,0],[1,1,1],wheel],barFrom([0,wheel.pivot[1],0],wheel.pivot,STEEL[2],7*k,7*k,6),barFrom(up(0,0,post/k-4),up(0,36,post/k-4),RUST[0],9*k));
+    // a leaning pole with a tire, to find home by
+    p.push(barFrom(up(-post/k,0,0),up(-post/k-24,118,8),WOOD,7*k,9*k,6),[ring(15*k,7*k,9,5),TIRE,up(-post/k-22,104,8),[FLAT+.2,0,.18]],[boxShape(3*k,13*k,30*k),TAPE,up(-post/k-14,68,22),[.25,0,.18]]);
+    return{pieces:p,emit:{sparks:[up(6,34,post/k+8),[post,roof+6,-post]]}};
+  },
+  // Salvaged: straight posts with braces, fresh paint, and two wheels with a belt
+  ({k,post,r})=>{
+    const {roof,press}=SQUISHER,up=(x,y,z)=>[x*k,roof+y*k,z*k],p=[],side=post/k+5,big={move:'wheel',pivot:up(-16,54,side)},small={move:'wheel',pivot:up(50,24,side)};
+    p.push([tube(r,r+4,2.4,20),BRASS,[0,1.2,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-7,r-7,2,20),'#7c7a70',[0,2.2,0],[0,0,0],[1,1,1],{stays:true}],[boxShape(r*.6,1.2,r*.34),RUST[1],[r*.3,3.3,r*.25],[0,.4,0]]);
+    CORNERS.forEach(([x,z],i)=>{
+      p.push([boxShape(9,roof,9),STEEL[1],[x*post,roof/2,z*post]],[boxShape(12,10,12),STEEL[2],[x*post,5,z*post]],barFrom([x*post,roof-30,z*post],[x*(post-26),roof-4,z*post],BRASS,5),barFrom([x*post,roof-30,z*post],[x*post,roof-4,z*(post-26)],BRASS,5));
+      p.push([boxShape(11,16,11),[RUST[0],CREAM,BRASS,RUST[1]][i],[x*post,34+i*13,z*post]]);
+    });
+    p.push([boxShape(post*2+16,9,post*2+16),STEEL[0],[0,roof,0]],[boxShape(post*2+20,4,post*2+20),BRASS,[0,roof+5,0]],[boxShape(post*.7,3,post*.9),RUST[0],[post*.45,roof+8,-post*.4],[0,.2,0]]);
+    p.push([tube(8,8,30),STEEL[2],[0,press+18,0],[0,0,0],[1,1,1],{move:'press'}],[boxShape(56,12,56),'#8a8478',[0,press,0],[0,0,0],[1,1,1],{move:'press'}],[boxShape(58,4,58),BRASS,[0,press-4,0],[0,0,0],[1,1,1],{move:'press'}]);
+    // the engine, with a belt from its small wheel to the big one
+    p.push([boxShape(40*k,24*k,34*k),CREAM,up(30,19,side-26)],[boxShape(42*k,5*k,36*k),BRASS,up(30,31,side-26)],[tube(5*k,5*k,24*k,7),STEEL[2],up(40,44,side-34)],barFrom(up(-44,4,side-13),up(-16,56,side-13),STEEL[1],8*k),barFrom(up(12,4,side-13),up(-16,56,side-13),STEEL[1],8*k));
+    p.push([ring(44*k,5.5*k,16,5),BRASS,big.pivot,[0,0,0],[1,1,1],big],[tube(7*k,7*k,9*k,8),STEEL[2],big.pivot,[FLAT,0,0],[1,1,1],big]);for(const a of[0,1,2])p.push([boxShape(84*k,5*k,4*k),CREAM,big.pivot,[0,0,a*Math.PI/3],[1,1,1],big]);
+    p.push([tube(11*k,11*k,8*k,10),CREAM,small.pivot,[FLAT,0,0],[1,1,1],small],[boxShape(5*k,18*k,9*k),RUST[0],small.pivot,[0,0,0],[1,1,1],small],barFrom(up(-2,98,side),up(53,37,side),TIRE,3*k,6*k),barFrom(up(-14,8,side),up(49,12,side),TIRE,3*k,6*k));
+    p.push(barFrom(up(-post/k,0,0),up(-post/k,172,0),STEEL[1],7*k,11*k,8),[boxShape(5*k,5*k,58*k),STEEL[1],up(-post/k,146,0)],...[-1,1].map(s=>[boxShape(3*k,20*k,18*k),s<0?CREAM:RUST[1],up(-post/k,133,s*19),[0,0,s*.1]]),[boxShape(28*k,28*k,28*k),BRASS,up(-post/k,184,0),[0,.3,0]],[boxShape(30*k,6*k,30*k),TAPE,up(-post/k,186,0),[0,.3,0]]);
+    return{pieces:p,emit:{}};
+  },
+  // Refined: closed panels, a hood with a boiler, pipes, small lamps and two chimneys with light steam
+  ({k,post,r})=>{
+    const {roof,press}=SQUISHER,up=(x,y,z)=>[x*k,roof+y*k,z*k],p=[];
+    p.push([tube(r,r+4,2.4,28),BRASS,[0,1.2,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-7,r-7,2,28),'#77766e',[0,2.2,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-20,r-20,2,28),'#8a887e',[0,2.8,0]]);
+    CORNERS.forEach(([x,z],i)=>{
+      p.push([tube(8,12,roof,4),CREAM,[x*post,roof/2,z*post],[0,Math.PI/4,0]],[tube(14,16,12,4),STEEL[1],[x*post,6,z*post],[0,Math.PI/4,0]],[boxShape(14,7,14),BRASS,[x*post,roof-22,z*post]]);
+      p.push([ball(8,6),CREAM,[x*(post-9),roof-12,z*(post-9)],[0,0,0],[4.5,4.5,4.5],{glow:1}]);
+      // a pipe up each corner and into the hood
+      p.push(barFrom([x*(post+11),12,z*post],[x*(post+11),roof+10,z*post],i===2?RUST[1]:STEEL[0],5,5,7),barFrom([x*(post+11),roof+9,z*post],up(x*30,46,z*26),i===2?RUST[1]:STEEL[0],5,5,7));
+    });
+    p.push([boxShape(post*2+18,12,post*2+18),STEEL[0],[0,roof,0]],[boxShape(post*2+22,4,post*2+22),BRASS,[0,roof+7,0]],[tube(40*k,(post+6)*1.35,34*k,4),CREAM,up(0,26,0),[0,Math.PI/4,0]],[boxShape(28*k,20*k,2),RUST[0],up(0,26,post/k-9),[-.45,0,.06]]);
+    p.push([tube(11,11,30,12),CHROME,[0,press+19,0],[0,0,0],[1,1,1],{move:'press',shine:.8}],[boxShape(58,11,58),'#8f8a7e',[0,press,0],[0,0,0],[1,1,1],{move:'press'}],[boxShape(61,4,61),BRASS,[0,press-4,0],[0,0,0],[1,1,1],{move:'press'}]);
+    // the boiler, with a gauge, and a fan that turns
+    p.push([tube(23*k,23*k,74*k,12),BRASS,up(0,62,0),[FLAT,0,0]],...[-26,0,26].map(z=>[tube(24.4*k,24.4*k,5*k,12),STEEL[1],up(0,62,z),[FLAT,0,0]]),[tube(13*k,13*k,4*k,12),CREAM,up(23,66,13),[0,0,FLAT]]);
+    const fan={move:'wheel',pivot:up(0,62,41)};for(const a of[0,1,2])p.push([boxShape(38*k,7*k,2*k),STEEL[2],fan.pivot,[.3,0,a*Math.PI/3],[1,1,1],fan]);
+    for(const z of[-24,22])p.push([tube(7*k,9*k,52*k,9),STEEL[0],up(0,104,z)],[tube(11*k,8*k,9*k,9),BRASS,up(0,132,z)]);
+    p.push(barFrom(up(-post/k,0,0),up(-post/k,188,0),CREAM,7*k,16*k,8),[tube(13*k,13*k,6*k,10),BRASS,up(-post/k,120,0)],[tube(11*k,15*k,9*k,10),BRASS,up(-post/k,186,0)],[ball(10,8),CREAM,up(-post/k,199,0),[0,0,0],[10*k,12*k,10*k],{glow:1}],[tube(3*k,13*k,8*k,10),STEEL[1],up(-post/k,213,0)]);
+    return{pieces:p,emit:{steam:[up(0,138,-24),up(0,138,22)],halo:[...up(-post/k,199,0),44*k]}};
+  },
+  // Advanced: legs of polished rams that lean out, a round roof with a line of light, and rings that hover over it
+  ({k,post,r})=>{
+    const {roof,press}=SQUISHER,up=(x,y,z)=>[x*k,roof+y*k,z*k],p=[],middle=up(0,92,0),wide=post*1.5;
+    p.push([tube(r,r+4,2.4,32),STEEL[1],[0,1.2,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-4,r-4,2,32),BRASS,[0,2,0],[0,0,0],[1,1,1],{glow:1}],[tube(r-8,r-8,2.4,32),'#6f706b',[0,2.4,0],[0,0,0],[1,1,1],{stays:true}]);
+    CORNERS.forEach(([x,z],i)=>{
+      const foot=[x*(post+4),0,z*(post+4)],knee=[x*(post+17),66,z*(post+17)],top=[x*(post-3),roof+2,z*(post-3)];
+      p.push(barFrom(foot,knee,i===1?RUST[1]:'#76797a',15,11),barFrom(knee,top,CHROME,9,9,10).concat([[1,1,1],{shine:.9}]),[tube(11,11,14,8),BRASS,knee,[FLAT,0,Math.PI/4*x*z]],[boxShape(20,8,20),STEEL[2],[foot[0],4,foot[2]],[0,Math.PI/4,0]]);
+      p.push([boxShape(3,34,3),BRASS,[x*(post+20),36,z*(post+20)],[0,Math.PI/4,0],[1,1,1],{glow:1}]);
+    });
+    p.push([tube(wide*.94,wide*.8,12,20),'#76797a',[0,roof+2,0]],[tube(wide*.97,wide*.97,3.4,20),BRASS,[0,roof+8,0],[0,0,0],[1,1,1],{glow:1}],[tube(wide*.5,wide*.96,20*k,20),CREAM,up(0,19,0)],[boxShape(30*k,3*k,22*k),RUST[0],up(36,24,20),[.25,.5,-.34]],[boxShape(34*k,2*k,7*k),TAPE,up(36,26,20),[.25,.5,-.34]]);
+    p.push([tube(13,13,36,14),CHROME,[0,press+20,0],[0,0,0],[1,1,1],{move:'press',shine:.9}],[tube(36,39,12,20),'#76797a',[0,press,0],[0,0,0],[1,1,1],{move:'press'}],[tube(39.5,39.5,3,20),BRASS,[0,press-5,0],[0,0,0],[1,1,1],{move:'press',glow:1}]);
+    // a hub, and three rings that float around it
+    p.push([tube(13*k,24*k,38*k,10),STEEL[1],up(0,46,0)],[ball(12,8),BRASS,middle,[0,0,0],[15*k,15*k,15*k],{glow:1,move:'turn'}]);
+    for(const [size,y,move,thick] of[[52,92,'hover',5.5],[38,118,'back',4.5],[38,66,'back',4.5]]){
+      const pivot=up(0,y,0);p.push([ring(size*k,thick*k,20,6),y===92?CHROME:'#a5a69f',pivot,[FLAT,0,0],[1,1,1],{move,pivot,shine:y===92?.9:0}]);
+      for(const a of[0,1,2,3])p.push([boxShape(12*k,13*k,12*k),[STEEL[1],CREAM,STEEL[1],RUST[1]][a],[pivot[0]+Math.cos(a*FLAT)*size*k,pivot[1],pivot[2]+Math.sin(a*FLAT)*size*k],[0,-a*FLAT,0],[1,1,1],{move,pivot}]);
+    }
+    p.push([tube(1.5*k,8*k,74*k,8),'#76797a',up(0,168,0)],[boxShape(4*k,36*k,30*k),CREAM,up(0,152,0)],[ball(8,6),CREAM,up(0,207,0),[0,0,0],[6*k,9*k,6*k],{glow:1}]);
+    return{pieces:p,emit:{halo:[...middle,78*k]}};
+  },
+  // Legendary: four claws around a spinning core, with polished cubes that circle it. An old tire, a cone, tape and the very first crank are still on it
+  ({k,post,r})=>{
+    const {roof,press}=SQUISHER,up=(x,y,z)=>[x*k,roof+y*k,z*k],p=[],middle=up(0,104,0),out=post/k*1.18;
+    p.push([tube(r,r+4,3,36),STEEL[1],[0,1.5,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-3,r-3,2,36),BRASS,[0,2.4,0],[0,0,0],[1,1,1],{glow:1}],[tube(r-7,r-7,2.4,36),'#6b6a66',[0,2.8,0],[0,0,0],[1,1,1],{stays:true}],[tube(r-24,r-24,2,6),BRASS,[0,3.4,0],[0,0,0],[1,1,1],{glow:1}],[tube(r-27,r-27,2.2,6),'#7d7b75',[0,3.6,0]]);
+    CORNERS.forEach(([x,z],i)=>{
+      const side=i*Math.PI/2,c=x*Math.SQRT1_2,s=z*Math.SQRT1_2,at=(far,y)=>up(c*far,y,s*far),shell=[CREAM,CREAM,RUST[1],CREAM][i];
+      p.push([tube(8,15,roof,6),shell,[x*post,roof/2,z*post]],[tube(17,20,12,6),STEEL[1],[x*post,6,z*post]],[tube(10.5,10.5,5,10),CHROME,[x*post,roof*.62,z*post],[0,0,0],[1,1,1],{shine:.9}],[boxShape(3.4,46,3.4),BRASS,[x*(post+10),48,z*(post+10)],[-z*.05,0,x*.05],[1,1,1],{glow:1}]);
+      // the claw: out, up, and in over the core
+      const way=[at(out*1.35,0),at(out*1.85,46),at(out*1.8,104),at(out*1.3,156),at(out*.5,188)];
+      way.slice(1).forEach((to,j)=>p.push(barFrom(way[j],to,j===1?BRASS:j===3?CHROME:shell,(20-j*3.4)*k,(15-j*2)*k,6).concat([[1,1,1],{shine:j===3?.85:0}])));
+      way.slice(1,4).forEach((joint,j)=>p.push([ball(8,6),STEEL[1],joint,[0,side,0],[(11-j)*k,(11-j)*k,(11-j)*k]]));
+      p.push([ball(8,6),CREAM,at(out*.42,190),[0,0,0],[6*k,6*k,6*k],{glow:1}]);
+    });
+    p.push([boxShape(post*2+18,12,post*2+18),STEEL[0],[0,roof,0]],[boxShape(post*2+22,3.6,post*2+22),BRASS,[0,roof+7,0],[0,0,0],[1,1,1],{glow:1}],[tube(34*k,(post+4)*1.36,26*k,8),CREAM,up(0,21,0),[0,Math.PI/8,0]],[tube(20*k,32*k,22*k,8),STEEL[1],up(0,44,0)],[tube(24*k,24*k,5*k,12),CHROME,up(0,56,0),[0,0,0],[1,1,1],{shine:.9}]);
+    p.push([tube(14,14,36,14),CHROME,[0,press+20,0],[0,0,0],[1,1,1],{move:'press',shine:.9}],[tube(38,42,12,8),'#8f8a7e',[0,press,0],[0,Math.PI/8,0],[1,1,1],{move:'press'}],[tube(42.5,42.5,3,8),BRASS,[0,press-5,0],[0,Math.PI/8,0],[1,1,1],{move:'press',glow:1}]);
+    // the core, two rings that tumble around it, and the cubes
+    p.push([new THREE.IcosahedronGeometry(23*k,0),BRASS,middle,[0,0,0],[1,1.25,1],{glow:1,move:'turn'}],[ring(38*k,3.6*k,20,5),CHROME,middle,[0,0,0],[1,1,1],{shine:.9,move:'tumble'}],[ring(47*k,3.6*k,22,5),BRASS,middle,[FLAT,0,0],[1,1,1],{move:'hover'}]);
+    for(let i=0;i<4;i++){const a=i*FLAT+.4;p.push([boxShape(15*k,15*k,15*k),GOLD,[middle[0]+Math.cos(a)*64*k,middle[1]+(i%2?16:-16)*k,middle[2]+Math.sin(a)*64*k],[0,-a,0],[1,1,1],{shine:.55,move:'hover',pivot:middle}])}
+    p.push([boxShape(24*k,24*k,24*k),GOLD,up(0,232,0),[FLAT/2,0,.615],[1,1,1],{shine:.55,move:'hover'}]);
+    // what is left of the old days
+    const crank={move:'wheel',pivot:up(0,18,post/k+16)};
+    p.push([ring(17*k,2.6*k,9,4),RUST[2],crank.pivot,[0,0,0],[1,1,1],crank],[boxShape(33*k,3.4*k,3*k),WOOD,crank.pivot,[0,0,.4],[1,1,1],crank],barFrom([0,crank.pivot[1],post-6],crank.pivot,STEEL[2],6*k,6*k,6));
+    p.push([ring(13*k,6*k,10,5),TIRE,up(-out*1.33,62,-out*1.33),[0,Math.PI/4,0]],[tube(1.5*k,8*k,26*k,8),'#b5694a',up(post/k-4,24,-post/k+4),[0,0,-.12]],[tube(4*k,5.6*k,6*k,8),CREAM,up(post/k-4,25,-post/k+4),[0,0,-.12]],[boxShape(19,8,19),TAPE,[post,roof*.35,post],[0,.1,.06]]);
+    return{pieces:p,emit:{halo:[...middle,120*k],motes:[...middle,92*k]}};
+  },
+];
+const SQUISHER_SIZES={base:{r:BASE.squishRadius,post:BASE.squishRadius*.72,k:1},pad:{r:DATA.cleaning.pads.radius,post:DATA.cleaning.pads.radius*.72,k:.72}};
+const squisherModels=new Map(); // made once for each look, and kept
+function squisherModel(tier,size='base'){
+  const key=size+tier;
+  if(!squisherModels.has(key)){const {emit,pieces}=SQUISHERS[tier](SQUISHER_SIZES[size]);squisherModels.set(key,{emit,shape:ladderShape(pieces)})}
+  return squisherModels.get(key);
+}
+
+function makePads(copies){
+  const paint=view.squishPaint=ladderPaint(),{shape}=squisherModel(0,'pad');
+  view.squisher=copies(squisherModel(0).shape,1,paint);view.pads=copies(shape,REGIONS.length,paint);
+  // Where one can be built, a see-through one shows the spot.
+  view.padGhost=copies(shape,1,new THREE.MeshBasicMaterial({color:'#f2b632',transparent:true,opacity:.34,depthWrite:false}));
+  view.squisher.count=view.pads.count=view.padGhost.count=0;
+}
+/* the press comes down when something is sold: fast down, and slowly up */
+let pressAge=null,squishTurn=0;
+function slamPress(){pressAge??=0}
+const squisherAt=new THREE.Matrix4();
+function drawPads(dt){
+  const near=at=>apart(at,G.player.at)<VIEW.farthestThings,{padGhost,pads,squishPaint:{now},squisher}=view,{time}=G;
+  const closest=nearestPad(DATA,G.save,G.player.at),look=keepLook('squish',dt,closest.away<LOOKS_LADDER.tierUp.within&&!menuOpen()&&!unlocking&&(closest.away<closest.radius*1.5||inPicture(closest.at))),{tier}=look,built=lookProgress(DATA,look);
+  keepLookCard(dt);
+  const big=squisherModel(tier),small=squisherModel(tier,'pad'),looks=LOOKS_LADDER.tiers[tier];
+  squisher.geometry=big.shape;pads.geometry=padGhost.geometry=small.shape;
+
+  // how it moves now
+  squishTurn=(squishTurn+dt*Math.PI*2*turnSpeed(DATA,tier,time,feel.calm))%(Math.PI*200);
+  if(pressAge!==null&&(pressAge+=dt/looks.pressSeconds)>=1)pressAge=null;
+  const down=pressAge===null?0:pressAge<.25?(pressAge/.25)**2:1-(pressAge-.25)/.75,beat=feel.calm?1:1+.07*Math.sin(time*2.4);
+  const glow=glowOfPlayer();
+  now.uBuild.value=built;now.uPress.value=-SQUISHER.slam*down*(feel.calm?.4:1);now.uTurn.value=squishTurn;now.uBob.value=feel.calm?0:Math.sin(time*1.7)*3;
+  now.uGlow.value.set(glow).multiplyScalar(1.25*beat);now.uUp.value.set(...G.player.at);
+
+  view.haze.count=0;squisher.count=pads.count=padGhost.count=0;
+  const closeBy=away=>away<=closest.away+1,add=(mesh,frame,emit,k)=>{
+    squisherAt.copy(onGround(frame));mesh.setMatrixAt(mesh.count++,squisherAt);mesh.instanceMatrix.needsUpdate=true;
+    if(emit.halo&&looks.halo){const [x,y,z,size]=emit.halo;addHaze(squisherAt,[x,y,z],size*beat,glow,looks.halo*built)}
+    const away=apart(frame.at,G.player.at);if(away<LOOKS_LADDER.particles.within&&closeBy(away))addParticles(squisherAt,tier,emit,glow,time);
+    // one soft flash when a new look arrives
+    if(look.age!==null&&!feel.calm&&closeBy(away))addHaze(squisherAt,[0,110*k,0],200*k*(.5+built),'#fff3d6',.4*(1-built)**2);
+  };
+  if(near(BASE_FRAME.at))add(squisher,BASE_FRAME,big.emit,1);
+  REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z);if(at&&G.save.pads[z]&&near(at.at))add(pads,at,small.emit,.72)});
+  const z=padToBuild(DATA,G);if(z!==null&&near(padSpot(DATA,z).at)){padGhost.setMatrixAt(padGhost.count++,onGround(padSpot(DATA,z)));padGhost.instanceMatrix.needsUpdate=true}
+  view.haze.visible=view.haze.count>0;if(view.haze.count){view.haze.instanceMatrix.needsUpdate=true;view.haze.instanceColor.needsUpdate=true}
+  humSound(looks.hum,menuOpen()?0:Math.max(0,1-closest.away/420));
+}
+/* Is the middle of something that stands here on the screen? */
+const inPicture=at=>{const {x,y}=fromPlayer(at);onScreen(popAt.set(x,70-(x*x+y*y)/(2*RUSTY.radius),y));return popAt.z<1&&Math.abs(popAt.x)<.95&&Math.abs(popAt.y)<.95};
+
+/* The blocks over a squisher that can hide the player from the camera: [width, height, depth, how high]. The same for every look. */
+const roofsOf=({post})=>[[post*2+16,12,post*2+16,SQUISHER.roof],[56,12,56,SQUISHER.press]];
 
 /* ===== src/scene3d.js ===== */
 /* the 3D scene: built once, then changed to match the running game */
@@ -3876,7 +4281,7 @@ function start3d(){
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
-  makeFactory(copies);makePads(copies);makeVehicles(copies);
+  makeFactory(copies);makeLadder(copies);makePads(copies);makeVehicles(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
@@ -3967,26 +4372,6 @@ function placeJunk(j,i){
 const junkMatrix=(j,i)=>{const [wide,high]=pieceSize({...j,i});return onGround(frameAt(j.at),0,-j.rot).scale(spotSize.set(wide,high,wide))};
 function placePiece(i){const set=view.near.junk;junkMatrix(set.list[i],i).toArray(set.matrices,16*i);set.stale=true}
 
-/* The small SQUISH pads of the regions: a ring like the one at the base, with one arm that holds the press. Where one can be built, a see-through one shows the spot. */
-const padShape=()=>{const r=DATA.cleaning.pads.radius;return join([
-  [tube(r,r+4,2.4,24),'#c9a24a',[0,1.2,0]],[tube(r-7,r-7,2,24),'#7c7a70',[0,2.2,0]],[boxShape(12,112,16),'#5f6360',[-r+4,56,0]],[boxShape(r+12,12,18),'#6d716d',[-r/2+6,114,0]],
-  [tube(7,7,22),'#a3a19c',[0,98,0]],[boxShape(44,10,44),'#8a8478',[0,84,0]],[boxShape(46,3,46),'#c9a24a',[0,79,0]],[tube(3,5,110,8),'#5f6360',[-r+4,166,0]],[boxShape(28,13,28),'#c9a24a',[-r+4,226,0]],
-])};
-function makePads(copies){
-  const shape=padShape();
-  view.pads=copies(shape,REGIONS.length);view.pads.count=0;
-  view.padGhost=copies(shape,1,new THREE.MeshBasicMaterial({color:'#f2b632',transparent:true,opacity:.34,depthWrite:false}));view.padGhost.count=0;
-  // Sell value shows on the mast of the base: a golden ring for every big jump.
-  view.sellRings=copies(join([[new THREE.TorusGeometry(20,4.5,6,16),GOLD,[0,0,0],[FLAT,0,0]]]),topLevel(DATA,'squish'));view.sellRings.count=0;
-}
-function drawPads(){
-  const near=at=>apart(at,G.player.at)<VIEW.farthestThings,{pads,padGhost,sellRings}=view,add=(mesh,matrix)=>{mesh.setMatrixAt(mesh.count++,matrix);mesh.instanceMatrix.needsUpdate=true};
-  pads.count=padGhost.count=sellRings.count=0;
-  REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z);if(at&&G.save.pads[z]&&near(at.at))add(pads,onGround(at))});
-  const z=padToBuild(DATA,G);if(z!==null&&near(padSpot(DATA,z).at))add(padGhost,onGround(padSpot(DATA,z)));
-  if(near(BASE_FRAME.at))for(let i=0;i<looksLevel(DATA,G.save.squish,9);i++)add(sellRings,spot(-BASE.squishRadius*.72,200+i*34,0,0).premultiply(frameOnPlanet(BASE_FRAME)));
-}
-
 /* The crashed ship. It really stands on the mountain, but from far away it is drawn closer, so the planet doesn't hide it (see landmarkSpot in src/logic/regions.js). */
 const SHIP_FRAME=frameTowards(DATA,BASE_FRAME,LANDMARK);
 function makeShip(){
@@ -4002,11 +4387,12 @@ function drawShip(player){
   view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
 }
 
-/* everything that never changes: the base, and the posts of the signs */
+/* everything that never changes: the Garage, and what holds the signs */
 function worldShape(){
   const at=(frame,shape)=>shape.applyMatrix4(frameOnPlanet(frame));
   const posts=signSpots.map(({at:place})=>at(frameAt(place),join([[boxShape(12,190,12),'#5f5348',[0,95,0]]])));
-  return joinShapes([at(BASE_FRAME,join(baseShape())),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
+  const holders=[-1,1].flatMap(x=>[-1,1].map(z=>[boxShape(20,5,5),'#5f5348',[x*(BASE.squishRadius*.72+8),117,z*44]]));
+  return joinShapes([at(BASE_FRAME,join(holders)),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
 }
 
 /* Signs along every border, with the name of the region behind them, and names at the base. One picture holds all the names. */
@@ -4027,8 +4413,8 @@ function makeSigns(){
     const frame=frameAt(at),along=localSpot(DATA,frame,next),angle=Math.atan2(along.y,along.x);
     for(const side of[0,1]){const towards=angle+(side?1:-1)*Math.PI/2;add(sides[side],frame,-Math.cos(towards)*8,190,-Math.sin(towards)*8,towards,210)} // read while walking into that region
   }
-  const post=BASE.squishRadius*.72+9;
-  add(rows-2,BASE_FRAME,post,122,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,122,0,0,112);
+  const post=BASE.squishRadius*.72+18; // in front of every look of the squisher
+  add(rows-2,BASE_FRAME,post,107,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,107,0,0,112);
   add(rows-1,shedPlace(DATA),Math.cos(GARAGE_FACES)*32,58,Math.sin(GARAGE_FACES)*32,GARAGE_FACES+Math.PI,62);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
@@ -5182,6 +5568,7 @@ function startInput3d(){
   addEventListener('keydown',e=>{
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
+    if(key==='enter'||key==='escape')skipNewLook();
     if(key==='e')interact();
     if(key==='q')buyOffered();
     if(key==='g')giveToGolem();
@@ -5217,7 +5604,6 @@ function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
   const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
   for(const i of junkNear(DATA,G,player.at,distance+120)){const j=G.junk[i];add(j.at,j.r,VIEW.junkHeight[j.type])}
-  for(const pad of workingPads(DATA,G.save))if(pad.region>=0&&isNear(pad.at,player.at,nearness)){const {x,y}=localSpot(DATA,player,placeFrom(DATA,padSpot(DATA,pad.region),4-pad.radius,0));round.push({x,y,r:9,height:120})}
   const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
@@ -5225,11 +5611,12 @@ function inTheWay(player,distance){
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
-/* The roof and press of the base. Turned blocks count as the box around them. */
-function roofs(player){
-  const {x,y}=fromPlayer(BASE_FRAME.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
-  const c=Math.abs(dot(BASE_FRAME.east,player.east)),s=Math.abs(dot(BASE_FRAME.east,rightOf(player)));
-  return ROOFS.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
+/* The roofs and presses of the squishers. Turned blocks count as the box around them. */
+function roofs(player){return workingPads(DATA,G.save).flatMap(({at,region})=>roofsAt(player,region<0?BASE_FRAME:padSpot(DATA,region),roofsOf(SQUISHER_SIZES[region<0?'base':'pad'])))}
+function roofsAt(player,frame,blocks){
+  const {x,y}=fromPlayer(frame.at);if(Math.hypot(x,y)>VIEW.camera.maxDistance*1.2)return[];
+  const c=Math.abs(dot(frame.east,player.east)),s=Math.abs(dot(frame.east,rightOf(player)));
+  return blocks.map(([w,h,d,high])=>{const wide=(w*c+d*s)/2,deep=(w*s+d*c)/2;return{x0:x-wide,x1:x+wide,y0:high-h/2,y1:high+h/2,z0:y-deep,z1:y+deep}});
 }
 
 const treeSpots=deco.filter(d=>d.k===2);
@@ -5238,7 +5625,7 @@ let followAt=null,shownOpen=-1;
 function draw3d(dt){
   const {camera,here,renderer,scene}=view,{player:p,junk,save:S,time}=G;
   freeMouseForMenus();
-  if(making){drawStudio(dt);return}
+  if(making){humSound(null,0);drawStudio(dt);return}
 
   if(shownRegions!==G.regionLeft){shownRegions=G.regionLeft;drawRegions();drawSigns()}
   if(shownOpen!==S.scoop){shownOpen=S.scoop;view.near.ridges.stale=true;regionMeter();drawSigns()}
@@ -5257,7 +5644,7 @@ function draw3d(dt){
   turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  drawBlades();drawFactory(dt);drawPads();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
+  drawBlades();drawFactory(dt);drawPads(dt);drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,120);
@@ -5342,6 +5729,22 @@ function drawHud3d(dt){
 }
 const SHOW_STATS=/[?&]stats\b/.test(location.search);
 
+/* ===== src/looks-debug.js ===== */
+/* For checking the looks: ?looks in the address adds buttons that step everything on the look ladder through its looks, without changing the game or the save. "Sheet" shows all of them side by side, also as black outlines. */
+function startLooksDebug(){
+  const bar=document.createElement('div'),ids=Object.keys(LADDER_ITEMS),last=LOOKS_LADDER.tiers.length-1;let item=0;bar.id='looksBar';
+  const to=step=>{const id=ids[item];looksForced[id]=Math.max(0,Math.min(last,lookGoal(id)+step));show()},show=()=>{bar.querySelector('[data-do=item]').textContent=LADDER_ITEMS[ids[item]].name+': '+tierName(lookGoal(ids[item]))};
+  const acts={less:()=>to(-1),item:()=>{item=(item+1)%ids.length;show()},more:()=>to(1),sheet:showLooksSheet};
+  bar.innerHTML='<button type="button" data-do="less" aria-label="Look before">&minus;</button><button type="button" data-do="item"></button><button type="button" data-do="more" aria-label="Next look">+</button><button type="button" data-do="sheet">Sheet</button>';
+  bar.addEventListener('click',e=>acts[e.target.closest('button')?.dataset.do]?.());
+  $('hud3').append(bar);show();
+}
+function showLooksSheet(){
+  const sheet=document.createElement('div');sheet.id='looksSheet';
+  sheet.innerHTML=Object.keys(LADDER_ITEMS).map(id=>'<h2>'+LADDER_ITEMS[id].name+'</h2>'+[false,true].map(black=>'<div>'+LOOKS_LADDER.tiers.map(({name},tier)=>'<figure><img src="'+lookPicture(id,tier,{black,size:360})+'" alt="'+name+'">'+(black?'':name)+'</figure>').join('')+'</div>').join('')).join('')+'<button type="button">Close</button>';
+  sheet.addEventListener('click',e=>{if(e.target.closest('button'))sheet.remove()});document.body.append(sheet);
+}
+
 /* ===== src/main.js ===== */
 function start(data){
   G=newGame(DATA,startingJunk,rocks);
@@ -5359,6 +5762,7 @@ function start(data){
   if(!backup||!validSave(DATA,backup.save,G.junk.length))backup=null;
   applySave(d);
   if(view3d)start3d();
+  if(view3d&&/[?&]looks\b/.test(location.search))startLooksDebug();
   if(!view3d)showDragControls();
   if(!G.save.made)creatorIfNew();
   else if(!G.save.seen)$('intro').classList.add('on');

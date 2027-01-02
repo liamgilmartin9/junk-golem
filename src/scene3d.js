@@ -51,7 +51,7 @@ function start3d(){
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
-  makeFactory(copies);makePads(copies);makeVehicles(copies);
+  makeFactory(copies);makeLadder(copies);makePads(copies);makeVehicles(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
@@ -142,26 +142,6 @@ function placeJunk(j,i){
 const junkMatrix=(j,i)=>{const [wide,high]=pieceSize({...j,i});return onGround(frameAt(j.at),0,-j.rot).scale(spotSize.set(wide,high,wide))};
 function placePiece(i){const set=view.near.junk;junkMatrix(set.list[i],i).toArray(set.matrices,16*i);set.stale=true}
 
-/* The small SQUISH pads of the regions: a ring like the one at the base, with one arm that holds the press. Where one can be built, a see-through one shows the spot. */
-const padShape=()=>{const r=DATA.cleaning.pads.radius;return join([
-  [tube(r,r+4,2.4,24),'#c9a24a',[0,1.2,0]],[tube(r-7,r-7,2,24),'#7c7a70',[0,2.2,0]],[boxShape(12,112,16),'#5f6360',[-r+4,56,0]],[boxShape(r+12,12,18),'#6d716d',[-r/2+6,114,0]],
-  [tube(7,7,22),'#a3a19c',[0,98,0]],[boxShape(44,10,44),'#8a8478',[0,84,0]],[boxShape(46,3,46),'#c9a24a',[0,79,0]],[tube(3,5,110,8),'#5f6360',[-r+4,166,0]],[boxShape(28,13,28),'#c9a24a',[-r+4,226,0]],
-])};
-function makePads(copies){
-  const shape=padShape();
-  view.pads=copies(shape,REGIONS.length);view.pads.count=0;
-  view.padGhost=copies(shape,1,new THREE.MeshBasicMaterial({color:'#f2b632',transparent:true,opacity:.34,depthWrite:false}));view.padGhost.count=0;
-  // Sell value shows on the mast of the base: a golden ring for every big jump.
-  view.sellRings=copies(join([[new THREE.TorusGeometry(20,4.5,6,16),GOLD,[0,0,0],[FLAT,0,0]]]),topLevel(DATA,'squish'));view.sellRings.count=0;
-}
-function drawPads(){
-  const near=at=>apart(at,G.player.at)<VIEW.farthestThings,{pads,padGhost,sellRings}=view,add=(mesh,matrix)=>{mesh.setMatrixAt(mesh.count++,matrix);mesh.instanceMatrix.needsUpdate=true};
-  pads.count=padGhost.count=sellRings.count=0;
-  REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z);if(at&&G.save.pads[z]&&near(at.at))add(pads,onGround(at))});
-  const z=padToBuild(DATA,G);if(z!==null&&near(padSpot(DATA,z).at))add(padGhost,onGround(padSpot(DATA,z)));
-  if(near(BASE_FRAME.at))for(let i=0;i<looksLevel(DATA,G.save.squish,9);i++)add(sellRings,spot(-BASE.squishRadius*.72,200+i*34,0,0).premultiply(frameOnPlanet(BASE_FRAME)));
-}
-
 /* The crashed ship. It really stands on the mountain, but from far away it is drawn closer, so the planet doesn't hide it (see landmarkSpot in src/logic/regions.js). */
 const SHIP_FRAME=frameTowards(DATA,BASE_FRAME,LANDMARK);
 function makeShip(){
@@ -177,11 +157,12 @@ function drawShip(player){
   view.ship.matrix.copy(onGround(share<1?moveFrame(DATA,SHIP_FRAME,back.x*(1-share),back.y*(1-share)):SHIP_FRAME));view.ship.matrixWorldNeedsUpdate=true;
 }
 
-/* everything that never changes: the base, and the posts of the signs */
+/* everything that never changes: the Garage, and what holds the signs */
 function worldShape(){
   const at=(frame,shape)=>shape.applyMatrix4(frameOnPlanet(frame));
   const posts=signSpots.map(({at:place})=>at(frameAt(place),join([[boxShape(12,190,12),'#5f5348',[0,95,0]]])));
-  return joinShapes([at(BASE_FRAME,join(baseShape())),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
+  const holders=[-1,1].flatMap(x=>[-1,1].map(z=>[boxShape(20,5,5),'#5f5348',[x*(BASE.squishRadius*.72+8),117,z*44]]));
+  return joinShapes([at(BASE_FRAME,join(holders)),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
 }
 
 /* Signs along every border, with the name of the region behind them, and names at the base. One picture holds all the names. */
@@ -202,8 +183,8 @@ function makeSigns(){
     const frame=frameAt(at),along=localSpot(DATA,frame,next),angle=Math.atan2(along.y,along.x);
     for(const side of[0,1]){const towards=angle+(side?1:-1)*Math.PI/2;add(sides[side],frame,-Math.cos(towards)*8,190,-Math.sin(towards)*8,towards,210)} // read while walking into that region
   }
-  const post=BASE.squishRadius*.72+9;
-  add(rows-2,BASE_FRAME,post,122,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,122,0,0,112);
+  const post=BASE.squishRadius*.72+18; // in front of every look of the squisher
+  add(rows-2,BASE_FRAME,post,107,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,107,0,0,112);
   add(rows-1,shedPlace(DATA),Math.cos(GARAGE_FACES)*32,58,Math.sin(GARAGE_FACES)*32,GARAGE_FACES+Math.PI,62);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));

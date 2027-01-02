@@ -206,6 +206,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     buyMax(id) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { max: id } }) } })); },
     /** Tap one of the buttons that come up on the main screen: 'buyBtn', 'golemBtn' or 'padBtn'. */
     act(id) { for (const type of ['pointerdown', 'pointerup']) tell(els[id].listeners, type, { type, pointerId: 9, clientX: 5, clientY: 5 }); },
+    /** A plain click on something that listens for clicks. */
+    press(id) { tell(els[id].listeners, 'click', { target: els[id], detail: 1 }); },
     /** What an item's Shop button shows. */
     shopButton(id) {
       const m = els.rows.innerHTML.match(new RegExp(`data-id="${id}"( disabled)?>([^<]*)<`));

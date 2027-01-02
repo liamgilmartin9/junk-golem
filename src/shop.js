@@ -32,7 +32,7 @@ function renderShop(){
     // A long ladder shows the way to its next big jump, and a short one all its levels.
     const pips='<span class="pips">'+Array.from({length:long?every:max},(_,i)=>'<i class="'+(i<(long&&l<max?l%every:l)?'f':'')+(long&&i===every-1?' big':'')+'"></i>').join('')+'</span>';
     const enough=canBuy(DATA,G.save,it.id),first=enough&&saveUpFor(DATA,G,it.id),ok=enough&&!first,most=ok&&max>1?buyMax(DATA,G,it.id):null,jump=long&&c!==null&&isBigLevel(DATA,l+1)&&it.id!=='wheels';
-    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+' <small>'+l+'/'+max+'</small>'+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':(jump?'<b>Big jump, ×'+big+'!</b> ':'')+it.desc(l))+'</div></div><div class="buys"><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':shortNumber(c)+' cubes')+'</button>'
+    return'<div class="row"><div class="t"><div class="n">'+UP[it.id].name+' <small>'+l+'/'+max+'</small>'+pips+'</div><div class="d">'+(first?'Save up for '+UP[first].name+' first. It opens new junk.':(jump?'<b>Big jump, ×'+big+'!</b> ':'')+it.desc(l))+'</div>'+lookLine(it.id)+'</div><div class="buys"><button type="button" data-id="'+it.id+'"'+(ok?'':' disabled')+'>'+(c===null?'Maxed':shortNumber(c)+' cubes')+'</button>'
       +(max>1&&c!==null?'<button type="button" class="ghost" data-max="'+it.id+'"'+(most?.levels>1?'':' disabled')+'>Buy max'+(most?.levels>1?' +'+most.levels:'')+'</button>':'')+'</div></div>';
   }).join('');
 }
@@ -44,7 +44,7 @@ function buy(id,all=false){
   if(toolNow()>tier){$('shop').classList.remove('on');showUnlock(tier,toolNow())}
   else if(big){toast(UP[id].name+': big jump, ×'+UP.steps.big+'!');bigSound();burst(G.player.at,'#f2b632',18)}
   else{toast(UP[id].name+' level '+to);buySound()}
-  showFactoryButtons();hud();renderShop();save();return true;
+  newLookFar(id,from,to);showFactoryButtons();hud();renderShop();save();return true;
 }
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
@@ -53,14 +53,14 @@ $('rows').addEventListener('click',e=>{
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
   buy(id??max,Boolean(max));
 });
-$('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
+$('shopBtn').onclick=()=>{$('shop').classList.add('on');renderShop()};
 $('closeShop').onclick=()=>$('shop').classList.remove('on');
 $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classList.remove('on')});
 let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');closeBuild();
-  const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
+  const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead();resetLooks(); // the zoom is how you like to play, not progress
   resetPatches();showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
