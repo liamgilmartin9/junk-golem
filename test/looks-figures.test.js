@@ -19,8 +19,8 @@ test('looks: every look of every upgrade has its own shape', () => {
   const see = { scoop: v => v.player, belly: v => v.player, wheels: v => v.player, magnet: v => v.player, golem: v => v.golem, squish: v => v.squisher, wind: v => v.poles };
   for (const id in LADDER_LEVELS) {
     const starts = Object.values(items[id]), [vehicle, track] = id.split('.');
-    const shapes = starts.map(level => print((track ? v => v.vehicles[vehicle] : see[id])(load(track ? rover({ [track]: level }) : { [id]: level }).see().view)));
-    assert.equal(new Set(shapes).size, starts.length, id);
+    const shapes = starts.map(level => (track ? v => v.vehicles[vehicle] : see[id])(load(track ? rover({ [track]: level }) : { [id]: level }).see().view).geometry.attributes.position.count);
+    assert.equal(new Set(shapes).size, starts.length, `${id}: every look has other parts, not only other sizes: ${shapes}`);
   }
 });
 

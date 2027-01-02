@@ -489,7 +489,7 @@ const BUGS = [
   ['The moment of a new look cannot be skipped', 'ended = skip || age', 'ended = age', 'new look: it can be skipped', 'src/logic/look-ladder.js'],
   ['Reduced motion still plays the whole moment', 'calm ? calmLook(goal) :', '', 'new look: it can be skipped', 'src/logic/look-ladder.js'],
   ['Scrap moves as smoothly as the rest', '1 - jerk + jerk * 2 * Math.max(0, Math.sin(time * 5)) ** 2', '1', 'looks: motion goes', 'src/logic/look-ladder.js'],
-  ['Loading a save plays the moment of a new look', 'rain=0;resetPatches();resetLooks();', 'rain=0;resetPatches();', 'new look: loading'],
+  ['Loading a save plays the moment of a new look', 'rain=0;resetPatches();resetLooks();', 'rain=0;resetPatches();', 'new look: loading a save or starting over'],
   ['A new look plays behind the open Shop', "near:near&&!lookCardFor&&!menuOpen()&&", "near:near&&!lookCardFor&&", 'new look: bought in the Shop'],
   ['Two new looks play on top of each other', "near:near&&!lookCardFor&&", "near:near&&", 'new look: two at once'],
   ['A new look on the astronaut plays in first person', "keepLook(id,dt,near);\n  const gear", "keepLook(id,dt,true);\n  const gear", 'new look: in first person'],
