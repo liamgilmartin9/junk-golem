@@ -33,6 +33,9 @@ const SHOW={
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
   golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
   golemDelivered(e){pop(BASE_FRAME.at,'Golem +'+e.cubes,'#f2b632');hud();renderShop()},
+  powerTripped(){showFactoryButtons();save()},
+  extracted(e){burst(e.at,'#c9b79a',3);hud()},
+  compacted(e){pop(e.at,'+'+e.cubes,'#f2b632');hud()},
   windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
 };
 

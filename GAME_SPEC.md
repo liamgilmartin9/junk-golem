@@ -1,6 +1,6 @@
 # Junk Golem: game spec
 
-Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty as a small round planet with five regions, played as a customizable astronaut with a Junk Golem companion. That golem is the only automation so far. Its prices and junk values are still those of the flat map, so it plays slower than planned until the balance build. The longer tool ladder, buried past, and automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
+Source of truth for the game. Describes the target 3D game; the current build is a third-person 3D greybox of Rusty as a small round planet with five regions, played as a customizable astronaut with a Junk Golem companion. The first part of automation works: extractors, belts, compactors, windmills for power, and a Production screen. Prices and junk values are still those of the flat map, so playing by hand is slower than planned until the balance build. The longer tool ladder, the buried past, and the rest of automation below are approved but not built yet; `CLAUDE.md` lists the build order. The 2D top-down prototype is still there with `?2d` in the address. Items marked "proposed" are starting choices the owner can change. All tuning values live in `data/*.json`; numbers here are targets or starting points.
 
 ## Identity and pitch
 
@@ -128,7 +128,9 @@ The current build (the round planet, with the golem helping from the start), as 
 | By hand, in no hurry | 16:30 | 16:54 | 0:14, 1:22, 3:22, 5:05 |
 | By hand, always buys the cheapest thing | 13:53 | 14:06 | 0:10, 1:38, 3:38, 5:49 |
 | With golem upgrades and windmills | 12:40 | 12:35 | 0:10, 1:06, 2:56, 4:43 |
+| With a well-built factory from the third region on | 3:11 | not there yet | 0:10, 1:06, 2:05, 2:11 |
 
+- **The factory run:** it starts about 1:45 after the start, builds three extractors, a short belt, a compactor and windmills at every big pile, and takes them down for the full refund when the pile is empty. Machines dig more than half of the junk. It builds quickly and without mistakes, so a real player will be slower. Once the first machines pay off, the last two Scoops and three regions follow within half an hour, which may feel too quick (to tune with build 2).
 - "By hand" here still has the golem with its free starting parts, carrying 2 cans at a time.
 - The first upgrade comes after about half a minute. For the brisk player, the longest waits for a reward are about 5, 27, and 83 minutes, well over the proposed 5, 10, and 20.
 - **Known weakness: twice as slow as the target.** The junk, prices, and tools did not change, but the walks home are much longer: about 1,000 trips, and Junk Mountain alone takes about 6 hours. Balance is its own build. Until then a test keeps the 6–8 hour target on its to-do list. New tools and automation should replace walking with digging.
@@ -179,7 +181,8 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Zoom | Mouse wheel, or the on-screen + and - buttons |
 | Use tool | Left click or hold left click |
 | Swap tools | Number keys 1–9 |
-| Build and edit automation (proposed) | B, then click to place, R to turn, right click to remove |
+| Build | B or the Build button. Click to place, drag for belts, R to turn, right click or Esc to go back a step. 1 to 4 pick a piece, 5 or X removes. Hold the right button to look around |
+| Production screen | P or the Production button |
 | Interact, enter/exit digger | E |
 | Pause, close menu | Esc (also releases the mouse) |
 | Shop, collection log | Click their on-screen buttons |
@@ -193,7 +196,8 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Swap tools | Tool buttons or a previous/next tool button |
 | Interact, enter/exit digger | Context button that appears when near something usable |
 | Empty, shop, log, pause | On-screen buttons |
-| Build and edit automation (proposed) | Build button, tap to place, on-screen turn and remove buttons |
+| Build | Build button. Slide a finger to see the preview and lift to place, drag for belts, with Rotate, Cancel, Remove and Done buttons. Two fingers look around and zoom |
+| Production screen | Production button |
 | Digging vehicle | Same joystick to drive and steer, drag to look |
 
 - **Camera:** it orbits behind and slightly above the astronaut, who turns to face where they move. Zoom goes from close over the shoulder to far enough to see the area around them and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the astronaut walks around and never flips. All the way in switches smoothly to first person and hides the astronaut's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the astronaut, the camera moves in, and tips up over high junk, so they stay visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
@@ -253,7 +257,7 @@ The golem's six levels cost exactly what the six helper bots cost that they repl
 SQUISH gives the cargo's cube value times the Squisher multiplier, rounded, minimum 1.
 
 Rusty only (today's values):
-- Windmill: 4000, 15000, 30000 cubes. Today each level makes 0.5 cubes per second. With automation, windmills make power instead while the planet is being cleaned, then become the first cube farms once it is restored (proposed).
+- Windmill: 4000, 15000, 30000 cubes. Today each level makes 0.5 cubes per second, and also 4 power. Later, windmills make only power while the planet is being cleaned, then become the first cube farms once it is restored (proposed).
 - Magnet Arm: 11000 cubes. Pulls nearby metal junk the player can carry. Extended to also detect buried samples and log fragments (fragments proposed); a scanner upgrade (TBD) improves range. Scanner upgrades for later planets: TBD.
 
 Cube towers: delivered cubes stack into towers near base. Proposed: towers show the total cubes ever made on that planet and stay standing when cubes are spent; group large totals into fewer rendered stacks for performance.
@@ -262,30 +266,42 @@ Cube towers: delivered cubes stack into towers near base. Proposed: towers show 
 
 A small factory game on top of the cleanup, like *Satisfactory* at a tiny scale. Skill matters: bad layouts jam or starve, and good ones roughly double income compared with sloppy ones.
 
-- **Unlock:** after the first few hours of manual grind. Proposed: with the compactor arm, when Car Graveyard opens, at about 2 hours.
+- **Built so far (build 1 of 2):** extractors, belts, compactors, windmills, the power grid, jams, and the Production screen. Next: faster belts, the sorter and splitter, more machines, and the golem as foreman. The table below is the whole plan.
+- **Unlock:** after the first stretch of playing by hand. Today: when the third region (Scrap Canyon) opens, after about an hour. Once the longer tool ladder is there, this may move to the compactor arm (proposed).
 - **Goal of a layout:** bring loose junk from where it lies to the SQUISH pad, quickly and sorted, within the power budget.
 
 | Part | What it does |
 | --- | --- |
-| Conveyor belt | Carries junk at a fixed rate. A full belt backs up |
+| Extractor (built) | Stands on a big pile and puts its junk on the belt in front of it, from the outside in, until the pile is empty. Only junk the player's Scoop can lift |
+| Conveyor belt (tier 1 built) | Carries junk at a fixed rate. A full belt backs up. Two belts that meet take turns |
 | Splitter | Shares one belt evenly between two or three |
 | Sorter | Sends a chosen junk type one way and the rest another |
-| Compactor machine | Presses loose junk into bales, so a belt carries more value. Slow, so it can become the bottleneck. Different from the player's compactor arm |
+| Compactor machine (built) | Squishes junk from belts into cubes, which go straight to the player, with the same multiplier as the SQUISH pad. Slow, so it can become the bottleneck. Different from the player's compactor arm. Pressing bales for the pad can come with more machines (proposed) |
 | Junk drone | Picks up loose junk and follows a route the player sets, from a pickup area to a belt or the SQUISH pad |
-| Windmill | Makes steady power |
+| Windmill (built) | Makes steady power |
 | Recycler | Turns junk fed into it into power, so that junk earns no cubes |
 
 Proposed rules:
-- **Power:** every machine except plain belts uses some. Going over budget slows all powered machines by the same share; nothing breaks. Building space for windmills is limited, so more power means feeding recyclers.
+- **Power (built):** every machine except plain belts uses some all the time, also without work. There is one grid for the whole planet, without wires. Using more than is made trips it: everything stops, belts too, until the player removes a machine or adds power and then switches it back on.
+- **Jams (built):** a full belt stops what feeds it, and a machine without junk stands still. A small sign over it says "Backed up" or "Starved".
 - **SQUISH pad:** it takes only so much junk per minute from belts. Bales fit more value through.
 - **The player still leads:** machines take only loose junk of types the player can already handle. They never open regions, break packed piles, or find ruins on their own.
 - **The Junk Golem comes first:** it is the player's own companion and stays one. Drones are simpler robots from the same scrap family, and do one fixed job. Without a route, a drone collects near base. Bot factories on restored planets build them. The old plan, that helper bots become drones, is gone, because the golem took over the helpers' levels (proposed).
-- **Building:** machines go on cleared ground, snap to a grid of spots that follows the planet, and give a full refund when removed, so trying a new layout is free.
-- **While away:** automation pauses when the game is closed. Only cube farms on restored planets earn while away.
+- **Building (built):** pieces snap to a grid that follows the planet, and give a full refund when removed, so trying a new layout is free. Near the base, or near anything already built, so a row of pieces reaches far away. Compactors and windmills need clear ground; extractors and belts stand over the junk, and the extractor clears that first. The player walks around machines and steps over belts.
+- **While away (built):** automation pauses when the game is closed. Only cube farms on restored planets earn while away.
 - **Later planets:** designs carry over but machines stay where they were built, and automation opens again partway through each planet, to keep its pacing.
-- **Limits:** a maximum number of machines keeps the game smooth on phones. TBD, tune in data.
+- **Limits (built):** at most 40 machines and 300 belt squares, to keep the game smooth on phones.
 
-**Simple numbers for min-maxing:** every machine shows junk per minute in and out. Base shows totals: junk per minute, cubes per minute, and power used out of power available. A machine that is jammed, starved, or short of power shows an icon and says which in plain words. Rates, prices, and power: TBD, tune in data.
+**Simple numbers for min-maxing:** every machine shows junk per minute in and out. Base shows totals: junk per minute, cubes per minute, and power used out of power available. A machine that is jammed, starved, or short of power shows an icon and says which in plain words. Today's numbers are in `data/automation.json`:
+
+| Piece | Cubes | Rate | Power |
+| --- | --- | --- | --- |
+| Extractor | 1200 | 8 pieces a minute | uses 4 |
+| Belt, for each square | 20 | 40 pieces a minute | none |
+| Compactor | 1500 | 24 pieces a minute | uses 6 |
+| Windmill | 500 | | makes 10 |
+
+So one windmill runs one extractor and one compactor, three extractors fill a compactor, and a fourth one jams it. The Production screen shows every machine and every belt with pieces per minute in and out over the last minute, the power, and cubes per minute from the machines next to what the player and golem make by hand.
 
 ## Planets
 
@@ -409,6 +425,7 @@ Avoid:
 - Keep the original 2D save in the backup until migration succeeds. Old players keep their cleaning progress and unlocked zones when moved to the 3D world and start at base (proposed). On the round planet, each old zone is now a region with exactly the same pieces cleared: Can Pile is Rust Flats, Old Street is Tire Swamp, Scrap Fields is Scrap Canyon, Car Dump is Car Graveyard, and The Big Heap is Junk Mountain. The player starts at base, and a copy of the flat save is kept in the browser under `junk-golem-flat-rusty` (proposed). Players who already finished Rusty keep it restored (proposed). When samples and log fragments are added, give existing saves the ones corresponding to junk already cleaned (proposed).
 - Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills carry into automation (proposed).
 - Save format 5 adds the astronaut's and golem's looks, the golem's levels, and what is in its bin. Helper bots from older saves become golem levels: the first two are grabber levels, the next two belly bin levels, and the last two wheel levels. Each helper is worth exactly the cubes it cost. An old save opens the character creator once, with the starting choices picked.
+- Save format 6 adds the factory: what stands where, the junk on the belts, and whether the power is out. Older saves start without one.
 - Starting over keeps the looks as the starting choices in the creator, but a species has to be unlocked again (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
@@ -440,6 +457,10 @@ Avoid:
   - The golem replaces the helper bots for now, and is the first step of automation. It follows, fetches small junk, and has its own levels. Old saves turn their helpers into golem levels.
   - Tools are held in the hands, and upgrades can be seen on both figures.
   - "Golem" in the game's text now means the companion. Belly is called Backpack, and Wheels are called Boots (names proposed).
+- 2027-01-01: Automation build 1 of 2, inspired by *Satisfactory*: extractors, belts, compactors, windmills, a power grid, jams, and a Production screen, on PC and phone. Changed from the earlier plan:
+  - Using too much power trips the whole grid until it is switched back on, instead of slowing everything down.
+  - It unlocks with the third region, and not with the compactor arm.
+  - Compactors make cubes directly, so a factory can stand at a far pile without a long way home.
 
 ## Known bugs
 

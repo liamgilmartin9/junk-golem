@@ -41,5 +41,6 @@ function report(jobs) {
     console.log(`  Regions clean at: ${run.regions.map(z => `${data.rusty.regions[z.region].name} ${time(z.at)}`).join(', ')}`);
     console.log(`  Scoop: ${run.bought.filter(b => b.id === 'scoop').map(b => `level ${b.level} at ${time(b.at)}`).join(', ')}`);
     console.log(`  ${run.trips} trips to the pad, ${(run.collected / run.trips).toFixed(1)} pieces each. ${rewards(run).length} rewards. ${run.cubes} cubes left over.`);
+    if (run.factory.outposts) console.log(`  Factory: first machine at ${time(run.factory.from)}, ${run.factory.outposts} places dug, ${run.factory.pieces} of ${run.total} pieces and ${run.factory.cubes} cubes by machines`);
   }
 }

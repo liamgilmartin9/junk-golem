@@ -48,7 +48,7 @@ const TINY = freeze({
     layout: { seed: 1, triesPerPiece: 40, closeness: 1.2, clearAroundBase: 140, clearAroundWindmills: 40, triesForRocks: 50, gapAroundRocks: 10, gapAtBorders: 10, plants: 8, stones: 4 },
   },
   view3d: { camera: { defaultZoom: 50 } },
-  looks: DATA.looks, species: DATA.species,
+  looks: DATA.looks, species: DATA.species, automation: DATA.automation,
   oldrusty: { junk: [[{ type: 'cup', count: 99 }]], topLevels: {} },
   upgrades: {
     scoop: { name: 'Scoop', costs: [10, 20] },

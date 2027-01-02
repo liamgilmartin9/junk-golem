@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { JUNK, LOOKS, RUSTY, SPECIES, UPGRADES } from './helpers/data.js';
+import { AUTOMATION, JUNK, LOOKS, RUSTY, SPECIES, UPGRADES } from './helpers/data.js';
 
 // The other tests take their numbers from data/*.json, so they can't notice a
 // typo there. These catch the kinds of typo that would break the game.
@@ -57,4 +57,16 @@ test('species: names and looks are still proposed, and palette hints are colors 
     assert.ok(home === null || home === 'Rusty', `${id}: ${home}`);
     for (const color of hints) assert.ok(LOOKS.colors[color], `${id}: ${color}`);
   }
+});
+
+test('automation: one windmill runs a small line, every piece costs whole cubes, and the rates fit together', () => {
+  const { pieces, unlockRegion, grid, limits, range } = AUTOMATION, { extractor, belt, compactor, windmill } = pieces;
+  for (const [kind, { name, cost }] of Object.entries(pieces)) assert.ok(name && Number.isInteger(cost) && cost > 0, kind);
+  for (const kind of [extractor, belt, compactor]) assert.ok(kind.perMinute > 0, kind.name);
+  for (const power of [extractor.uses, compactor.uses, windmill.makes, AUTOMATION.shopWindmillMakes]) assert.ok(Number.isInteger(power) && power > 0);
+  assert.ok(extractor.uses + compactor.uses <= windmill.makes, 'one extractor, one compactor and one windmill work together');
+  assert.ok(extractor.perMinute < compactor.perMinute && compactor.perMinute < belt.perMinute, 'a few extractors fill a compactor, and too many jam it');
+  assert.equal(belt.uses, undefined, 'belts need no power');
+  assert.ok(RUSTY.regions[unlockRegion], 'it opens with a region that exists');
+  assert.ok(Number.isInteger(grid.squares) && grid.squares % 2 === 0 && limits.machines > 0 && limits.belts > 0 && range.base > 0 && range.pieces > 0);
 });

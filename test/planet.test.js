@@ -159,7 +159,7 @@ test('landmark: the ship rises over the horizon from most of the planet, the clo
 const FLAT = { cubes: 77, scoop: 2, belly: 4, wheels: 1, squish: 2, helpers: 1, wind: 0, magnet: 0, cargo: 30, slots: 7, alive: JUNK.map((j, i) => j.region === 0 || j.region === 1 && i % 2 ? '0' : '1').join(''), px: 1500, py: 300, done: 0, seen: 1, zoom: 60 };
 const { px, py, pz, look, golemLook } = freshSave(DATA), HOME = { px, py, pz };
 /** That save as it is now, with its helper as the first golem upgrade. */
-const { helpers: _, ...KEPT } = FLAT, MOVED = { ...KEPT, ...HOME, golemTier: 1, golemCarry: 0, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look, golemLook };
+const { helpers: _, ...KEPT } = FLAT, MOVED = { ...KEPT, ...HOME, golemTier: 1, golemCarry: 0, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look, golemLook, built: [], carried: [], tripped: 0 };
 
 test('flat Rusty: every zone becomes its region with exactly the same progress, and the player starts at the base', () => {
   const now = updateSave(DATA, FLAT), game = loadSave(DATA, newGame(DATA, JUNK), FLAT);
@@ -177,7 +177,7 @@ test('flat Rusty: files, backups and the browser save move over, and a copy is k
   const file = (version, save) => JSON.stringify({ game: 'junk-golem', version, save });
   assert.deepEqual(readImport(DATA, file(3, FLAT), TOTAL_JUNK), { save: MOVED });
   assert.match(readImport(DATA, file(3, { ...FLAT, zoom: undefined }), TOTAL_JUNK).problem, /damaged/);
-  assert.match(readImport(DATA, file(5, FLAT), TOTAL_JUNK).problem, /damaged/);
+  assert.match(readImport(DATA, file(6, FLAT), TOTAL_JUNK).problem, /damaged/);
   const game = loadGame({ save: FLAT, backup: { why: 'starting over', at: 1, save: { ...FLAT, cubes: 5 } } });
   assert.deepEqual(game.save(), MOVED);
   assert.deepEqual(game.storedFlat(), FLAT);

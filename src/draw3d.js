@@ -11,6 +11,7 @@ function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
   const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
   for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
@@ -49,11 +50,7 @@ function draw3d(dt){
   drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  fillAllNear(p,cam.at.y);
-
-  view.poles.count=view.blades.count=S.wind;
-  for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
-  view.blades.instanceMatrix.needsUpdate=true;
+  drawBlades();drawFactory(dt);fillAllNear(p,cam.at.y);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
@@ -65,6 +62,11 @@ function draw3d(dt){
 
   renderer.render(scene,camera);
   drawPops();drawHud3d(dt);
+}
+function drawBlades(){
+  const{save:S,time}=G;
+  for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
+  view.blades.instanceMatrix.needsUpdate=true;
 }
 const bladeTurn=new THREE.Matrix4(),bitColor=new THREE.Color(),popAt=new THREE.Vector3();
 /* a place in `here`, as a place on the screen from -1 to 1 */

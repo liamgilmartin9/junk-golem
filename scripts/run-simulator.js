@@ -13,6 +13,7 @@ import { BASE_FRAME, distanceBetween, localSpot } from '../src/logic/planet.js';
 import { seededRandom } from '../src/logic/random.js';
 import { nextUnlock } from '../src/logic/saving-up.js';
 import { regionOpen } from '../src/logic/regions.js';
+import { factoryPlayer } from './factory-player.js';
 import { buyUpgrade, canBuy, saveUpFor, upgradeCost, upgradeLevel } from '../src/logic/upgrades.js';
 
 
@@ -23,6 +24,7 @@ export function readData() {
 
 /* The kinds of player.
      machines: buys golem upgrades and windmills. "By hand" means without them, with only the golem everyone starts with.
+     factory: builds extractors, belts, compactors and windmills once it can (see factory-player.js)
      walks: the share of full speed, pauses: how many times as long it stops, when not as in PERSON
      shops: 'plan' puts the Scoop first and saves up for it when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
 export const PLAYERS = {
@@ -30,6 +32,7 @@ export const PLAYERS = {
   relaxed: { name: 'By hand, in no hurry', machines: false, shops: 'plan', walks: 0.8, pauses: 2 },
   careless: { name: 'By hand, careless shopper', machines: false, shops: 'cheapest' },
   machines: { name: "With golem upgrades and windmills", machines: true, shops: 'plan' },
+  automation: { name: 'With automation: a sensible factory at the piles', machines: true, factory: true, shops: 'plan' },
 };
 const MACHINES = ['golemTier', 'golemCarry', 'golemSpeed', 'wind'];
 
@@ -52,7 +55,7 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
   const { junk, rocks } = startingPlanet(data);
   let game = newGame(data, junk, rocks);
   const total = game.junk.length, { squishRadius } = data.rusty.base, base = BASE_FRAME;
-  const run = { bought: [], regions: [], trips: 0, loads: [], collected: 0, seconds: 0, finished: false, stuck: false };
+  const run = { bought: [], regions: [], trips: 0, loads: [], collected: 0, seconds: 0, finished: false, stuck: false, factory: { from: null, outposts: 0, pieces: 0, cubes: 0 } };
   let collectWait = 0, inBelly = 0;
 
   function step(move, collect) {
@@ -61,6 +64,8 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       game = result.game;
       for (const e of result.events) {
         if (e.type === 'regionCleaned') run.regions.push({ region: e.region, at: game.time });
+        if (e.type === 'extracted') run.factory.pieces++;
+        if (e.type === 'compacted') run.factory.cubes += e.cubes;
         if (e.type === 'collected') { run.collected++; inBelly++; }
         if (e.type === 'squished') { run.trips++; run.loads.push({ at: game.time, pieces: inBelly }); inBelly = 0; }
       }
@@ -110,16 +115,24 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     }
   }
 
+  const factory = player.factory && factoryPlayer(data, {
+    run, wait, between, distance: gap, get: () => game, set: next => { game = next; },
+    // The straight way can touch a closed region, and then it goes by the base.
+    walk: (to, near) => walkTo(to, near, false) || (walkTo(base, squishRadius * .8, false), walkTo(to, near, false)),
+  });
+
   while (game.time < stopAfter && !until(run, game)) {
     // Junk that is gone is left out, so long runs stay fast. The golem then finds its junk under a new number.
     const keep = new Map(); let kept = 0;
     game.junk.forEach((j, i) => { if (j.alive) keep.set(i, kept++); });
-    game = { ...game, junk: game.junk.filter(j => j.alive), companion: { ...game.companion, target: keep.get(game.companion.target) ?? null } };
+    game = { ...game, junk: game.junk.filter(j => j.alive), companion: { ...game.companion, target: keep.get(game.companion.target) ?? null }, line: game.line.map(one => ({ ...one, target: keep.get(one.target) ?? null })) };
+    if (factory?.()) continue;
     if (!game.junk.length && !(game.save.cargo > 0) && !game.save.golemPieces) { run.finished = true; break; }
 
     let target = null, best = Infinity;
+    const left = factory ? factory.leaves() : () => false; // what the extractors can do
     for (const j of game.junk) {
-      if (!wanted(j)) continue;
+      if (!wanted(j) || left(j)) continue;
       // Mostly the nearest, but people don't measure. Bigger junk is more tempting.
       const pull = gap(j) * (1 + random() * PERSON.picksAnother) * (1 - .05 * data.junk.types[j.type].tier);
       if (pull < best) { best = pull; target = j; }
@@ -128,8 +141,10 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       const before = run.bought.length;
       shop();
       if (run.bought.length > before) continue;
+      // A full Backpack after building far away.
+      if (factory && game.save.cargo > 0 && walkTo(base, squishRadius * .8, false)) { wait(between(PERSON.atThePad)); continue; }
       // Nothing to collect and nothing to buy. Machines may still be earning.
-      if (game.save.wind || game.save.golemPieces || game.companion.target !== null) { wait(5); continue; }
+      if (factory?.works() || game.save.wind || game.save.golemPieces || game.companion.target !== null) { wait(5); continue; }
       run.stuck = true; break;
     }
 

@@ -57,11 +57,11 @@ Milestones 1–5, A and B are done, and so is the astronaut player with the Junk
 - **B. Round planet map with regions (done; balance for the longer walks comes in its own build).** Walk all the way around Rusty; regions replace the five strip zones; old saves move over.
 - **C. Longer tool ladder.** Compactor arm, junk blaster, vacuum, and rideable diggers; regions gated by tool power.
 - **D. Buried past reveal and log fragments.** Ruins under the junk, fragments in the log, and the surface part of Restoration %. The life part joins the meter when samples are built (proposed).
-- **E. Automation.** Belts, splitters, sorters, compactor machines, drones with routes, power, and rate numbers.
+- **E. Automation.** Build 1 of 2 is done, before C and D at the owner's request: extractors, tier 1 belts, compactors, windmills, a power grid that trips, and the Production screen. Build 2: faster belts, sorter, smelter, the golem as foreman, extra golems. Splitters and drones with routes stay in the plan.
 
 After E, as separate milestones (order proposed): life samples with lab/greenhouse and collection log; restored-planet building; Bog; art. Visual work in A–E still follows the art direction.
 
-The simulator plays many complete runs with fixed seeds. Proposed steps: milestone A builds it for hand-only play, E adds sloppy and well-optimized automation, and runs across several planets come with Bog. Run it again and retune at the end of B, C, D, and E, and check the results against Pacing in `GAME_SPEC.md`. Report time to first upgrade, time per region and planet, and gaps between rewards, plus sample discovery and whether returning to old planets stays worthwhile once those exist. Tune values in `data/*.json`.
+The simulator plays many complete runs with fixed seeds. Proposed steps: milestone A built it for hand-only play, E added a sensible factory (sloppy automation is still to come), and runs across several planets come with Bog. Run it again and retune at the end of B, C, D, and E, and check the results against Pacing in `GAME_SPEC.md`. Report time to first upgrade, time per region and planet, and gaps between rewards, plus sample discovery and whether returning to old planets stays worthwhile once those exist. Tune values in `data/*.json`.
 
 ## Review Block
 

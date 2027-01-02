@@ -11,7 +11,7 @@ const items=[
   {id:'golemCarry',desc:l=>l<topLevel(DATA,'golemCarry')?'Carries '+UP.golemCarry.pieces[l+1]+' pieces instead of '+UP.golemCarry.pieces[l]:'Carries '+UP.golemCarry.pieces[l]+' pieces'},
   {id:'golemSpeed',desc:l=>l<topLevel(DATA,'golemSpeed')?'Hauls junk home '+Math.round(100*UP.golemSpeed.speed[l+1]/UP.golemSpeed.speed[l]-100)+'% faster':'Hauls as fast as it can'},
   {g:'Rusty only (builds up the planet)'},
-  {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
+  {id:'wind',desc:()=>'Free cubes over time'+(unlocked()?', and '+AUTO.shopWindmillMakes+' power for machines':', and a windmill goes up')},
   {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
   {g:'Looks'},
   {make:'astronaut',name:'Your astronaut',button:'Change'},
@@ -31,8 +31,8 @@ $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const {id,make}=b.dataset;
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
-  const bought=buyUpgrade(DATA,G,id);if(!bought)return;
-  G=bought;toast(UP[id].name+' upgraded!');hud();renderShop();save();
+  const bought=buyUpgrade(DATA,G,id),could=unlocked();if(!bought)return;
+  G=bought;toast(unlocked()&&!could?'You can build machines now! Press Build':UP[id].name+' upgraded!');showFactoryButtons();hud();renderShop();save();
 });
 $('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
 $('closeShop').onclick=()=>$('shop').classList.remove('on');
@@ -40,9 +40,9 @@ $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classLi
 let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
-  keepBackup('starting over');
+  keepBackup('starting over');closeBuild();
   const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
-  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
+  showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');

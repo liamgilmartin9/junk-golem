@@ -18,7 +18,7 @@ function gameScript() {
   const code = scripts[0][1];
   const end = code.lastIndexOf('}'); // the script is one { ... } block
   // Looking up Math in a pretend page is slow, so the script gets it once.
-  return new vm.Script('const Math = globalThis.Math; ' + code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G, target: collectTarget() });\n' + code.slice(end), {
+  return new vm.Script('const Math = globalThis.Math; ' + code.slice(0, end) + '\nglobalThis.__junk = G.junk; globalThis.__see = () => ({ view3d, look, view, game: G, target: collectTarget(), building });\n' + code.slice(end), {
     filename: 'index.html (game script)',
   });
 }
@@ -77,6 +77,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
 
   const els = Object.fromEntries(IDS.map(id => [id, fakeElement(id)]));
   els.map.children = RUSTY.regions.map(() => fakeElement());
+  // Where the joystick rests on a phone. In build mode only a finger that lands on it walks.
+  els.stick.getBoundingClientRect = () => ({ left: 30, top: 400, width: 110, height: 110 });
 
   const windowListeners = {}, documentListeners = {};
   const tell = (listeners, type, e = {}) => (listeners[type] ?? []).forEach(fn => fn(e));
@@ -153,8 +155,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
       send('pointermove', 400 + dx, 300 + dy);
     },
     /** One finger or mouse event in the 3D view, which is 800 wide and 600 high here. on: 'cv3' or 'collectBtn' */
-    pointer(type, x, y, { id = 1, mouse = false, on = 'cv3' } = {}) {
-      const e = { pointerId: id, pointerType: mouse ? 'mouse' : 'touch', button: 0, clientX: x, clientY: y, target: els[on] };
+    pointer(type, x, y, { id = 1, mouse = false, on = 'cv3', button = 0, buttons = 1 } = {}) {
+      const e = { type, pointerId: id, pointerType: mouse ? 'mouse' : 'touch', button, buttons, clientX: x, clientY: y, target: els[on] };
       if (type === 'pointerdown') tell(windowListeners, type, e);
       tell(els[on].listeners, type, e);
     },
@@ -178,6 +180,9 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     choose(dataset) { els.creatorParts.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset }) } })); },
     /** Press Change or Restyle in the Shop. */
     restyle(make) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { make } }) } })); },
+    /** Pick a piece in the build bar, or press Rotate there. */
+    tool(kind) { els.tools.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { tool: kind } }) } })); },
+    rotate() { tell(els.rotateBuild.listeners, 'pointerdown', {}); },
     /** Press an item's button in the Shop. */
     buy(id) {
       const target = { closest: () => ({ dataset: { id } }) };
@@ -245,7 +250,7 @@ export function before(at, distance) {
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
 }
 /** The same save as it was in format 4, when there were helper bots and no looks. */
-export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, ...save }, helpers = 0) { return { ...save, helpers }; }
+export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, built, carried, tripped, ...save }, helpers = 0) { return { ...save, helpers }; }
 /** Right on top of a place. */
 export const on = at => savedPlace(at);
 
@@ -256,6 +261,6 @@ export function makeSave({ left = layout.keys(), ...changes } = {}) {
     cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0,
     golemCargo: 0, golemPieces: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
-    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, ...changes,
+    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], tripped: 0, ...changes,
   };
 }

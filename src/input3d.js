@@ -6,7 +6,7 @@ let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let collectHeld=false,collectTap=false,collectWait=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['creator','intro','shop','saves','win'];
+const MENUS=['creator','intro','shop','production','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
@@ -17,7 +17,7 @@ const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:move
 /* The save keeps whole zoom steps. zoomExact adds up smaller ones. */
 function zoomBy(change){
   if(Math.round(zoomExact)!==G.save.zoom)zoomExact=G.save.zoom;
-  zoomExact=limitZoom(zoomExact+change);
+  zoomExact=Math.max(building?VIEW.buildMode.nearestZoom:0,limitZoom(zoomExact+change));
   const zoom=Math.round(zoomExact);if(zoom!==G.save.zoom)G={...G,save:{...G.save,zoom}};
 }
 /* Holding + or - goes on zooming after a moment. */
@@ -30,7 +30,7 @@ function holdZoom(dt){
 function wantsCollect(dt){
   collectWait-=dt;
   const now=collectTap||collectHeld&&collectWait<=0;collectTap=false;
-  if(!now||menuOpen())return false;
+  if(!now||menuOpen()||building)return false;
   collectWait=VIEW.collectEverySeconds;return true;
 }
 function holdCollect(on){collectHeld=on;if(on)collectTap=true;$('collectBtn').classList.toggle('on',on)}
@@ -74,6 +74,7 @@ function startInput3d(){
   document.body.classList.toggle('touch',matchMedia('(pointer: coarse)').matches);showControls();
 
   cv3.addEventListener('pointerdown',e=>{
+    if(building){buildDown(e);return}
     if(e.pointerType==='mouse'){
       if(e.button!==0)return;
       if(captured||dragToLook())holdCollect(true);
@@ -93,6 +94,7 @@ function startInput3d(){
     else if(e.pointerType!=='mouse'&&!lookFinger.button)startPinch(lookFinger,newFinger(e));
   });
   const drag=e=>{
+    if(building){buildMove(e);return}
     const pinching=pinch?.find(f=>f.id===e.pointerId);
     if(pinching){
       const before=fingersApart();pinching.x=e.clientX;pinching.y=e.clientY;
@@ -106,6 +108,7 @@ function startInput3d(){
     }
   };
   const lift=e=>{
+    if(building){buildUp(e);return}
     // The finger that stays after a pinch looks around.
     if(pinch?.some(f=>f.id===e.pointerId)){lookFinger=pinch.find(f=>f.id!==e.pointerId);pinch=null;return}
     if(stick&&e.pointerId===stick.id)stick=null;
@@ -144,7 +147,7 @@ function startInput3d(){
   document.addEventListener('pointerlockerror',()=>{captureFailed=true;showControls()});
   // Pressing Start cleaning, or closing a menu that freed the mouse, captures it again.
   document.addEventListener('click',e=>{
-    if(e.pointerType==='touch'||document.body.classList.contains('touch')||menuOpen())return;
+    if(e.pointerType==='touch'||document.body.classList.contains('touch')||menuOpen()||building)return;
     if(captureAgain||e.target.id==='go'){captureAgain=false;captureMouse()}
   });
   addEventListener('pointerdown',e=>usingTouch(e.pointerType!=='mouse'),true);
@@ -153,8 +156,16 @@ function startInput3d(){
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key==='e')interact();
+    if(key==='b'){if(building)closeBuild();else openBuild()}
+    if(key==='p'&&unlocked()){if($('production').classList.contains('on'))closeProduction();else if(!menuOpen())openProduction()}
+    if(building&&!menuOpen()){
+      if(key==='r')rotateBuild();
+      if(key==='x'||key==='delete')pickTool('remove');
+      const tool=BUILD_KEYS[+key-1];if(tool)pickTool(tool);
+      if(key==='escape'){cancelBuild();return}
+    }
     if(key==='escape'&&making){if(!making.first)closeCreator();return}
-    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&!captured){const open=['saves','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 

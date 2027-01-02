@@ -144,6 +144,52 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 @media(min-width:700px),(max-height:480px){
   #creatorSheet{left:auto;top:0;width:min(400px,54vw);max-height:none;border-radius:20px 0 0 20px;padding-top:calc(env(safe-area-inset-top) + 18px)}
 }
+
+/* building, and the Production screen */
+#flags span{position:absolute;left:0;top:0;display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:9px;background:#16231dee;border:1.5px solid #ff5a36;font-size:13px;line-height:1.35;white-space:nowrap}
+#flags svg{width:14px;height:14px;fill:#ff8a6b}
+#powerAlert{display:none;position:absolute;left:50%;top:calc(var(--hud) + 48px);transform:translateX(-50%);white-space:nowrap;pointer-events:auto;touch-action:manipulation;background:#16231df5;color:var(--ink);border:2px solid #ff5a36;z-index:3}
+#powerAlert.on{display:block}
+#buildBar{display:none;position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:620px;padding:8px 10px calc(env(safe-area-inset-bottom) + 10px);border-radius:18px 18px 0 0;background:#233629f2;pointer-events:auto;touch-action:manipulation}
+.building #buildBar{display:block}
+.building footer{visibility:hidden}
+.building #aimAt,.building #useText,.building.touch #collectBtn,.building #home{display:none}
+#buildTop{display:flex;gap:10px;align-items:center;min-height:38px;margin-bottom:6px;font-size:14px;line-height:1.25}
+#buildText{flex:1}
+#buildText.bad,#buildPower.bad{color:#ff8a6b}
+#buildPower{white-space:nowrap}
+#tools{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.tool{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:66px;padding:4px 0;font-size:12.5px;line-height:1.15;background:#ffffff14;color:var(--ink);border:2px solid transparent}
+.tool svg{width:24px;height:24px;fill:currentColor}
+.tool small{font-size:12px;font-weight:500;color:var(--mut)}
+.tool.on{border-color:var(--ink);background:#ffffff2e}
+.tool.poor{color:#93a08f}
+#buildBtns{display:flex;gap:8px;margin-top:8px}
+#buildBtns button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 8px}
+#buildBtns button.ghost{color:var(--ink);border-color:#fff5}
+#buildBtns button:disabled{opacity:.5}
+#rotateArrow{fill:currentColor}
+.touch #buildBtns kbd{display:none}
+#buildBtns kbd{background:#1d1a10;color:var(--acc)}
+.building #zoomBtns,.building.touch #zoomBtns{right:calc(env(safe-area-inset-right) + 16px);bottom:calc(env(safe-area-inset-bottom) + 200px)}
+.building.touch #stick{top:calc(100% - env(safe-area-inset-bottom) - 262px)}
+.made{display:flex;gap:8px}
+.made div{flex:1;background:#ffffff0f;border-radius:12px;padding:6px 10px;font-size:13px;line-height:1.2;color:var(--mut)}
+.made b{display:block;font-size:22px;color:var(--acc)}
+#powerText{font-weight:700}
+#powerTrack{height:10px;border-radius:5px;background:#ffffff1f;overflow:hidden;margin:4px 0}
+#powerBar{display:block;height:100%;background:var(--ink)}
+#powerBox.out #powerBar{background:#ff5a36}
+#powerBox.out #powerWhy{color:var(--ink)}
+.line .flow{text-align:right;font-size:14px;color:var(--mut)}
+.line .flow b{color:var(--ink)}
+.state svg{width:13px;height:13px;margin-right:5px;vertical-align:-2px;fill:#ff8a6b}
+.state.bad{color:var(--ink)}
+@media(max-width:599px){.builds #hint{display:none}.builds footer button{flex:1;padding:0 6px}}
+@media(max-height:480px){
+  .tool{min-height:46px}.tool svg{display:none}#buildTop{min-height:20px;margin-bottom:3px}#buildBar{max-width:560px;padding-top:4px}
+  .building.touch #stick{top:calc(100% - env(safe-area-inset-bottom) - 110px)}.building #zoomBtns,.building.touch #zoomBtns{bottom:calc(env(safe-area-inset-bottom) + 20px)}
+}
 </style>
 </head>
 <body>
@@ -165,12 +211,21 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Collect</button>
+      <div id="flags" aria-hidden="true"></div>
+      <div id="buildBar">
+        <div id="buildTop"><span id="buildText" role="status"></span><span id="buildPower"></span></div>
+        <div id="tools"></div>
+        <div id="buildBtns"><button id="rotateBuild" type="button"><svg id="rotateArrow" viewBox="-12 -12 24 24" width="22" height="22" aria-hidden="true"><path d="M0-10 8 8 0 4-8 8Z"/></svg>Rotate<kbd>R</kbd></button><button class="ghost" id="cancelBuild" type="button">Cancel</button><button class="ghost" id="doneBuild" type="button">Done</button></div>
+      </div>
+      <button id="powerAlert" type="button"></button>
       <div id="stats"></div>
     </div>
     <div id="mapBox" role="img" aria-label="Map of Rusty. The base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
+    <button id="buildBtn" class="hidden" type="button">Build</button>
+    <button id="productionBtn" class="hidden" type="button">Production</button>
     <button id="shopBtn" type="button">Shop</button>
   </footer>
 </div>
@@ -197,6 +252,18 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
     <h3>Backup</h3>
     <p id="backupInfo"></p>
     <div class="btns"><button id="restore" type="button">Restore backup</button></div>
+  </div>
+</div>
+
+<div class="over" id="production">
+  <div class="sheet" role="dialog" aria-label="Production">
+    <div class="top"><h2>Production</h2><button class="ghost" id="closeProduction" type="button">Close</button></div>
+    <h3>Cubes a minute, over the last 5 minutes</h3>
+    <div class="made"><div><b id="madeByMachines">0</b>Machines</div><div><b id="madeByHand">0</b>You and your golem</div><div><b id="madeByWind">0</b>Shop windmills</div></div>
+    <h3>Power</h3>
+    <div id="powerBox"><div id="powerText"></div><div id="powerTrack"><i id="powerBar"></i></div><p id="powerWhy"></p><button id="resetPower" class="hidden" type="button">Switch the power back on</button></div>
+    <h3>Machines and belts, pieces a minute</h3>
+    <div id="lines"></div>
   </div>
 </div>
 
@@ -246,6 +313,7 @@ const{Matrix3:e,Vector2:t,Color:n,Vector3:i,mergeUniforms:r,CubeUVReflectionMapp
 {
 /* from data/ */
 const DATA={
+"automation":{"unlockRegion":2,"pieces":{"extractor":{"name":"Extractor","cost":1200,"uses":4,"perMinute":8,"reach":300,"fewestJunk":12},"belt":{"name":"Belt","cost":20,"perMinute":40},"compactor":{"name":"Compactor","cost":1500,"uses":6,"perMinute":24},"windmill":{"name":"Windmill","cost":500,"makes":10}},"shopWindmillMakes":4,"grid":{"squares":160},"room":{"aroundRocks":24,"machineRadius":20},"range":{"base":3000,"pieces":1200},"limits":{"machines":40,"belts":300},"notice":{"backedUp":3,"starved":10,"remember":4},"measure":{"everySeconds":5,"itemsOver":60,"cubesOver":300}},
 "bots":{"player":{"reach":22,"bodyRadius":16,"turnSpeed":12,"startRightOfBase":70},"companion":{"reach":8,"bodyRadius":12,"turnSpeed":9,"dropOffRadius":40,"grabSeconds":0.3,"workRadius":520,"leash":3200,"leaveForPlayer":90,"follow":{"distance":62,"side":-125,"slack":55,"hurry":1.3},"lookAhead":320,"roomAroundRocks":14,"stuckSeconds":2.5,"climbSeconds":2}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2},
 "junk":{"types":{"can":{"tier":0,"value":1,"space":1,"radius":9,"metal":true},"box":{"tier":1,"value":8,"space":2,"radius":14,"metal":false},"tire":{"tier":2,"value":30,"space":7,"radius":15,"metal":true},"bike":{"tier":2,"value":36,"space":7,"radius":18,"metal":true},"car":{"tier":3,"value":180,"space":11,"radius":30,"metal":true},"chunk":{"tier":4,"value":800,"space":20,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
@@ -254,7 +322,7 @@ const DATA={
 "rusty":{"radius":5586,"base":{"squishRadius":78},"borderBend":3,"regions":[{"name":"Rust Flats","needsScoop":0,"ground":"#9c6a48","land":{"away":0,"bearing":0,"radius":20},"junk":[{"type":"can","count":800}],"piles":[{"away":2.6,"bearing":0,"radius":300,"share":50},{"away":7.5,"bearing":40,"radius":170,"share":10},{"away":7.5,"bearing":120,"radius":170,"share":10},{"away":7.5,"bearing":240,"radius":170,"share":10},{"away":7.5,"bearing":320,"radius":170,"share":10}],"rocks":[{"shape":"mesa","count":9,"size":[0.8,1.7],"radius":120,"height":110},{"shape":"pylon","count":7,"size":[0.9,1.4],"radius":22,"height":330}]},{"name":"Tire Swamp","needsScoop":1,"ground":"#6b6a3c","land":{"from":60,"to":180},"junk":[{"type":"box","count":640},{"type":"can","count":600}],"piles":[{"away":28,"bearing":95,"radius":260,"share":30},{"away":28,"bearing":145,"radius":260,"share":30},{"away":33,"bearing":120,"radius":260,"share":30},{"away":48,"bearing":135,"radius":150,"share":10}],"rocks":[{"shape":"tireStack","count":60,"size":[0.8,1.9],"radius":75,"height":300},{"shape":"tireArch","count":50,"size":[0.8,2],"radius":110,"height":170}]},{"name":"Scrap Canyon","needsScoop":2,"ground":"#66788a","land":{"from":180,"to":300},"junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}],"piles":[{"away":28,"bearing":215,"radius":250,"share":30},{"away":28,"bearing":265,"radius":250,"share":30},{"away":33,"bearing":240,"radius":250,"share":30},{"away":48,"bearing":225,"radius":160,"share":10}],"rocks":[{"shape":"cliff","count":75,"size":[0.8,1.8],"radius":150,"height":420},{"shape":"slab","count":45,"size":[0.7,1.5],"radius":80,"height":210}]},{"name":"Car Graveyard","needsScoop":3,"ground":"#a99a88","land":{"from":300,"to":420},"junk":[{"type":"car","count":270},{"type":"tire","count":400}],"piles":[{"away":28,"bearing":335,"radius":260,"share":30},{"away":28,"bearing":25,"radius":260,"share":30},{"away":33,"bearing":0,"radius":260,"share":30},{"away":48,"bearing":345,"radius":160,"share":10}],"rocks":[{"shape":"carTower","count":60,"size":[0.8,1.6],"radius":75,"height":330},{"shape":"carNose","count":45,"size":[0.9,1.5],"radius":45,"height":150}]},{"name":"Junk Mountain","needsScoop":4,"ground":"#4d4441","land":{"away":150,"bearing":0,"radius":70},"junk":[{"type":"chunk","count":105},{"type":"car","count":150},{"type":"tire","count":285}],"piles":[{"away":88,"bearing":0,"radius":330,"share":35},{"away":91,"bearing":12,"radius":300,"share":25},{"away":91,"bearing":348,"radius":300,"share":25},{"away":112,"bearing":0,"radius":250,"share":10},{"away":134,"bearing":0,"radius":200,"share":5}],"rocks":[{"shape":"peak","count":130,"size":[0.7,2.2],"radius":190,"height":420},{"shape":"girders","count":70,"size":[0.8,1.6],"radius":50,"height":260}]}],"landmark":{"name":"Crashed colony ship","away":150,"bearing":0,"footRadius":760,"footHeight":1500,"realWithin":25,"leastCloser":0.1,"sinksAfter":160,"mostHaze":0.55},"ridge":{"every":75,"size":[0.8,1.5],"height":95,"inside":55,"signsEvery":800},"windmillSpots":[{"x":-55,"y":-200},{"x":-55,"y":200},{"x":-210,"y":0}],"layout":{"seed":7,"triesPerPiece":400,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"triesForRocks":60000,"gapAroundRocks":90,"gapAtBorders":160,"plants":12000,"stones":20000}},
 "species":{"nubbin":{"name":"Nubbin","status":"proposed","home":null,"about":"Small, round and hard to tip over.","width":1,"height":1,"arms":1,"head":{"size":1,"wide":1,"tall":1,"ears":"nubs","eyes":2},"hints":["bone","clay","lagoon","straw"]},"tinkerkin":{"name":"Tinkerkin","status":"proposed","home":"Rusty","about":"The people of Rusty. Long ears, long arms, always mending something.","width":0.86,"height":1.16,"arms":1.25,"head":{"size":0.92,"wide":1.16,"tall":0.92,"ears":"long","eyes":3},"hints":["sand","cocoa","olive","plum"]}},
 "upgrades":{"scoop":{"name":"Scoop","costs":[400,3400,9000,42000]},"belly":{"name":"Backpack","costs":[40,110,260,1400,4200,5000,6500,32000,40000,54000,110000],"capacity":[6,8,10,12,14,16,18,20,22,24,27,30]},"wheels":{"name":"Boots","costs":[80,2200,6000,20000,80000],"speed":[130,144,158,174,191,210]},"squish":{"name":"Squisher","costs":[160,1100,2500,4400,6000,9000,36000,44000,90000,120000,130000],"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7]},"golemTier":{"name":"Golem grabber","costs":[9000,16000],"tier":[0,1,2]},"golemCarry":{"name":"Golem belly bin","costs":[28000,45000],"pieces":[2,3,4]},"golemSpeed":{"name":"Golem wheels","costs":[70000,100000],"speed":[110,140,165]},"wind":{"name":"Windmill","costs":[4000,15000,30000],"cubesPerSecond":0.5},"magnet":{"name":"Magnet Arm","costs":[11000],"range":130,"pullSpeed":180,"extraReach":6}},
-"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60}
+"view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60,"buildMode":{"zoom":60,"nearestZoom":30,"pitch":-0.75,"noteSeconds":2.6}}
 };
 
 /* ===== src/logic/random.js ===== */
@@ -336,6 +404,143 @@ function fromBase(data, place, from = BASE_FRAME) {
 const SAVED_LENGTH = 10000;
 const savedPlace = at => ({ px: Math.round(at[0] * SAVED_LENGTH), py: Math.round(at[1] * SAVED_LENGTH), pz: Math.round(at[2] * SAVED_LENGTH) });
 const readPlace = ({ px, py, pz }) => unit([px, py, pz]);
+
+/* ===== src/logic/earning.js ===== */
+/** The game with these cubes, and a note of who made them: 'hand' (the player and their golem), 'machines' or 'windmills'. */
+const earn = (game, who, cubes) => ({ ...game, save: { ...game.save, cubes: game.save.cubes + cubes }, earned: { ...game.earned, [who]: (game.earned?.[who] ?? 0) + cubes } });
+
+/* ===== src/logic/build-grid.js ===== */
+/* The grid that machines and belts snap to. The planet is wrapped in the six sides of a cube, and each side is cut into
+   data.automation.grid.squares by the same number of squares. A square is one whole number. Each has four sides, 0 to 3,
+   and side + 2 is the opposite one. Squares are about 55 map units wide at the base, and a bit smaller towards the edges of a side. */
+
+const SIDES = [[[0, 1, 0], [1, 0, 0]], [[0, -1, 0], [1, 0, 0]], [[1, 0, 0], [0, 0, 1]], [[-1, 0, 0], [0, 0, 1]], [[0, 0, 1], [0, 1, 0]], [[0, 0, -1], [0, 1, 0]]]
+  .map(([out, right]) => ({ out, right, down: cross(out, right) }));
+const STEP = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+
+const across = data => data.automation.grid.squares;
+const squareCount = data => 6 * across(data) ** 2;
+
+/** The place on a side of the cube, for x and y from -1 to 1 over that side. */
+function onSide({ out, right, down }, x, y) {
+  const u = Math.tan(x * Math.PI / 4), v = Math.tan(y * Math.PI / 4);
+  return unit(out.map((o, k) => o + right[k] * u + down[k] * v));
+}
+/** A square as {side, i, j}. */
+function readSquare(data, square) {
+  const n = across(data), side = Math.floor(square / (n * n)), rest = square - side * n * n;
+  return { side, i: rest % n, j: Math.floor(rest / n) };
+}
+
+/** The square this place is in. */
+function squareAt(data, at) {
+  const n = across(data);
+  let side = 0, most = -Infinity;
+  SIDES.forEach(({ out }, k) => { const d = dot(out, at); if (d > most) { most = d; side = k; } });
+  const index = way => Math.max(0, Math.min(n - 1, Math.floor((Math.atan(dot(way, at) / most) * 4 / Math.PI + 1) / 2 * n)));
+  return side * n * n + index(SIDES[side].down) * n + index(SIDES[side].right);
+}
+
+/** The middle of a square. */
+function squarePlace(data, square) {
+  const n = across(data), { side, i, j } = readSquare(data, square);
+  return onSide(SIDES[side], (i + 0.5) / n * 2 - 1, (j + 0.5) / n * 2 - 1);
+}
+
+/** The square next to this one, on its side `dir`. Also over the edges of the cube. */
+function nextSquare(data, square, dir) {
+  const n = across(data), { side, i, j } = readSquare(data, square), [x, y] = STEP[dir], a = i + x, b = j + y;
+  if (a >= 0 && a < n && b >= 0 && b < n) return side * n * n + b * n + a;
+  const over = (way, k) => way ? way * (1 + 1e-7) : (k + 0.5) / n * 2 - 1;
+  return squareAt(data, onSide(SIDES[side], over(x, i), over(y, j)));
+}
+
+/** Which side of square a is square b on? null when they are not next to each other. */
+const sideTowards = (data, a, b) => [0, 1, 2, 3].find(dir => nextSquare(data, a, dir) === b) ?? null;
+
+/** Turned a quarter to the right, as seen from above. */
+const turnRight = dir => (dir + 3) % 4;
+
+/** The squares from one to another, both included: straight, then around one corner. turn: 1 for the corner at the other end.
+    Around an edge of the cube it goes straight on for as long as that comes nearer. */
+function squarePath(data, from, to, turn = 0, longest = 400) {
+  const a = readSquare(data, from), b = readSquare(data, to), path = [from];
+  let now = from;
+  const go = (dir, times) => { for (let k = 0; k < times && path.length <= longest; k++) path.push(now = nextSquare(data, now, dir)); };
+  if (a.side === b.side) {
+    const x = b.i - a.i, y = b.j - a.j, legs = [[x > 0 ? 0 : 2, Math.abs(x)], [y > 0 ? 1 : 3, Math.abs(y)]];
+    if (Math.abs(y) > Math.abs(x) !== Boolean(turn)) legs.reverse();
+    for (const [dir, times] of legs) go(dir, times);
+    return path;
+  }
+  const goal = squarePlace(data, to), near = square => dot(squarePlace(data, square), goal);
+  let before = null;
+  while (now !== to && path.length <= longest) {
+    const ways = [0, 1, 2, 3].map(dir => nextSquare(data, now, dir)).map(square => ({ square, near: near(square) })).filter(way => way.near > near(now));
+    if (!ways.length) break;
+    // Straight on is the side opposite to where it came from.
+    const on = before === null ? null : nextSquare(data, now, (sideTowards(data, now, before) + 2) % 4);
+    const next = ways.find(({ square }) => square === on) ?? ways.sort((p, q) => q.near - p.near)[0];
+    before = now; path.push(now = next.square);
+  }
+  return path;
+}
+
+/* ===== src/logic/factory-net.js ===== */
+/* What the player has built, and how it hangs together. `save.built` is a list of {kind, square, dir}:
+     kind: 'extractor', 'belt', 'compactor' or 'windmill', as in data/automation.json
+     square: where it stands (see build-grid.js)
+     dir: the side things come out on */
+
+const nets = new WeakMap();
+/** Everything about a list of pieces that stays the same until something is built or removed. Kept, because it is asked for all the time.
+      bySquare: the number of the piece on a square
+      places: where each stands
+      next: the number of the piece each hands its junk to, or null
+      feeders: the numbers of the pieces that hand their junk to each
+      order: all of them, the end of every line first */
+function factoryNet(data, built) {
+  if (nets.has(built)) return nets.get(built);
+  const bySquare = new Map(built.map(({ square }, i) => [square, i])), feeders = built.map(() => []);
+  const ahead = built.map(({ dir, square }) => bySquare.get(nextSquare(data, square, dir)) ?? null);
+  const next = built.map(({ kind }, i) => {
+    const to = ahead[i], into = built[to]?.kind;
+    const fits = kind === 'extractor' ? into === 'belt' : kind === 'belt' && (into === 'belt' || into === 'compactor');
+    return fits && !(into === 'belt' && ahead[to] === i) ? to : null; // two that face each other don't work
+  });
+  next.forEach((to, i) => { if (to !== null) feeders[to].push(i); });
+
+  const order = [], seen = new Set();
+  const follow = start => {
+    const queue = [start];
+    while (queue.length) { const i = queue.shift(); if (seen.has(i)) continue; seen.add(i); order.push(i); queue.push(...feeders[i]); }
+  };
+  next.forEach((to, i) => { if (to === null) follow(i); });
+  built.forEach((_, i) => follow(i)); // belts that go round in a ring have no end
+  const net = { bySquare, feeders, next, order, places: built.map(({ square }) => squarePlace(data, square)) };
+  nets.set(built, net);
+  return net;
+}
+
+/** Belts as the player sees them: squares in one line, until it meets another belt. Extractors may stand beside it. Lists of piece numbers. */
+function beltRuns(data, built) {
+  const { feeders, next } = factoryNet(data, built), isBelt = i => built[i]?.kind === 'belt', belts = i => feeders[i].filter(isBelt), seen = new Set(), runs = [];
+  const goesOn = i => isBelt(next[i]) && belts(next[i]).length === 1;
+  const follow = start => { const run = []; for (let i = start; !seen.has(i); i = next[i]) { seen.add(i); run.push(i); if (!goesOn(i)) break; } return run; };
+  const starts = built.map((_, i) => i).filter(i => isBelt(i));
+  for (const i of starts) if (belts(i).length !== 1) runs.push(follow(i));
+  for (const i of starts) if (!seen.has(i)) runs.push(follow(i)); // rings
+  return runs;
+}
+
+/** What everything that was built cost. Removing it gives exactly that back. */
+const builtWorth = (data, built = []) => built.reduce((sum, { kind }) => sum + data.automation.pieces[kind].cost, 0);
+
+/** The power grid: {makes, uses}. Every windmill makes power, also those from the Shop, and every machine uses it, whether it has work or not. */
+function powerOf(data, save) {
+  const { pieces, shopWindmillMakes } = data.automation;
+  return save.built.reduce(({ makes, uses }, { kind }) => ({ makes: makes + (pieces[kind].makes ?? 0), uses: uses + (pieces[kind].uses ?? 0) }), { makes: save.wind * shopWindmillMakes, uses: 0 });
+}
 
 /* ===== src/logic/regions.js ===== */
 /* Regions: where they are, which are open, and how clean they are.
@@ -575,13 +780,25 @@ function aroundRocks(data, game, frame, bodyRadius) {
   return frame;
 }
 
+/** Pushes the player out of machines. Belts are low enough to step over. */
+function aroundMachines(data, { save: { built } }, frame, bodyRadius) {
+  if (!built.length) return frame;
+  const { places } = factoryNet(data, built), touching = data.automation.room.machineRadius + bodyRadius, nearby = nearnessOf(data, touching);
+  built.forEach(({ kind }, i) => {
+    if (kind === 'belt' || !isNear(frame.at, places[i], nearby)) return;
+    const { x, y } = localSpot(data, frame, places[i]), d = Math.hypot(x, y);
+    frame = moveFrame(data, frame, d ? x - x / d * touching : touching, d ? y - y / d * touching : 0);
+  });
+  return frame;
+}
+
 /** Step: moves and turns the player, and notices a new or a closed region. */
 function drivePlayer(data, game, { move, dt }) {
   const { bodyRadius, turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
   const events = [];
   let { player, region } = game;
   if (move.x || move.y) {
-    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundRocks(data, game, went.frame, bodyRadius);
+    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundMachines(data, game, aroundRocks(data, game, went.frame, bodyRadius), bodyRadius);
     let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
     player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };
@@ -906,7 +1123,7 @@ function squishAtBase(data, game) {
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {
-    game: { ...game, save: { ...save, cubes: save.cubes + cubes, cargo: 0, slots: 0 } },
+    game: earn({ ...game, save: { ...save, cargo: 0, slots: 0 } }, 'hand', cubes),
     events: [{ type: 'squished', cubes }],
   };
 }
@@ -1044,11 +1261,268 @@ function runGolem(data, game, { move, dt }) {
     c = { ...c, target: null, busy: grabSeconds };
   } else if (homing && distanceBetween(data, c.at, home) < dropOffRadius) {
     const cubes = squishPayout(data, game.save, game.save.golemCargo);
-    game = { ...game, save: { ...game.save, cubes: game.save.cubes + cubes, golemCargo: 0, golemPieces: 0 } };
+    game = earn({ ...game, save: { ...game.save, golemCargo: 0, golemPieces: 0 } }, 'hand', cubes);
     events.push({ type: 'golemDelivered', cubes });
     c = { ...c, homing: false, busy: grabSeconds };
   }
   return { game: { ...game, companion: c }, events };
+}
+
+/* ===== src/logic/factory.js ===== */
+/* Running the factory. `game.line` has one entry for each piece in save.built (see factory-net.js), in the same order:
+     has: the type of junk on a belt or in a compactor, or null
+     t: for a belt, how far the junk is, from 0 to 1. For a machine, seconds since it started on this piece
+     target: for an extractor, the number of the junk it takes next, or null
+     wait: seconds it has been held up, by a full belt or by having nothing to do
+     jammed: when it was last held up by a full belt for long enough to say so
+     in, out: how many pieces came in and went out (for a compactor, out is cubes)
+     born: when it was built
+   game.earned has all cubes made since the page opened, by who made them. game.marks are old lines and earnings, for the numbers per minute. */
+
+const newLine = (built, carried = [], born = 0) => built.map((_, i) => ({ has: carried[i] || null, t: 0, target: null, wait: 0, jammed: -Infinity, in: 0, out: 0, born }));
+
+/** The junk of a line, for the save. */
+const carriedBy = line => line.map(({ has }) => has ?? '');
+
+/** Seconds a machine needs for one piece, or belt squares per second. */
+const pace = (data, kind) => data.automation.pieces[kind].perMinute / 60;
+
+/** All junk an extractor at this place can still reach: {index, j}. liftable: only what the Scoop is strong enough for. */
+function pileAround(data, game, at, liftable = true) {
+  const nearby = nearnessOf(data, data.automation.pieces.extractor.reach), pile = [];
+  game.junk.forEach((j, index) => { if (j.alive && isNear(j.at, at, nearby) && regionOpen(data, game.save, j.region) && (!liftable || canScoop(data, game.save, j.type))) pile.push({ index, j }); });
+  return pile;
+}
+
+/** What an extractor takes next, or null. First what lies under belts and machines, and then from the outside in, so the pile shrinks. */
+function nextFromPile(data, game, at) {
+  const { bySquare } = factoryNet(data, game.save.built);
+  let best = null, bestUnder = false, farthest = Infinity;
+  for (const { index, j } of pileAround(data, game, at)) {
+    const under = bySquare.has(squareAt(data, j.at)), nearness = dot(j.at, at);
+    if (under === bestUnder ? nearness < farthest : under) { best = index; bestUnder = under; farthest = nearness; }
+  }
+  return best;
+}
+
+/** Step: extractors dig, belts move and compactors squish. Using more power than there is trips the grid, and then all of it stops until the switch is reset. */
+function runFactory(data, game, { dt }) {
+  const { built } = game.save, events = [];
+  if (!built.length || game.save.tripped) return { game, events };
+  const power = powerOf(data, game.save);
+  if (power.uses > power.makes) return { game: { ...game, save: { ...game.save, tripped: 1 } }, events: [{ type: 'powerTripped' }] };
+
+  const { feeders, order, places } = factoryNet(data, built), { notice } = data.automation;
+  const line = game.line.map(one => ({ ...one })), room = built.map(() => Infinity); // room: how long ago this became free
+  const needs = built.map(({ kind }) => kind === 'belt' ? 1 : kind === 'windmill' ? Infinity : 1 / pace(data, kind)); // what t must be for it to be done
+  const aim = i => { if (!game.junk[line[i].target]?.alive) line[i].target = nextFromPile(data, game, places[i]); return line[i].target !== null; };
+
+  built.forEach(({ kind }, i) => {
+    const one = line[i];
+    if (kind === 'belt' && one.has) one.t += dt * pace(data, 'belt');
+    if (kind === 'compactor' && one.has) one.t += dt;
+    if (kind === 'extractor') {
+      // An empty pile stays empty, except when the Scoop gets better, so it looks again only now and then.
+      if (one.target !== null || one.wait === 0 || Math.floor(one.wait / 2) !== Math.floor((one.wait - dt) / 2)) aim(i);
+      if (one.target !== null) one.t += dt;
+    }
+  });
+  const ready = i => line[i].t >= needs[i] && (built[i].kind === 'extractor' ? line[i].target !== null : line[i].has !== null);
+
+  /** Takes a piece from whoever has waited longest, so two belts that come together take turns. */
+  function pull(i) {
+    const from = feeders[i].filter(ready).sort((a, b) => line[b].wait - line[a].wait)[0];
+    if (from === undefined) return;
+    const giver = line[from], digs = built[from].kind === 'extractor', late = (giver.t - needs[from]) / (digs ? 1 : pace(data, 'belt'));
+    let type = giver.has;
+    if (digs) {
+      if (!aim(from)) return; // another extractor was first
+      const { at } = game.junk[giver.target];
+      type = game.junk[giver.target].type;
+      const taken = takeJunk(data, game, giver.target);
+      game = taken.game; giver.target = nextFromPile(data, game, places[from]);
+      events.push({ type: 'extracted', at }, ...taken.events);
+    }
+    giver.has = null; giver.out++; giver.wait = 0;
+    room[from] = late; giver.t = digs ? late : 0;
+    // Time left over from this step counts, or the numbers per minute would depend on the frame rate.
+    Object.assign(line[i], { has: type, in: line[i].in + 1, t: Math.min(late, room[i]) * (built[i].kind === 'belt' ? pace(data, 'belt') : 1) });
+  }
+  for (const i of order) {
+    const one = line[i];
+    if (built[i].kind === 'compactor' && ready(i)) {
+      const cubes = squishPayout(data, game.save, data.junk.types[one.has].value);
+      game = earn(game, 'machines', cubes);
+      events.push({ type: 'compacted', at: places[i], cubes });
+      room[i] = one.t - needs[i]; one.has = null; one.t = 0; one.out += cubes;
+    }
+    if (feeders[i].length && !one.has) pull(i);
+  }
+
+  built.forEach(({ kind }, i) => {
+    const one = line[i], held = kind === 'compactor' ? !one.has : kind === 'extractor' ? one.target === null || ready(i) : ready(i);
+    if (kind !== 'compactor') one.t = Math.min(one.t, needs[i]);
+    one.wait = held ? one.wait + dt : 0;
+    if (kind !== 'compactor' && ready(i) && one.wait >= notice.backedUp) one.jammed = game.time;
+  });
+  return { game: { ...game, line }, events };
+}
+
+/** The switch. It only goes back on once there is enough power. Returns the new game, or null. */
+function resetPower(data, game) {
+  const { makes, uses } = powerOf(data, game.save);
+  return game.save.tripped && uses <= makes ? { ...game, save: { ...game.save, tripped: 0 } } : null;
+}
+
+/** How a piece is doing: {state, why}. state: 'working', 'backedUp', 'starved', 'off', or 'idle' for an empty belt. why: more exactly, see WHY in src/production.js. */
+function statusOf(data, game, i) {
+  const { kind } = game.save.built[i], { feeders, next, places } = factoryNet(data, game.save.built), one = game.line[i], { notice } = data.automation;
+  if (kind === 'windmill') return { state: 'working', why: 'power' };
+  if (game.save.tripped) return { state: 'off', why: 'noPower' };
+  const jammed = game.time - one.jammed < notice.remember;
+  if (kind === 'belt') {
+    if (jammed) return { state: 'backedUp', why: next[i] === null ? 'noEnd' : 'fullAhead' };
+    return one.has ? { state: 'working', why: 'moving' } : { state: 'idle', why: 'emptyBelt' };
+  }
+  if (kind === 'extractor') {
+    if (one.target === null && one.wait > 0) return { state: 'starved', why: pileAround(data, game, places[i], false).length ? 'tooHeavy' : 'emptyPile' };
+    if (next[i] === null) return { state: 'backedUp', why: 'noBelt' };
+    return jammed ? { state: 'backedUp', why: 'fullAhead' } : { state: 'working', why: 'digging' };
+  }
+  if (!one.has && (!feeders[i].length || one.wait >= notice.starved)) return { state: 'starved', why: feeders[i].length ? 'nothingComes' : 'noInput' };
+  return { state: 'working', why: 'squishing' };
+}
+
+/** Step: now and then keeps a mark to measure from. */
+function measure(data, game) {
+  const { everySeconds, cubesOver } = data.automation.measure, last = game.marks.at(-1);
+  if (last && game.time - last.time < everySeconds) return { game, events: [] };
+  const { built } = game.save, mark = { time: game.time, earned: game.earned, built, line: game.line };
+  return { game: { ...game, marks: [...game.marks.filter(({ time }) => game.time - time <= cubesOver), mark] }, events: [] };
+}
+
+const perMinute = (count, seconds) => seconds > 0 ? count * 60 / seconds : 0;
+
+/** Pieces that really came in and went out of a piece, per minute, over the last minute or since it was built: {in, out}. */
+function itemsPerMinute(data, game, i) {
+  const { square } = game.save.built[i], now = game.line[i], { itemsOver } = data.automation.measure;
+  let from = { in: 0, out: 0 }, since = now.born;
+  for (const mark of game.marks) {
+    const then = game.time - mark.time <= itemsOver && mark.line[factoryNet(data, mark.built).bySquare.get(square)];
+    if (then && then.born === now.born) { from = then; since = mark.time; break; }
+  }
+  return { in: perMinute(now.in - from.in, game.time - since), out: perMinute(now.out - from.out, game.time - since) };
+}
+
+/** One line for each machine and each belt, for the Production screen: {kind, square, long, in, out, state, why}. long: how many squares. A belt is as bad as its worst square. */
+function productionLines(data, game) {
+  const { built } = game.save, rank = ['backedUp', 'off', 'working', 'idle'], perMin = i => itemsPerMinute(data, game, i);
+  const machines = built.map(({ kind, square }, i) => ({ kind, square, i })).filter(({ kind }) => kind === 'extractor' || kind === 'compactor')
+    .map(({ kind, square, i }) => ({ kind, square, long: 1, ...perMin(i), ...statusOf(data, game, i) }));
+  const belts = beltRuns(data, built).map(run => {
+    const worst = run.map(i => statusOf(data, game, i)).reverse().sort((a, b) => rank.indexOf(a.state) - rank.indexOf(b.state))[0];
+    // What comes in at the start, and from machines beside it.
+    const rates = run.map(perMin), came = rates.reduce((sum, rate, k) => sum + rate.in - (k ? rates[k - 1].out : 0), 0);
+    return { kind: 'belt', square: built[run.at(-1)].square, long: run.length, in: Math.max(0, came), out: rates.at(-1).out, ...worst };
+  });
+  return [...machines, ...belts];
+}
+
+/** Cubes per minute over the last few minutes, for each of who makes them: {hand, machines, windmills}. */
+function cubesPerMinute(data, game) {
+  const from = game.marks[0], of = who => from ? perMinute((game.earned[who] ?? 0) - (from.earned[who] ?? 0), game.time - from.time) : 0;
+  return { hand: of('hand'), machines: of('machines'), windmills: of('windmills') };
+}
+
+/* ===== src/logic/building.js ===== */
+/* Placing and removing machines and belts. Problems are short names, see PROBLEMS in src/build-mode.js for the words. */
+
+/** Building opens together with a region. */
+const canBuild = (data, save) => regionOpen(data, save, data.automation.unlockRegion);
+
+/** The pieces that count towards the same limit as this kind. */
+const tooMany = (data, built, kind, more) => {
+  const belts = built.filter(piece => piece.kind === 'belt').length, { limits } = data.automation;
+  return kind === 'belt' ? belts + more > limits.belts : built.length - belts + more > limits.machines;
+};
+
+/** What is wrong with this square for this kind of piece, or null. Doesn't look at cubes and limits. */
+function squareProblem(data, game, kind, square) {
+  const { built } = game.save, { range, room } = data.automation, { layout, windmillSpots } = data.rusty;
+  const at = squarePlace(data, square), { bySquare, places } = factoryNet(data, built), near = (place, distance) => distanceBetween(data, at, place) < distance;
+  if (bySquare.has(square)) return 'taken';
+  if (!regionOpen(data, game.save, regionAt(data, at))) return 'closed';
+  if (near(BASE_FRAME.at, layout.clearAroundBase) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius))) return 'base';
+  if (game.rocks.some(rock => near(rock.at, rock.r + room.aroundRocks))) return 'rock';
+  if (!near(BASE_FRAME.at, range.base) && !places.some(place => near(place, range.pieces))) return 'far';
+  if (kind === 'extractor' && pileAround(data, game, at).length < data.automation.pieces.extractor.fewestJunk) return 'noPile';
+  // Belts and extractors stand over the junk, and the extractor takes what is under them first.
+  if ((kind === 'compactor' || kind === 'windmill') && game.junk.some(j => j.alive && isNear(j.at, at, nearnessOf(data, j.r + room.machineRadius)))) return 'junk';
+  return null;
+}
+
+/** Why this can't be built here now, or null. */
+const buildProblem = (data, game, kind, square) => !canBuild(data, game.save) ? 'locked' : squareProblem(data, game, kind, square)
+  ?? (tooMany(data, game.save.built, kind, 1) ? 'tooMany' : game.save.cubes < data.automation.pieces[kind].cost ? 'cubes' : null);
+
+/** The game with these pieces added and paid for. */
+const withPieces = (data, game, pieces) => ({
+  ...game, line: [...game.line, ...newLine(pieces, [], game.time)],
+  save: { ...game.save, built: [...game.save.built, ...pieces], cubes: pieces.reduce((cubes, { kind }) => cubes - data.automation.pieces[kind].cost, game.save.cubes) },
+});
+
+/** The game after building one piece, or null if that isn't possible. */
+const buildPiece = (data, game, kind, square, dir) => buildProblem(data, game, kind, square) ? null : withPieces(data, game, [{ kind, square, dir }]);
+
+/** What a belt from one square to another would be: {pieces: the new belts, turned: {i, dir} for a piece at the start that has to face the other way, or null, cost, problem}.
+    It can start at an extractor or at the end of a belt, and end at a compactor or another belt. dir: where a belt of one square goes. turn: see squarePath. */
+function planBelt(data, game, from, to, { dir = 0, turn = 0 } = {}) {
+  const { built, cubes } = game.save, { bySquare, next } = factoryNet(data, built), path = squarePath(data, from, to, turn, data.automation.limits.belts);
+  const start = built[bySquare.get(from)], end = from === to ? undefined : built[bySquare.get(to)];
+  let turned = null, squares = path, problem = path.at(-1) === to ? null : 'tooMany';
+  if (start && from !== to) {
+    const i = bySquare.get(from), way = sideTowards(data, from, path[1]);
+    squares = squares.slice(1);
+    if (start.kind !== 'extractor' && start.kind !== 'belt' || next[i] !== null && start.dir !== way) problem ??= 'taken';
+    else if (start.dir !== way) turned = { i, dir: way };
+  }
+  if (end) {
+    squares = squares.slice(0, -1);
+    if (end.kind !== 'compactor' && end.kind !== 'belt') problem ??= 'taken';
+    else if (end.kind === 'belt' && path.length > 1 && nextSquare(data, to, end.dir) === path.at(-2)) problem ??= 'headOn';
+  }
+  if (!squares.length && !(end && start?.kind === 'belt' || end?.kind === 'belt' && start?.kind === 'extractor')) problem ??= 'noRoom';
+
+  const pieces = squares.map(square => {
+    const k = path.indexOf(square), onwards = path[k + 1], before = path[k - 1];
+    if (onwards !== undefined) return { kind: 'belt', square, dir: sideTowards(data, square, onwards) };
+    if (before === undefined) return { kind: 'belt', square, dir };
+    // The last one goes into a compactor right beside it, or else straight on.
+    const beside = [0, 1, 2, 3].find(side => built[bySquare.get(nextSquare(data, square, side))]?.kind === 'compactor');
+    return { kind: 'belt', square, dir: beside ?? (sideTowards(data, square, before) + 2) % 4 };
+  });
+  const cost = pieces.length * data.automation.pieces.belt.cost;
+  if (!canBuild(data, game.save)) problem = 'locked';
+  for (const { square } of pieces) problem ??= squareProblem(data, game, 'belt', square);
+  problem ??= tooMany(data, built, 'belt', pieces.length) ? 'tooMany' : cubes < cost ? 'cubes' : null;
+  return { pieces, turned, cost, problem };
+}
+
+/** The game after laying that belt, or null if that isn't possible. */
+function layBelt(data, game, from, to, options) {
+  const { pieces, turned, problem } = planBelt(data, game, from, to, options);
+  if (problem) return null;
+  const built = turned ? game.save.built.map((piece, i) => i === turned.i ? { ...piece, dir: turned.dir } : piece) : game.save.built;
+  return withPieces(data, { ...game, save: { ...game.save, built } }, pieces);
+}
+
+/** Takes down what stands here: {game, refund, kind}, or null when there is nothing. Gives back all it cost, and squishes the junk on it, so nothing is lost. */
+function removePiece(data, game, square) {
+  const i = factoryNet(data, game.save.built).bySquare.get(square);
+  if (i === undefined) return null;
+  const { built } = game.save, { kind } = built[i], { has } = game.line[i], refund = data.automation.pieces[kind].cost, without = list => list.filter((_, k) => k !== i);
+  const left = { ...game, line: without(game.line), save: { ...game.save, built: without(built), cubes: game.save.cubes + refund } };
+  return { game: has ? earn(left, 'machines', squishPayout(data, game.save, data.junk.types[has].value)) : left, refund, kind };
 }
 
 /* ===== src/logic/looks.js ===== */
@@ -1094,7 +1568,7 @@ function runWindmills(data, game, { dt }) {
   if (!(made >= 1)) return { game: { ...game, windmillCubes: made }, events: [] };
   const cubes = Math.floor(made);
   return {
-    game: { ...game, windmillCubes: made - cubes, save: { ...save, cubes: save.cubes + cubes } },
+    game: earn({ ...game, windmillCubes: made - cubes }, 'windmills', cubes),
     events: [{ type: 'windmillsPaid', cubes }],
   };
 }
@@ -1116,13 +1590,13 @@ function nextUnlock(data, save, junk) {
   return best ?? { cost: 0, ids: [] };
 }
 
-/** All the cubes the player can surely still get without another upgrade: owned, in the Belly, and lying around.
+/** All the cubes the player can surely still get without another upgrade: owned, in the Belly, lying around, and what was paid for machines and belts, because removing those pays it back.
     To be on the safe side, a region with junk that can't be collected doesn't count, and neither do the ones after it. */
 function cubesInReach(data, save, junk) {
   const capacity = data.upgrades.belly.capacity[save.belly], { types } = data.junk, left = junk.filter(j => j.alive);
   const blocked = Math.min(...left.filter(({ type }) => types[type].tier > save.scoop || types[type].space > capacity).map(j => j.region));
   const around = left.reduce((sum, { type, region }) => sum + (region < blocked ? types[type].value : 0), 0);
-  return save.cubes + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
+  return save.cubes + builtWorth(data, save.built) + (save.cargo + around) * data.upgrades.squish.multiplier[save.squish];
 }
 
 /** How many cubes are missing for the next unlock, even after collecting everything in reach. 0 when there are enough. */
@@ -1234,36 +1708,52 @@ const addLooks = (data, d) => d && typeof d === 'object' && d.made === undefined
 
 /* ===== src/logic/save-format.js ===== */
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-const SAVE_VERSION = 5; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem
+const SAVE_VERSION = 6; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem, 6 has what was built
 
 const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
 /** The save of a new game. made: has the player been through the character creator? look, golemLook: see looks.js.
-    golemTier, golemCarry, golemSpeed: the golem's upgrades. golemCargo, golemPieces: the value and number of pieces in its bin. */
+    golemTier, golemCarry, golemSpeed: the golem's upgrades. golemCargo, golemPieces: the value and number of pieces in its bin.
+    built: machines and belts, see factory-net.js. carried: the type of junk on each of them, or ''. tripped: is the power out? */
 const freshSave = data => ({
   cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '',
   ...startPlace(data), done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
   golemCargo: 0, golemPieces: 0, made: 0, look: startLook(data, 'astronaut'), golemLook: startLook(data, 'golem'),
+  built: [], carried: [], tripped: 0,
 });
 
 /** From format 1 to 2: a save from before the camera could zoom starts at the default zoom. Leaves anything else as it is. */
 const addZoom = (data, d) => d && typeof d === 'object' && d.zoom === undefined ? { ...d, zoom: data.view3d.camera.defaultZoom } : d;
 
+/** From format 5 to 6: nothing was built yet. Leaves anything else as it is. */
+const addFactory = d => d && typeof d === 'object' && d.built === undefined ? { ...d, built: [], carried: [], tripped: 0 } : d;
+
 /** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
-const updateSave = (data, d) => addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data))));
+const updateSave = (data, d) => addFactory(addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data)))));
 
 /** Turns any stored save, or nothing, into a complete save in today's format.
-    Fields that are missing, such as zoom in a format 1 save, get starting values. So do looks that don't exist. */
+    Fields that are missing, such as zoom in a format 1 save, get starting values. So do looks that don't exist. A factory that can't be right is left out. */
 function migrateSave(data, saved) {
   const { helpers, ...save } = Object.assign(freshSave(data), updateSave(data, { ...freshSave(data), ...saved, zoom: saved?.zoom, pz: saved?.pz }));
-  return { ...save, look: fixLook(data, save, 'astronaut', save.look), golemLook: fixLook(data, save, 'golem', save.golemLook) };
+  const factory = validFactory(data, save) ? {} : { built: [], carried: [], tripped: 0 };
+  return { ...save, ...factory, look: fixLook(data, save, 'astronaut', save.look), golemLook: fixLook(data, save, 'golem', save.golemLook) };
 }
 
 /** The running game as a save. */
 function packSave(game) {
   return JSON.parse(JSON.stringify({
-    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.player.at),
+    ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), ...savedPlace(game.player.at), carried: carriedBy(game.line),
   }));
+}
+
+/** Could this factory have been built? Each piece on its own square, no more than the limits, and only belts and compactors carry junk. */
+function validFactory(data, { built, carried, tripped }) {
+  const { limits, pieces } = data.automation;
+  if (!Array.isArray(built) || !Array.isArray(carried) || carried.length !== built.length || ![0, 1].includes(tripped)) return false;
+  const belts = built.filter(piece => piece?.kind === 'belt').length, known = (list, id) => typeof id === 'string' && Object.hasOwn(list, id);
+  return belts <= limits.belts && built.length - belts <= limits.machines && new Set(built.map(piece => piece?.square)).size === built.length
+    && built.every(piece => piece && known(pieces, piece.kind) && Number.isInteger(piece.square) && piece.square >= 0 && piece.square < squareCount(data) && [0, 1, 2, 3].includes(piece.dir))
+    && carried.every((type, i) => type === '' || known(data.junk.types, type) && ['belt', 'compactor'].includes(built[i].kind));
 }
 
 /** Is this a complete save with possible values? junkCount: how many pieces the planet starts with. */
@@ -1277,7 +1767,7 @@ function validSave(data, d, junkCount) {
   };
   const whole = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
   return Object.keys(max).every(k => whole(d[k], max[k])) && whole(d.slots, data.upgrades.belly.capacity[d.belly]) && whole(d.golemPieces, data.upgrades.golemCarry.pieces[d.golemCarry])
-    && validLook(data, d, 'astronaut', d.look) && validLook(data, d, 'golem', d.golemLook)
+    && validLook(data, d, 'astronaut', d.look) && validLook(data, d, 'golem', d.golemLook) && validFactory(data, d)
     && ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2 // on the ground
     && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
 }
@@ -1293,7 +1783,7 @@ function readImport(data, text, junkCount) {
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
   // Each older format is brought up to date. Only the first may lack a zoom.
-  if ([1, 2, 3, 4].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.version === 1 || d.save?.zoom !== undefined ? updateSave(data, d.save) : null };
+  if ([1, 2, 3, 4, 5].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.version === 1 || d.save?.zoom !== undefined ? updateSave(data, d.save) : null };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   const save = {};
   for (const k in freshSave(data)) save[k] = d.save[k];
@@ -1303,7 +1793,7 @@ function readImport(data, text, junkCount) {
 /** Has anything been cleaned, earned or bought? */
 function hasProgress(data, d) {
   const fresh = freshSave(data);
-  return d.alive.includes('0') || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'pz', 'seen', 'zoom', 'made', 'look', 'golemLook'].includes(k) && d[k] !== fresh[k]);
+  return d.alive.includes('0') || d.built.length > 0 || Object.keys(fresh).some(k => !['alive', 'px', 'py', 'pz', 'seen', 'zoom', 'made', 'look', 'golemLook', 'built', 'carried'].includes(k) && d[k] !== fresh[k]);
 }
 
 const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d.alive.length) * 100) + '% green, ' + d.cubes + ' cubes';
@@ -1316,14 +1806,17 @@ const describeSave = d => Math.floor((1 - d.alive.replaceAll('0', '').length / d
      regionTotal, regionLeft, cleared: one number per region
      region: the region the player is in, or -1 before the first step
      windmillCubes: part of a cube still being made
+     line, earned, marks: the factory at work, see factory.js
      time: seconds played since the page opened */
+
+const emptyFactory = { line: [], earned: { hand: 0, machines: 0, windmills: 0 }, marks: [] };
 
 /** A new game. junk: every piece on the planet, from layoutJunk. rocks: from layoutRocks. */
 function newGame(data, junk, rocks = []) {
   const save = freshSave(data), regionTotal = countByRegion(data, junk);
   return {
     save, ...bothAt(data, save), junk, rocks,
-    regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0,
+    regionTotal, regionLeft: countLeft(data, junk), cleared: regionTotal.map(() => 0), region: -1, windmillCubes: 0, time: 0, ...emptyFactory,
   };
 }
 /** The player where the save says, in the frame it has after walking there from the base in a straight line.
@@ -1347,14 +1840,14 @@ function loadSave(data, game, saved) {
   const junk = save.alive && save.alive.length === game.junk.length
     ? game.junk.map((j, i) => ({ ...j, alive: save.alive[i] === '1' ? 1 : 0 })) : game.junk;
   const regionLeft = countLeft(data, junk), cleared = regionLeft.map(n => n === 0 ? 1 : 0);
-  return { ...game, save, ...bothAt(data, save), junk, regionLeft, cleared, region: -1 };
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft, cleared, region: -1, ...emptyFactory, line: newLine(save.built, save.carried, game.time) };
 }
 
 /** Starts over on the same planet. The intro is not shown again. The looks stay as the starting choices for the character creator, except a species that is no longer unlocked. */
 function startOver(data, game) {
   const fresh = freshSave(data), { look, golemLook } = game.save;
   const save = { ...fresh, seen: 1, look: fixLook(data, fresh, 'astronaut', look), golemLook: fixLook(data, fresh, 'golem', golemLook) }, junk = game.junk.map(j => ({ ...j, alive: 1 }));
-  return { ...game, save, ...bothAt(data, save), junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0) };
+  return { ...game, save, ...bothAt(data, save), junk, regionLeft: countLeft(data, junk), cleared: game.cleared.map(() => 0), ...emptyFactory };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
@@ -1362,7 +1855,7 @@ const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + d
 /* One frame of play is all of these, in this order. Each takes (data, game,
    {move, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runGolem, runWindmills];
+const STEPS = [passTime, drivePlayer, collectJunk, squishAtBase, runGolem, runWindmills, runFactory, measure];
 
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
@@ -1477,6 +1970,9 @@ const SHOW={
   squished(e){pop(BASE_FRAME.at,'+'+e.cubes+' cubes','#f2b632');burst(BASE_FRAME.at,'#f2b632',16);hud();renderShop()},
   golemCollected(e){burst(e.at,'#c9b79a',4);hud()},
   golemDelivered(e){pop(BASE_FRAME.at,'Golem +'+e.cubes,'#f2b632');hud();renderShop()},
+  powerTripped(){showFactoryButtons();save()},
+  extracted(e){burst(e.at,'#c9b79a',3);hud()},
+  compacted(e){pop(e.at,'+'+e.cubes,'#f2b632');hud()},
   windmillsPaid(){hud();if(Math.random()<.3)renderShop()}
 };
 
@@ -1504,7 +2000,7 @@ const items=[
   {id:'golemCarry',desc:l=>l<topLevel(DATA,'golemCarry')?'Carries '+UP.golemCarry.pieces[l+1]+' pieces instead of '+UP.golemCarry.pieces[l]:'Carries '+UP.golemCarry.pieces[l]+' pieces'},
   {id:'golemSpeed',desc:l=>l<topLevel(DATA,'golemSpeed')?'Hauls junk home '+Math.round(100*UP.golemSpeed.speed[l+1]/UP.golemSpeed.speed[l]-100)+'% faster':'Hauls as fast as it can'},
   {g:'Rusty only (builds up the planet)'},
-  {id:'wind',desc:()=>'Free cubes over time, and a windmill goes up'},
+  {id:'wind',desc:()=>'Free cubes over time'+(unlocked()?', and '+AUTO.shopWindmillMakes+' power for machines':', and a windmill goes up')},
   {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
   {g:'Looks'},
   {make:'astronaut',name:'Your astronaut',button:'Change'},
@@ -1524,8 +2020,8 @@ $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const {id,make}=b.dataset;
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
-  const bought=buyUpgrade(DATA,G,id);if(!bought)return;
-  G=bought;toast(UP[id].name+' upgraded!');hud();renderShop();save();
+  const bought=buyUpgrade(DATA,G,id),could=unlocked();if(!bought)return;
+  G=bought;toast(unlocked()&&!could?'You can build machines now! Press Build':UP[id].name+' upgraded!');showFactoryButtons();hud();renderShop();save();
 });
 $('shopBtn').onclick=()=>{renderShop();$('shop').classList.add('on')};
 $('closeShop').onclick=()=>$('shop').classList.remove('on');
@@ -1533,12 +2029,72 @@ $('shop').addEventListener('click',e=>{if(e.target.id==='shop')$('shop').classLi
 let resetArm=0;
 $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
-  keepBackup('starting over');
+  keepBackup('starting over');closeBuild();
   const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
-  hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
+  showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');
+
+/* ===== src/production.js ===== */
+/* the Production screen: power, cubes per minute, and every machine and belt. Plus the buttons that come with building. */
+const AUTO=DATA.automation;
+/* what each `why` from statusOf in src/logic/factory.js means */
+const WHY={
+  digging:'Digging',moving:'Moving',squishing:'Squishing',power:'Making power',emptyBelt:'Empty',
+  noPower:'No power',
+  fullAhead:'Backed up: the way ahead is full',noEnd:'Backed up: this belt leads nowhere',noBelt:'Backed up: no belt in front of it',
+  emptyPile:'Done: nothing left in reach',tooHeavy:'Starved: what is left needs a better Scoop',nothingComes:'Starved: no junk is coming',noInput:'Starved: no belt leads here',
+};
+const STATE_ICONS={
+  backedUp:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h3v10H1zM5.5 3h3v10h-3zM10 3h2v10h-2zM13.5 1H16v14h-2.5z"/></svg>',
+  starved:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 6h14l-2 8H3zM3.4 7.6l1.1 4.8h7l1.1-4.8zM7 1h2v3h-2z"/></svg>',
+  off:'<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M9 0 3 9h4l-1 7 7-10H8.5z"/></svg>',
+};
+const perMin=n=>n<9.95?String(Math.round(n*10)/10):String(Math.round(n));
+const unlocked=()=>canBuild(DATA,G.save);
+/* too much used: the grid can't come back yet */
+const powerShort=()=>{const{makes,uses}=powerOf(DATA,G.save);return Math.max(0,uses-makes)};
+
+/* The buttons under the game, and the warning when the power is out. */
+function showFactoryButtons(){
+  const on=unlocked();
+  setClass('buildBtn','hidden',!on||!view3d);setClass('productionBtn','hidden',!on);document.body.classList.toggle('builds',on);
+  const out=Boolean(G.save.tripped),short=powerShort();
+  setClass('powerAlert','on',out);
+  if(out)setText('powerAlert',short?'Power out: '+short+' too little':'Switch the power back on');
+}
+function switchPower(){
+  const back=resetPower(DATA,G);if(!back)return;
+  G=back;toast('Power is back on');hud();save();if(menuOpen())renderProduction();
+}
+$('powerAlert').onclick=()=>{if(powerShort())openProduction();else switchPower()};
+
+function rowOf({kind,square,long,in:came,out,state,why},n){
+  const{name}=AUTO.pieces[kind],where=REGIONS[regionAt(DATA,squarePlace(DATA,square))].name,bad=STATE_ICONS[state];
+  const flow=kind==='extractor'?'<b>'+perMin(out)+'</b> out':'<b>'+perMin(came)+'</b> in, <b>'+perMin(out)+'</b> '+(kind==='compactor'?'cubes':'out');
+  return'<div class="row line"><div class="t"><div class="n">'+name+' '+n+'</div><div class="d">'+where+(kind==='belt'?', '+long+' long':'')+'</div></div><div class="flow">'+flow+'<div class="state'+(bad?' bad':'')+'">'+(bad??'')+WHY[why]+'</div></div></div>';
+}
+function renderProduction(){
+  const{makes,uses}=powerOf(DATA,G.save),cubes=cubesPerMinute(DATA,G),out=Boolean(G.save.tripped),short=powerShort();
+  setText('madeByMachines',perMin(cubes.machines));setText('madeByHand',perMin(cubes.hand));setText('madeByWind',perMin(cubes.windmills));
+  setText('powerText',uses+' used of '+makes+' made');
+  $('powerBar').style.width=Math.min(100,makes?uses/makes*100:uses?100:0)+'%';
+  setClass('powerBox','out',out);
+  setText('powerWhy',out?short?'The power is out, so everything stands still. Remove a machine or build a windmill: '+short+' more is needed. Then switch it back on.':'There is enough power again. Switch it back on.'
+    :uses===makes&&uses?'All of it is in use. One more machine trips the power.':'Every machine uses power all the time. Use more than you make, and everything stops.');
+  setClass('resetPower','hidden',!out);$('resetPower').disabled=short>0;
+  const count={};
+  $('lines').innerHTML=productionLines(DATA,G).map(line=>rowOf(line,count[line.kind]=(count[line.kind]??0)+1)).join('')||'<p>Nothing built yet. Press Build, put an extractor on a big pile, and lead a belt from it to a compactor. Windmills power them.</p>';
+}
+function openProduction(){renderProduction();$('production').classList.add('on')}
+function closeProduction(){$('production').classList.remove('on')}
+$('resetPower').onclick=switchPower;
+$('productionBtn').onclick=openProduction;
+$('closeProduction').onclick=closeProduction;
+$('production').addEventListener('click',e=>{if(e.target.id==='production')closeProduction()});
+let productionWait=0;
+function keepProductionFresh(dt){productionWait-=dt;if(productionWait<=0){productionWait=.5;showFactoryButtons();if($('production').classList.contains('on'))renderProduction()}}
 
 /* ===== src/creator.js ===== */
 /* The character creator, for the astronaut and for the golem. It changes a copy, `making`, until Done is pressed. The choices come from data/looks.json and data/species.json. */
@@ -1701,8 +2257,9 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 
 /* put a save into the running game */
 function applySave(d){
+  closeBuild();
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();renderShop();
+  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();showFactoryButtons();renderShop();
 }
 
 /* ===== src/game.js ===== */
@@ -1717,7 +2274,7 @@ function update(dt){
   }
   const input={move:view3d?readMove3d():readMove(),dt};
   if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
-  updateFeedback(dt);
+  updateFeedback(dt);keepProductionFresh(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
   moveMapDots();
 }
@@ -1760,6 +2317,20 @@ function drawBot(x,y,a,s,paint,trim){
   cx.strokeStyle='#5c4510';cx.lineWidth=2;cx.stroke();
   cx.fillStyle='#fff8d8';for(const side of[-1,1]){cx.beginPath();cx.arc(8,side*6,3.5,0,6.28);cx.fill()}
   cx.restore();
+}
+
+/* belts and machines from above */
+function drawBuilt(near){
+  const{built}=G.save,{places}=factoryNet(DATA,built);
+  built.forEach(({kind,square,dir},i)=>{
+    const at=near(places[i]);if(!at)return;
+    const to=fromPlayer(squarePlace(DATA,nextSquare(DATA,square,dir))),has=G.line[i].has;
+    cx.save();cx.translate(at.x,at.y);cx.rotate(Math.atan2(to.y-at.y,to.x-at.x));
+    if(kind==='belt'){cx.fillStyle='#3f3c39';cx.fillRect(-28,-21,56,42);cx.strokeStyle='#d9c8ae';cx.lineWidth=4;cx.beginPath();cx.moveTo(-6,-10);cx.lineTo(4,0);cx.lineTo(-6,10);cx.stroke()}
+    else{cx.fillStyle={extractor:'#6f8580',compactor:'#7c7a70',windmill:'#d9d4c3'}[kind];rr(-23,-23,46,46,6);cx.fill();cx.fillStyle='#16231d';cx.textAlign='center';cx.font='800 20px "Baloo 2",sans-serif';cx.fillText(AUTO.pieces[kind].name[0],0,7)}
+    cx.restore();
+    if(has&&kind==='belt'){const t=G.line[i].t,s=.5;cx.save();cx.translate(at.x+(to.x-at.x)*t,at.y+(to.y-at.y)*t);cx.scale(s,s);drawJunk({x:0,y:0,rot:i,type:has});cx.restore()}
+  });
 }
 
 let groundMark=null; // a spot the squares of ground are lined up with
@@ -1809,6 +2380,7 @@ function draw(){
 
   for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
+  drawBuilt(near);
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
   {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemPieces){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
@@ -2016,8 +2588,9 @@ function start3d(){
   view.junk=junkMeshes;view.shownJunk=startingJunk.slice();view.trees=trees;view.sprouts=sprouts;
 
   makePlayer();makeGolem();makeShip();
-  view.poles=copies(millPole(),MILLS.length);view.blades=copies(millBlades(),MILLS.length);
+  {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
+  makeFactory(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),120,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
@@ -2428,6 +3001,323 @@ function drawGolem(dt){
   poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[S.golemSpeed],loaded:S.golemPieces,grab:Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5),blink:blinkAt(time),time});
 }
 
+/* ===== src/factory3d.js ===== */
+/* The factory in 3D: belts, machines, the junk on the belts, the see-through preview while building, and the small signs over what is stuck.
+   Every piece points along x, the side things come out on. */
+const MACHINE_SHAPES={
+  belt:()=>join([
+    [boxShape(57,7,42),'#3f3c39',[0,4.5,0]],...[-1,1].map(side=>[boxShape(57,11,4),'#8d8578',[0,5.5,side*22]]),
+    ...[-14,14].flatMap(x=>[-1,1].map(side=>[boxShape(17,1,5),'#cdd2d0',[x,8.3,side*5.8],[0,side*Math.PI/4,0]])),
+  ]),
+  extractor:()=>join([
+    [boxShape(46,8,44),'#4f5a58',[0,4,0]],...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(5,82,5),'#6f8580',[x*11,42,z*11],[-z*.13,0,x*.13]]),
+    [boxShape(20,10,20),'#8ba39d',[0,84,0]],[boxShape(18,20,30),'#6f8580',[-16,18,0]],[tube(3,3,16,6),'#4f5a58',[-18,34,9]],
+    [boxShape(28,4,22),'#8ba39d',[20,15,0],[0,0,-.3]],...[-1,1].map(side=>[boxShape(13,1,4),'#cdd2d0',[22,17.6,side*4.4],[0,side*Math.PI/4,-.3]]),
+  ]),
+  compactor:()=>join([
+    [boxShape(50,14,50),'#5f6360',[0,7,0]],...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([x,z])=>[boxShape(7,58,7),'#4b4f4d',[x*20,40,z*20]]),
+    [boxShape(52,16,52),'#7c7a70',[0,72,0]],[boxShape(53,4,53),'#c9a24a',[0,67,0]],[tube(6,6,10,8),'#a3a19c',[0,84,0]],
+  ]),
+};
+const drillShape=()=>join([[tube(2.6,2.6,60,6),'#a3a19c',[0,46,0]],[new THREE.ConeGeometry(9,20,7),'#c8c4ba',[0,12,0],[Math.PI,0,0]],[boxShape(13,7,13),'#5f6360',[0,60,0],[0,.4,0]]]);
+const pressShape=()=>join([[boxShape(36,9,36),'#a3a19c',[0,0,0]],[tube(5,5,30,8),'#8f9592',[0,18,0]]]);
+
+const builtFrames=new Map(); // square and side: where it stands, and how long and wide its square is
+function squareFrame(square,dir){
+  const key=square*4+dir;
+  if(!builtFrames.has(key)){
+    const at=squarePlace(DATA,square),round=frameAt(at),to=side=>localSpot(DATA,round,squarePlace(DATA,nextSquare(DATA,square,side))),ahead=to(dir),aside=to((dir+1)%4);
+    const a=Math.atan2(ahead.y,ahead.x),right=rightOf(round),east=round.east.map((e,k)=>e*Math.cos(a)+right[k]*Math.sin(a)),size=NEAT_SQUARE;
+    builtFrames.set(key,{at,east,long:Math.hypot(ahead.x,ahead.y)/size,wide:Math.hypot(aside.x,aside.y)/size});
+  }
+  return builtFrames.get(key);
+}
+const NEAT_SQUARE=RUSTY.radius*Math.PI/2/AUTO.grid.squares; // how wide most squares are
+const onSquare=({square,dir})=>{const f=squareFrame(square,dir);return spotMatrix.makeScale(f.long,1,f.wide).premultiply(frameOnPlanet(f))};
+
+function makeFactory(copies){
+  const{machines,belts}=AUTO.limits,see=(opacity,color='#f6f0e1')=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false});
+  const kinds={belt:belts,extractor:machines,compactor:machines},shapes=Object.fromEntries(Object.keys(kinds).map(kind=>[kind,MACHINE_SHAPES[kind]()]));
+  const meshes=Object.fromEntries(Object.entries(kinds).map(([kind,n])=>[kind,copies(shapes[kind],n)]));
+  const ghostPaint=see(.62),ghosts=Object.fromEntries(Object.entries({...kinds,extractor:1,compactor:1}).map(([kind,n])=>[kind,copies(shapes[kind],n,ghostPaint)]));
+  ghosts.windmill=copies(millPole(),1,ghostPaint);
+  const way=copies(join([[boxShape(30,2,9),'#ffffff',[44,4,0]],...[-1,1].map(side=>[boxShape(30,2,9),'#ffffff',[57,4,side*7.5],[0,side*Math.PI/4,0]])]),1,see(.9));
+  const plate=copies(boxShape(NEAT_SQUARE-3,1.5,NEAT_SQUARE-3),belts,see(.4)),dots=copies(boxShape(5,1.5,5),81,see(.55)),reach=copies(reachRing(AUTO.pieces.extractor.reach),1,see(.7));
+  view.factory={
+    meshes,ghosts,ghostPaint,plate,dots,reach,way,drills:copies(drillShape(),machines),presses:copies(pressShape(),machines),shown:null,signWait:0,signs:[],
+    items:Object.fromEntries(Object.keys(JUNK_SHAPES).map(type=>[type,copies(JUNK_SHAPES[type](),belts)])),
+  };
+  for(const mesh of[...Object.values(meshes),...Object.values(ghosts),...Object.values(view.factory.items),plate,dots,reach,way,view.factory.drills,view.factory.presses])mesh.count=0;
+  $('flags').innerHTML='<span></span>'.repeat(14);
+}
+/* A dashed ring around an extractor, bent down with the ground. */
+function reachRing(far){
+  const down=far*far/(2*RUSTY.radius);
+  return join(Array.from({length:40},(_,i)=>{const a=i/40*Math.PI*2;return[boxShape(26,2,5),'#ffffff',[Math.cos(a)*far,4-down,Math.sin(a)*far],[0,Math.PI/2-a,0]]}));
+}
+
+const ITEM_SIZE=Object.fromEntries(Object.entries(JUNK.types).map(([type,{radius}])=>[type,Math.min(1,15/radius)]));
+/* between two squares, as a frame */
+function partWay(from,to,share){const f=squareFrame(from.square,from.dir);return share?moveFrame(DATA,f,share*(apart(f.at,squarePlace(DATA,to))),0):f}
+
+function drawFactory(dt){
+  const{save:{built,wind,tripped},line,time,player:p}=G,f=view.factory;
+  if(f.shown!==built){
+    f.shown=built;f.signWait=0;
+    const list=built.filter(({kind})=>kind!=='windmill').map(piece=>({...piece,at:squarePlace(DATA,piece.square)}));
+    view.near.factory={...nearby(list,piece=>f.meshes[piece.kind],onSquare,{tall:90}),meshes:Object.values(f.meshes)};
+  }
+  const{places,next}=factoryNet(DATA,built),near=nearnessOf(DATA,Math.min(VIEW.farthestThings,1500+4*view.cam.distance)),count={};
+  const add=(mesh,matrix)=>{const n=count[mesh.uuid]??0;if((n+1)*16>mesh.instanceMatrix.array.length)return;mesh.setMatrixAt(n,matrix);count[mesh.uuid]=n+1};
+  let mills=wind;
+  built.forEach((piece,i)=>{
+    const{kind,square,dir}=piece,one=line[i];
+    if(!isNear(places[i],p.at,near))return;
+    const frame=squareFrame(square,dir);
+    if(kind==='windmill'){
+      view.poles.setMatrixAt(mills,onGround(frame));
+      view.blades.setMatrixAt(mills++,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frame)));
+    }else if(kind==='extractor'){
+      const digs=!tripped&&one.target!==null&&one.wait===0;
+      add(f.drills,onGround(frame,digs?Math.sin(time*9+i)*5-2:0,digs?time*5:0));
+    }else if(kind==='compactor'){
+      const share=one.has?one.t*AUTO.pieces.compactor.perMinute/60:0; // down fast, up slowly
+      add(f.presses,onGround(frame,share<.4?52-27*(share/.4)**2:25+27*(share-.4)/.6));
+      if(one.has&&share<.4)add(f.items[one.has],onGround(frame,14,0,ITEM_SIZE[one.has]));
+    }else if(one.has){
+      const into=next[i]===null?nextSquare(DATA,square,dir):built[next[i]].square;
+      add(f.items[one.has],onGround(partWay(piece,into,one.t*(next[i]===null?.4:built[next[i]].kind==='compactor'?.55:1)),8,i*1.3,ITEM_SIZE[one.has]));
+    }
+  });
+  view.poles.count=view.blades.count=mills;view.poles.instanceMatrix.needsUpdate=true;
+  for(const mesh of[f.drills,f.presses,...Object.values(f.items)]){mesh.count=count[mesh.uuid]??0;if(mesh.count)mesh.instanceMatrix.needsUpdate=true}
+  drawFlags(dt);
+}
+
+/* Signs over what is stuck. In a full belt only the square that is the cause gets one. */
+function drawFlags(dt){
+  const f=view.factory,{built}=G.save,{places,next}=factoryNet(DATA,built),spans=$('flags').children;
+  f.signWait-=dt;
+  if(f.signWait<=0){
+    f.signWait=.4;
+    const near=nearnessOf(DATA,500+view.cam.distance*1.5);
+    const status=built.map(({kind},i)=>kind!=='windmill'&&isNear(places[i],G.player.at,near)?statusOf(DATA,G,i):null);
+    f.signs=status.flatMap((s,i)=>!s||!STATE_ICONS[s.state]||built[i].kind==='belt'&&(s.state==='off'||next[i]!==null&&status[next[i]]?.state==='backedUp')?[]:[{i,...s,d:apart(places[i],G.player.at)}]).sort((a,b)=>a.d-b.d).slice(0,spans.length);
+  }
+  for(let k=0;k<spans.length;k++){
+    const sign=f.signs[k],span=spans[k],there=sign&&built[sign.i];
+    if(!there||menuOpen()){if(span.style.display!=='none')span.style.display='none';continue}
+    const{x,y}=fromPlayer(places[sign.i]),high=(there.kind==='belt'?34:104)-(x*x+y*y)/(2*RUSTY.radius);
+    onScreen(popAt.set(x,high,y));
+    const seen=popAt.z<1&&Math.abs(popAt.x)<1&&Math.abs(popAt.y)<1,near=sign.d<400+view.cam.distance*.5,words=near&&!(there.kind==='extractor'&&sign.why==='fullAhead')?{backedUp:'Backed up',starved:sign.why==='emptyPile'?'Pile is empty':'Starved',off:''}[sign.state]:''; // words only where the cause is
+    span.style.display=seen?'':'none';
+    if(span.says!==sign.state+words){span.says=sign.state+words;span.innerHTML=STATE_ICONS[sign.state]+words}
+    span.style.transform='translate('+((popAt.x+1)/2*view.width).toFixed(1)+'px,'+((1-popAt.y)/2*view.height).toFixed(1)+'px) translate(-50%,-100%)';
+  }
+}
+
+/* The preview. ghost: {pieces, ok, plates: squares to light up, reach: a square for the ring}, or null. middle: the square the grid of dots is around. */
+function drawGhost(ghost,middle){
+  const f=view.factory,pieces=ghost?.pieces??[],at=(mesh,list,matrixOf)=>{mesh.count=Math.min(list.length,mesh.instanceMatrix.count);for(let i=0;i<mesh.count;i++)mesh.setMatrixAt(i,matrixOf(list[i]));mesh.instanceMatrix.needsUpdate=true};
+  const color=!ghost||ghost.ok?'#f6f0e1':'#ff5a36';
+  f.ghostPaint.color.set(color);f.plate.material.color.set(color);f.reach.material.color.set(color);f.way.material.color.set(color);
+  for(const kind in f.ghosts)at(f.ghosts[kind],pieces.filter(piece=>piece.kind===kind),onSquare);
+  at(f.plate,ghost?.plates??[],square=>onSquare({square,dir:0}).multiply(raise));
+  at(f.way,pieces.filter(({kind})=>kind==='extractor'),onSquare); // the side junk comes out on
+  at(f.reach,ghost?.reach===undefined?[]:[ghost.reach],square=>onGround(squareFrame(square,0)));
+  at(f.dots,middle===null?[]:squaresAround(middle),square=>onSquare({square,dir:0}).multiply(raise));
+}
+const raise=new THREE.Matrix4().makeTranslation(0,2,0);
+let dotsAround=null,dotSquares=[];
+function squaresAround(middle){
+  if(dotsAround!==middle){
+    dotsAround=middle;const far=4,step=(square,dir,n)=>{for(let i=0;i<n;i++)square=nextSquare(DATA,square,dir);return square},corner=step(step(middle,2,far),3,far);
+    dotSquares=Array.from({length:81},(_,k)=>step(step(corner,0,k%9),1,Math.floor(k/9)));
+  }
+  return dotSquares;
+}
+
+/* ===== src/build-mode.js ===== */
+/* Build mode: pick a piece, see it on the grid before it is built, turn it, place it or take it away.
+   Mouse and fingers both end up in `building`, and the rules in src/logic/building.js decide. */
+let building=null;
+/* building: {
+     kind: the piece to place, 'remove', or null
+     dir: the side it points to, turn: which corner a belt takes
+     point: where the mouse or finger is, {x, y} on the screen, or null. square: what is under it
+     press: {id, from: the square where it went down}, or null
+     two: two fingers that look around and zoom, turning: the right mouse button that does that
+     note: {text, left: seconds} about what just happened, was: the camera to go back to } */
+const BUILD_KEYS=['extractor','belt','compactor','windmill','remove'];
+const PROBLEMS={
+  locked:'Building is not open yet',taken:'Something already stands here',closed:'This region is still closed',base:'Keep the base and its windmills clear',rock:'Something big is in the way',
+  far:'Too far away. Build near your base, or near something you built',noPile:'Needs a big pile of junk your Scoop can lift',junk:'Junk is in the way. Clear this spot first',
+  tooMany:'That is the most you can build',cubes:'Not enough cubes',headOn:'Two belts can\'t run into each other',noRoom:'No room for a belt here',
+};
+const TOOL_ICONS={
+  extractor:'<path d="M12 2 5 20h2l5-13 5 13h2zM10.5 12h3l-1.5 9z"/>',belt:'<path d="M2 7h20v10H2zM5 9l3 3-3 3h3l3-3-3-3zM13 9l3 3-3 3h3l3-3-3-3z" fill-rule="evenodd"/>',
+  compactor:'<path d="M4 3h16v5H4zM10.5 8h3v4h4v3h-11v-3h4zM6 17h12v4H6z"/>',windmill:'<path d="M11 11h2l1 11h-4zM12 10 9 1h3zM12.5 9.5l8.5 4-1.5 2.5zM11.5 9.5l-8.5 4 1.5 2.5z"/>',
+  remove:'<path d="M5 3 12 10l7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>',
+};
+
+function openBuild(){
+  if(building||!view3d||!unlocked()||menuOpen())return;
+  letGo();building={kind:null,dir:0,turn:0,point:null,square:null,press:null,two:null,turning:null,note:null,was:{zoom:G.save.zoom,pitch:look.pitch}};
+  const{zoom,pitch}=VIEW.buildMode;setZoom(Math.max(zoom,G.save.zoom));look={...look,pitch:Math.min(pitch,look.pitch)};
+  if(captured){captureAgain=true;document.exitPointerLock()}
+  document.body.classList.add('building');renderTools();
+}
+function closeBuild(){
+  if(!building)return;
+  const{zoom,pitch}=building.was;building=null;setZoom(zoom);look={...look,pitch};letGo();
+  document.body.classList.remove('building');drawGhost(null,null);
+}
+function setZoom(zoom){zoomExact=zoom;G={...G,save:{...G.save,zoom:Math.round(zoom)}}}
+function pickTool(kind){if(!building)return;Object.assign(building,{kind:building.kind===kind?null:kind,press:null,note:null});renderTools()}
+/* One step back: the belt being drawn, then the piece, then build mode. */
+function cancelBuild(){if(!building)return;if(building.press)building.press=null;else if(building.kind)pickTool(building.kind);else closeBuild()}
+function rotateBuild(){if(!building)return;if(building.kind==='belt'&&building.press)building.turn=1-building.turn;else building.dir=turnRight(building.dir)}
+const say=text=>{building.note={text,left:VIEW.buildMode.noteSeconds}};
+
+/* The square under a point on the screen, or null when that is the sky. */
+const rayFrom=new THREE.Vector3(),rayTo=new THREE.Vector3();
+function squareUnder({x,y}){
+  const{camera,width,height}=view,r=RUSTY.radius+4;
+  rayFrom.setFromMatrixPosition(camera.matrixWorld);rayTo.set(x/width*2-1,1-y/height*2,.5).unproject(camera).sub(rayFrom).normalize();
+  const along=rayFrom.dot(rayTo),inside=along*along-rayFrom.lengthSq()+r*r;if(inside<0)return null;
+  const far=-along-Math.sqrt(inside);if(far<0)return null;
+  return squareAt(DATA,rayTo.multiplyScalar(far).add(rayFrom).normalize().toArray());
+}
+
+/* What pressing here would do: {pieces, plates, ok, text}. Worked out again only when something changed, or now and then. */
+let planned={key:'',left:0,plan:null};
+function buildPlan(dt){
+  const{kind,dir,turn,square,press}=building,{built,cubes}=G.save,from=press?.from??square,key=[kind,dir,turn,square,from].join();
+  planned.left-=dt;
+  if(planned.key===key&&planned.built===built&&planned.left>0)return planned.plan;
+  planned={key,built,left:.3,plan:square===null||from===null?null:planFor(kind,from,square,{dir,turn},cubes)};
+  return planned.plan;
+}
+function planFor(kind,from,square,way){
+  const{built}=G.save,{bySquare}=factoryNet(DATA,built),here=bySquare.get(square);
+  if(kind===null)return here===undefined?null:{pieces:[],plates:[square],ok:true,text:aboutPiece(here)};
+  if(kind==='remove'){
+    const gone=squarePath(DATA,from,square).filter(s=>bySquare.has(s)),back=gone.reduce((sum,s)=>sum+AUTO.pieces[built[bySquare.get(s)].kind].cost,0);
+    return{pieces:[],plates:gone.length?gone:[square],gone,ok:!gone.length,text:gone.length?'Remove '+(gone.length>1?gone.length+' pieces':AUTO.pieces[built[bySquare.get(square)]?.kind]?.name??'1 piece')+' and get '+back+' cubes back':'Tap what you want to take away. Drag to take away more'};
+  }
+  if(kind==='belt'){
+    const{pieces,cost,problem}=planBelt(DATA,G,from,square,way);
+    return{pieces,plates:pieces.map(p=>p.square),ok:!problem,problem,text:problem?PROBLEMS[problem]:pieces.length+(pieces.length===1?' belt: ':' belts: ')+cost+' cubes'};
+  }
+  const problem=buildProblem(DATA,G,kind,square),{cost,uses=0}=AUTO.pieces[kind],{makes,uses:used}=powerOf(DATA,G.save);
+  const pile=kind==='extractor'?pileAround(DATA,G,squarePlace(DATA,square)).length:0;
+  return{pieces:[{kind,square,dir:way.dir}],plates:[square],reach:kind==='extractor'?square:undefined,ok:!problem,problem,
+    text:problem?PROBLEMS[problem]:used+uses>makes?'Careful: this needs '+(used+uses-makes)+' more power than you make, and trips it':cost+' cubes'+(pile?', with '+pile+' pieces in reach':uses?', uses '+uses+' power':', makes '+AUTO.pieces[kind].makes+' power')};
+}
+function aboutPiece(i){
+  const{kind}=G.save.built[i],{in:came,out}=itemsPerMinute(DATA,G,i),{makes}=AUTO.pieces[kind];
+  return AUTO.pieces[kind].name+': '+WHY[statusOf(DATA,G,i).why]+(makes?', '+makes:kind==='compactor'?', '+perMin(came)+' in and '+perMin(out)+' cubes a minute':', '+perMin(out)+' a minute');
+}
+
+/* Lets go over a square: build or remove what the preview shows. */
+function buildHere(){
+  const{kind,square,press,dir,turn}=building,from=press?.from??null;building.press=null;
+  if(square===null||from===null)return;
+  planned.left=0;
+  if(kind===null){const plan=planFor(null,from,square);if(plan)say(plan.text);return}
+  const at=squarePlace(DATA,square),before=G.save.cubes;
+  if(kind==='remove'){
+    const{gone,text}=planFor('remove',from,square);if(!gone.length){say(text);return}
+    for(const s of gone)G=removePiece(DATA,G,s)?.game??G;
+  }else{
+    const made=kind==='belt'?layBelt(DATA,G,from,square,{dir,turn}):buildPiece(DATA,G,kind,square,dir);
+    if(!made){say(planFor(kind,from,square,{dir,turn}).text);return}
+    G=made;
+  }
+  const change=G.save.cubes-before;
+  pop(at,(change>0?'+':'')+change,change>0?'#f2b632':'#f6f0e1');burst(at,'#c9b79a',8);hud();showFactoryButtons();renderTools();save();
+}
+
+/* fingers and mouse, from src/input3d.js */
+const overStick=e=>{const r=$('stick').getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<r.width/2+14};
+function pointAt(e){const r=$('cv3').getBoundingClientRect();building.point={x:e.clientX-r.left,y:e.clientY-r.top};building.square=squareUnder(building.point)}
+function buildDown(e){
+  const b=building;e.preventDefault?.();$('cv3').setPointerCapture(e.pointerId);
+  if(e.pointerType==='mouse'){
+    if(e.button===2)b.turning={x:e.clientX,y:e.clientY,far:0};
+    if(e.button!==0)return;
+  }else if(!stick&&!b.press&&!b.two&&overStick(e)){stick=newFinger(e,{move:{x:0,y:0}});return}
+  else if(b.two)return;
+  else if(b.press){b.two=[b.press.finger,newFinger(e)];b.press=b.point=b.square=null;return} // a second finger means looking, not building
+  pointAt(e);b.press={id:e.pointerId,from:b.square,finger:newFinger(e)};
+}
+function buildMove(e){
+  const b=building;
+  if(stick&&e.pointerId===stick.id){stick.move=moveFromDrag(e.clientX-stick.ox,e.clientY-stick.oy,FEEL.joystickRadius);return}
+  const finger=b.two?.find(f=>f.id===e.pointerId);
+  if(finger){
+    const[one,two]=b.two,gap=()=>Math.hypot(one.x-two.x,one.y-two.y),before=gap(),dx=e.clientX-finger.x,dy=e.clientY-finger.y;
+    finger.x=e.clientX;finger.y=e.clientY;lookBy(dx/2,dy/2,VIEW.touchRadiansPerPixel);zoomBy(before?pinchZoom(DATA,gap()/before):0);return;
+  }
+  if(e.pointerType==='mouse'){
+    if(b.turning){const dx=e.clientX-b.turning.x,dy=e.clientY-b.turning.y;lookBy(dx,dy,VIEW.mouseRadiansPerPixel*1.6);b.turning={x:e.clientX,y:e.clientY,far:b.turning.far+Math.hypot(dx,dy)}}
+    if(b.press&&e.buttons&2)b.press=null; // right click while drawing a belt
+    pointAt(e);
+  }else if(b.press?.id===e.pointerId){b.press.finger.x=e.clientX;b.press.finger.y=e.clientY;pointAt(e)}
+}
+function buildUp(e){
+  const b=building,touch=e.pointerType!=='mouse';
+  if(stick&&e.pointerId===stick.id){stick=null;return}
+  if(b.two?.some(f=>f.id===e.pointerId)){b.two=null;return}
+  if(b.turning){const{far}=b.turning;b.turning=null;if(far<6&&e.type!=='pointercancel')cancelBuild();return}
+  if(b.press?.id===e.pointerId){if(e.type==='pointercancel')b.press=null;else{pointAt(e);buildHere()}}
+  if(touch&&building)building.point=building.square=null;
+}
+
+/* the bar at the bottom */
+let toolsShown='';
+function renderTools(){
+  const{kind}=building,{cubes}=G.save,shown=BUILD_KEYS.map(id=>(kind===id)+','+(id==='remove'||cubes>=AUTO.pieces[id].cost)).join();
+  if(shown===toolsShown)return;toolsShown=shown; // a button that is replaced under a finger would miss the tap
+  $('tools').innerHTML=BUILD_KEYS.map(id=>{
+    const piece=AUTO.pieces[id];
+    return'<button type="button" data-tool="'+id+'" aria-pressed="'+(kind===id)+'" class="tool'+(kind===id?' on':'')+(piece&&cubes<piece.cost?' poor':'')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TOOL_ICONS[id]+'</svg>'+(piece?.name??'Remove')+'<small>'+(piece?piece.cost:'full refund')+'</small></button>';
+  }).join('');
+}
+$('tools').addEventListener('click',e=>{const tool=e.target.closest('button')?.dataset.tool;if(tool)pickTool(tool)});
+$('rotateBuild').addEventListener('pointerdown',e=>{e.preventDefault?.();rotateBuild()}); // also for a second finger, while the first draws a belt
+$('rotateBuild').addEventListener('click',e=>{if(!e.detail)rotateBuild()}); // from the keyboard
+$('cancelBuild').onclick=cancelBuild;
+$('doneBuild').onclick=closeBuild;
+$('buildBtn').onclick=openBuild;
+
+const TOOL_HELP={
+  extractor:['Point at a big pile and click','Tap a big pile. The arrow shows where junk comes out'],belt:['Hold and drag from the extractor to the compactor','Drag from the extractor to the compactor'],
+  compactor:['Click a clear spot for it','Tap a clear spot for it'],windmill:['Click a clear spot for it','Tap a clear spot for it'],remove:['Click what you want to take away, or drag','Tap what you want to take away, or drag'],
+};
+function buildText(plan){
+  const{kind,note,square}=building,touch=document.body.classList.contains('touch')?1:0;
+  if(note)return note.text;
+  if(plan)return plan.text;
+  return kind?TOOL_HELP[kind][touch]:['Pick something to build. Right button: look around. Esc: done','Pick something to build. Two fingers: look around and zoom'][touch];
+}
+function drawBuild(dt){
+  if(!building)return;
+  if(making||!unlocked()){closeBuild();return}
+  const b=building;
+  if(b.note&&(b.note.left-=dt)<0)b.note=null;
+  if(b.point)b.square=squareUnder(b.point); // the player may be walking
+  const plan=buildPlan(dt),{makes,uses}=powerOf(DATA,G.save);
+  drawGhost(plan,b.square??(b.kind&&!b.point?squareAt(DATA,G.player.at):null));
+  renderTools();
+  setText('buildText',buildText(plan));setClass('buildText','bad',plan?.problem&&!b.note);
+  setText('buildPower','Power '+uses+' / '+makes);setClass('buildPower','bad',uses>makes||G.save.tripped);
+  const turns=b.kind==='extractor'||b.kind==='belt';$('rotateBuild').disabled=!turns;$('cancelBuild').disabled=!b.kind;
+  // The arrow on the button points the way the piece would, as seen on the screen.
+  const ahead=fromPlayer(squarePlace(DATA,nextSquare(DATA,b.square??squareAt(DATA,G.player.at),b.dir))),here=fromPlayer(squarePlace(DATA,b.square??squareAt(DATA,G.player.at)));
+  $('rotateArrow').style.transform='rotate('+(Math.atan2(ahead.y-here.y,ahead.x-here.x)-look.yaw).toFixed(2)+'rad)';
+}
+
 /* ===== src/input3d.js ===== */
 /* 3D controls. Mouse, keys and touch end up as the same three things:
    where the player looks, one move, how far the camera zooms, and whether to collect. */
@@ -2437,7 +3327,7 @@ let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let collectHeld=false,collectTap=false,collectWait=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['creator','intro','shop','saves','win'];
+const MENUS=['creator','intro','shop','production','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
@@ -2448,7 +3338,7 @@ const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:move
 /* The save keeps whole zoom steps. zoomExact adds up smaller ones. */
 function zoomBy(change){
   if(Math.round(zoomExact)!==G.save.zoom)zoomExact=G.save.zoom;
-  zoomExact=limitZoom(zoomExact+change);
+  zoomExact=Math.max(building?VIEW.buildMode.nearestZoom:0,limitZoom(zoomExact+change));
   const zoom=Math.round(zoomExact);if(zoom!==G.save.zoom)G={...G,save:{...G.save,zoom}};
 }
 /* Holding + or - goes on zooming after a moment. */
@@ -2461,7 +3351,7 @@ function holdZoom(dt){
 function wantsCollect(dt){
   collectWait-=dt;
   const now=collectTap||collectHeld&&collectWait<=0;collectTap=false;
-  if(!now||menuOpen())return false;
+  if(!now||menuOpen()||building)return false;
   collectWait=VIEW.collectEverySeconds;return true;
 }
 function holdCollect(on){collectHeld=on;if(on)collectTap=true;$('collectBtn').classList.toggle('on',on)}
@@ -2505,6 +3395,7 @@ function startInput3d(){
   document.body.classList.toggle('touch',matchMedia('(pointer: coarse)').matches);showControls();
 
   cv3.addEventListener('pointerdown',e=>{
+    if(building){buildDown(e);return}
     if(e.pointerType==='mouse'){
       if(e.button!==0)return;
       if(captured||dragToLook())holdCollect(true);
@@ -2524,6 +3415,7 @@ function startInput3d(){
     else if(e.pointerType!=='mouse'&&!lookFinger.button)startPinch(lookFinger,newFinger(e));
   });
   const drag=e=>{
+    if(building){buildMove(e);return}
     const pinching=pinch?.find(f=>f.id===e.pointerId);
     if(pinching){
       const before=fingersApart();pinching.x=e.clientX;pinching.y=e.clientY;
@@ -2537,6 +3429,7 @@ function startInput3d(){
     }
   };
   const lift=e=>{
+    if(building){buildUp(e);return}
     // The finger that stays after a pinch looks around.
     if(pinch?.some(f=>f.id===e.pointerId)){lookFinger=pinch.find(f=>f.id!==e.pointerId);pinch=null;return}
     if(stick&&e.pointerId===stick.id)stick=null;
@@ -2575,7 +3468,7 @@ function startInput3d(){
   document.addEventListener('pointerlockerror',()=>{captureFailed=true;showControls()});
   // Pressing Start cleaning, or closing a menu that freed the mouse, captures it again.
   document.addEventListener('click',e=>{
-    if(e.pointerType==='touch'||document.body.classList.contains('touch')||menuOpen())return;
+    if(e.pointerType==='touch'||document.body.classList.contains('touch')||menuOpen()||building)return;
     if(captureAgain||e.target.id==='go'){captureAgain=false;captureMouse()}
   });
   addEventListener('pointerdown',e=>usingTouch(e.pointerType!=='mouse'),true);
@@ -2584,8 +3477,16 @@ function startInput3d(){
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key==='e')interact();
+    if(key==='b'){if(building)closeBuild();else openBuild()}
+    if(key==='p'&&unlocked()){if($('production').classList.contains('on'))closeProduction();else if(!menuOpen())openProduction()}
+    if(building&&!menuOpen()){
+      if(key==='r')rotateBuild();
+      if(key==='x'||key==='delete')pickTool('remove');
+      const tool=BUILD_KEYS[+key-1];if(tool)pickTool(tool);
+      if(key==='escape'){cancelBuild();return}
+    }
     if(key==='escape'&&making){if(!making.first)closeCreator();return}
-    if(key==='escape'&&!captured){const open=['saves','shop','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&!captured){const open=['saves','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 
@@ -2606,6 +3507,7 @@ function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
   const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
   for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
@@ -2644,11 +3546,7 @@ function draw3d(dt){
   drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  fillAllNear(p,cam.at.y);
-
-  view.poles.count=view.blades.count=S.wind;
-  for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
-  view.blades.instanceMatrix.needsUpdate=true;
+  drawBlades();drawFactory(dt);fillAllNear(p,cam.at.y);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
@@ -2660,6 +3558,11 @@ function draw3d(dt){
 
   renderer.render(scene,camera);
   drawPops();drawHud3d(dt);
+}
+function drawBlades(){
+  const{save:S,time}=G;
+  for(let i=0;i<S.wind;i++)view.blades.setMatrixAt(i,spot(16,130,0,0).multiply(bladeTurn.makeRotationX(time*3+i)).premultiply(frameOnPlanet(frameAt(MILLS[i]))));
+  view.blades.instanceMatrix.needsUpdate=true;
 }
 const bladeTurn=new THREE.Matrix4(),bitColor=new THREE.Color(),popAt=new THREE.Vector3();
 /* a place in `here`, as a place on the screen from -1 to 1 */

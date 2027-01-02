@@ -63,6 +63,7 @@ function save(){const d=packSave(G);try{localStorage.setItem('junk-golem-v1',JSO
 
 /* put a save into the running game */
 function applySave(d){
+  closeBuild();
   G=loadSave(DATA,G,d);G={...G,save:{...G.save,zoom:Math.round(limitZoom(G.save.zoom))}};
-  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();renderShop();
+  rain=0;lookAhead();G={...G,region:regionAt(DATA,G.player.at)};hud();showFactoryButtons();renderShop();
 }

@@ -1,3 +1,4 @@
+import { earn } from './earning.js';
 import { BASE_FRAME, distanceBetween } from './planet.js';
 
 /* SQUISH: junk becomes cubes. */
@@ -12,7 +13,7 @@ export function squishAtBase(data, game) {
   if (!onPad || !(save.cargo > 0)) return { game, events: [] };
   const cubes = squishPayout(data, save, save.cargo);
   return {
-    game: { ...game, save: { ...save, cubes: save.cubes + cubes, cargo: 0, slots: 0 } },
+    game: earn({ ...game, save: { ...save, cargo: 0, slots: 0 } }, 'hand', cubes),
     events: [{ type: 'squished', cubes }],
   };
 }
