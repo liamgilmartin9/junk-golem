@@ -13,15 +13,20 @@ First you make your astronaut. Rusty's own people join the choices once you have
 | Look | Click the game, then move the mouse | Drag on the right side |
 | Zoom | Mouse wheel, or + and − | Pinch, or + and − |
 | Move | W A S D or arrow keys | Joystick on the left side |
-| Collect | Left click, or hold it | Collect button, or hold it |
+| Sweep up junk | Hold the left button or Space | Hold the Sweep button |
+| Take one piece | Click | Tap the Sweep button |
 | Shop | E at your base, or the Shop button | Shop button |
 | Build | B, or the Build button | Build button |
 | Production | P, or the Production button | Production button |
 | Free the mouse, close a menu | Esc | |
 
-- Walk into junk, or face it and collect. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the astronaut's eyes and aim the crosshair yourself.
+- Hold to sweep: junk in front of you slides in and flies into your backpack. Better Scoops sweep wider, farther and faster.
+- When your backpack is full, your golem crunches the load into a cube on your back. You can carry 3 cubes and one more full load.
+- Each region is made of small patches. Clear one and grass grows back. The last pieces of a patch glow.
+- You can also just walk into junk, or face a piece and click. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the astronaut's eyes and aim the crosshair yourself.
 - Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
 - Spend cubes in the Shop on upgrades. At your base, the Shop also lets you change your astronaut and restyle your golem, for free.
+- Settings, at the bottom of the Shop, has screen shake, sound volume and reduced motion. On an iPhone, switch silent mode off to hear the sounds.
 - From the third region on you can build machines that do the digging (see below).
 - Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each Scoop level opens the next one.
 - The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
@@ -30,7 +35,7 @@ First you make your astronaut. Rusty's own people join the choices once you have
 
 Your gear (you keep it on every planet):
 
-- Scoop: 400, 3400, 9000, 42000 cubes. Opens bigger junk and the next region.
+- Scoop: 400, 3400, 9000, 42000 cubes. Sweeps wider and faster, and opens bigger junk and the next region.
 - Backpack: 11 levels, from 40 to 110000. Carry more.
 - Boots: 5 levels, from 80 to 80000. Walk faster.
 - Squisher: 11 levels, from 160 to 130000. More cubes per load.
@@ -48,9 +53,9 @@ Rusty only:
 - Windmill: 4000, 15000, 30000. Free cubes over time, and a little power for your machines.
 - Magnet Arm: 11000. Pulls nearby metal junk.
 
-Cleaning all of Rusty by hand takes about 14 hours for now, because the round planet has longer walks and prices are not balanced for them yet. The goal is 6 to 8. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
+Cleaning all of Rusty by hand takes about 4 to 5 hours for now, because prices are not balanced yet for the cubes your golem crunches. The goal is 6 to 8. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
 
-With a well-built factory it takes about 3 to 4 hours.
+With a well-built factory it takes about 1.5 hours.
 
 ## Machines
 

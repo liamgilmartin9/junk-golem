@@ -2,8 +2,8 @@
 /* names and costs come from data/upgrades.json */
 const items=[
   {g:'Your gear (you keep it on every planet)'},
-  {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Pick up '+TIERNAME[l+1]+(REGIONS.find(r=>r.needsScoop===l+1)?', and opens '+REGIONS.find(r=>r.needsScoop===l+1).name:''):'Picks up everything'},
-  {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap():'Carries '+cap()},
+  {id:'scoop',desc:l=>l<topLevel(DATA,'scoop')?'Sweep wider and faster, and pick up '+TIERNAME[l+1]+(REGIONS.find(r=>r.needsScoop===l+1)?', and opens '+REGIONS.find(r=>r.needsScoop===l+1).name:''):'Picks up everything'},
+  {id:'belly',desc:l=>l<topLevel(DATA,'belly')?'Carry '+UP.belly.capacity[l+1]+' space instead of '+cap()+', and crunch bigger cubes':'Carries '+cap()},
   {id:'wheels',desc:()=>'Walk faster, so trips take less time'},
   {id:'squish',desc:l=>l<topLevel(DATA,'squish')?'Every load makes '+UP.squish.multiplier[l+1]+' times its worth, not '+UP.squish.multiplier[l]:'Every load makes '+UP.squish.multiplier[l]+' times its worth'},
   {g:'Your Junk Golem (comes along to every planet)'},
@@ -42,7 +42,7 @@ $('reset').onclick=()=>{
   if(!resetArm){resetArm=1;$('reset').textContent='Tap again to start over';setTimeout(()=>{resetArm=0;$('reset').textContent='Start over'},FEEL.startOverConfirmSeconds*1000);return}
   keepBackup('starting over');closeBuild();
   const {zoom}=G.save;G=startOver(DATA,G);G={...G,save:{...G.save,zoom}};lookAhead(); // the zoom is how you like to play, not progress
-  showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
+  resetPatches();showFactoryButtons();hud();renderShop();save();$('shop').classList.remove('on');toast('Fresh start on Rusty');creatorIfNew();resetArm=0;$('reset').textContent='Start over';
 };
 $('go').onclick=()=>{G={...G,save:{...G.save,seen:1}};$('intro').classList.remove('on');save()};
 $('keep').onclick=()=>$('win').classList.remove('on');

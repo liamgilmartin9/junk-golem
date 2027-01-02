@@ -68,8 +68,9 @@ function fakeElement(id) {
  *   touch: true for a phone
  *   graphicsWork: false for a browser that can't show 3D
  *   captureWorks: false for a page that is not allowed to capture the mouse
+ *   sound: true for a browser with (pretend) sound. `sounds` then counts what was made.
  */
-export function loadGame({ save, backup, hot, storageWorks = true, clipboardWorks = true, address = '', touch = false, graphicsWork = true, captureWorks = true } = {}) {
+export function loadGame({ save, backup, hot, storageWorks = true, clipboardWorks = true, address = '', touch = false, graphicsWork = true, captureWorks = true, sound = false } = {}) {
   const storage = new Map();
   if (save !== undefined) storage.set(SAVE_KEY, typeof save === 'string' ? save : JSON.stringify(save));
 
@@ -124,6 +125,16 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     location: { search: address },
     matchMedia: () => ({ matches: touch }),
     THREE: { ...THREE, WebGLRenderer: graphicsWork ? PretendRenderer : class { constructor() { throw new Error('no WebGL'); } } },
+  };
+  const sounds = { contexts: 0, played: 0 };
+  if (sound) page.AudioContext = class {
+    constructor() {
+      sounds.contexts++;
+      const param = { setValueAtTime() {}, exponentialRampToValueAtTime() {}, setTargetAtTime() {} };
+      const part = () => ({ gain: { ...param }, frequency: { ...param }, Q: {}, connect() {}, start() { sounds.played++; }, stop() {} });
+      for (const kind of ['Gain', 'DynamicsCompressor', 'Oscillator', 'BufferSource', 'BiquadFilter']) this['create' + kind] = part;
+      Object.assign(this, { state: 'running', currentTime: 0, sampleRate: 100, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }) });
+    }
   };
   page.window = page;
   if (hot) page.claude = { hot: { data: hot, snapshot: fn => { snapshot = fn; } } };
@@ -218,6 +229,11 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     fieldText: id => els[id].value,
     isDisabled: id => Boolean(els[id].disabled),
     stored: () => JSON.parse(storage.get(SAVE_KEY) ?? 'null'),
+    sounds,
+    /** Move a slider in the settings. */
+    change(id, { value }) { els[id].value = value; els[id].oninput?.(); els[id].onchange?.(); },
+    tick(id, on) { els[id].checked = on; els[id].onchange(); },
+    storedFeel: () => JSON.parse(storage.get('junk-golem-feel') ?? 'null'),
     snapshot: () => JSON.parse(JSON.stringify(snapshot())),
   };
 }
@@ -250,7 +266,7 @@ export function before(at, distance) {
   return savedPlace(placeFrom(DATA, frame, -ship.x / d * distance, -ship.y / d * distance));
 }
 /** The same save as it was in format 4, when there were helper bots and no looks. */
-export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, built, carried, tripped, ...save }, helpers = 0) { return { ...save, helpers }; }
+export function inFormat4({ golemTier, golemCarry, golemSpeed, golemCargo, golemPieces, made, look, golemLook, built, carried, tripped, crunched, ...save }, helpers = 0) { return { ...save, helpers }; }
 /** Right on top of a place. */
 export const on = at => savedPlace(at);
 
@@ -261,6 +277,6 @@ export function makeSave({ left = layout.keys(), ...changes } = {}) {
     cubes: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golemTier: 0, golemCarry: 0, golemSpeed: 0, wind: 0, magnet: 0,
     golemCargo: 0, golemPieces: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
     cargo: 0, slots: 0, alive: layout.map((_, i) => (keep.has(i) ? '1' : '0')).join(''),
-    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], tripped: 0, ...changes,
+    ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], tripped: 0, crunched: [], ...changes,
   };
 }

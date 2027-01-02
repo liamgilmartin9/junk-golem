@@ -104,5 +104,5 @@ function drawGolem(dt){
   const goal=Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
   mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
   mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
-  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[S.golemSpeed],loaded:S.golemPieces,grab:Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5),blink:blinkAt(time),time});
+  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[S.golemSpeed],loaded:S.golemPieces,grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
 }

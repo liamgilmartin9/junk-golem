@@ -61,6 +61,7 @@ In the game's text, "golem" now always means this companion, never the player.
 - A cute, boxy robot built from junk. It follows the player from the start of the game (proposed: free, with its weakest parts).
 - By itself it picks up small junk near the player, carries it in its belly bin, and takes it to the SQUISH pad when the bin is full or nothing is left nearby. It earns the Squisher multiplier.
 - It never takes junk the player's own Scoop can't lift, never goes into a closed region, and leaves alone what is right next to the player (proposed).
+- **Pack crunch:** when the player's Backpack is full, the golem crunches the load into one small cube on the player's back, and the Backpack is empty again. The player carries at most 3 cubes (`data/cleaning.json`). Only with 3 cubes and a full Backpack is there no more room. Cubes keep the value of their junk, and the Squisher multiplier is paid at the pad. It works wherever the golem is (proposed).
 - It goes on with its pile while the player walks home, and catches up when there is nothing to do, so it is never left behind (proposed).
 - It walks around rocks. If it still gets stuck, it climbs over after a moment. Small junk in its way it simply drives over.
 - It is the first step of automation. Later automation builds on it (see Automation).
@@ -71,7 +72,7 @@ Numbers for how it moves and works are in `data/bots.json`.
 
 ## Core loop
 
-**Moment to moment:** dig into junk with a tool → uncover the ground and ruins beneath → fill the Backpack, while the golem fetches small junk → return to the SQUISH pad → junk becomes cubes, and cubes stack into towers near base → samples go to the lab/greenhouse → spend cubes in the Shop.
+**Moment to moment:** dig into junk with a tool → uncover the ground and ruins beneath → fill the Backpack, while the golem fetches small junk → the golem crunches each full load into a cube to carry → return to the SQUISH pad → junk becomes cubes, and cubes stack into towers near base → samples go to the lab/greenhouse → spend cubes in the Shop.
 
 **Per planet:** start with your own hands → earn a tool strong enough to open the next region → after about 2 hours, start building automation → work around the planet to its far side → clear 100% of the junk, uncover the whole surface, and regrow every required species → rain falls and the planet is fully restored → build on it and travel to the next planet.
 
@@ -122,18 +123,20 @@ All of these numbers go in `data/` and are tuned with a run simulator that plays
 
 The current build (the round planet, with the golem helping from the start), as measured by the simulator. The player in it is made up, so real times will differ:
 
-| Player | Whole planet | Before the golem (milestone B) | Scoop levels 1, 2, 3, 4 at |
-| --- | --- | --- | --- |
-| By hand, brisk | 13:50 | 14:01 | 0:10, 1:06, 2:46, 4:11 |
-| By hand, in no hurry | 16:30 | 16:54 | 0:14, 1:22, 3:22, 5:05 |
-| By hand, always buys the cheapest thing | 13:53 | 14:06 | 0:10, 1:38, 3:38, 5:49 |
-| With golem upgrades and windmills | 12:40 | 12:35 | 0:10, 1:06, 2:56, 4:43 |
-| With a well-built factory from the third region on | 3:11 | not there yet | 0:10, 1:06, 2:05, 2:11 |
+| Player | Now: sweep and 3 crunched cubes | Sweep, without crunch | Before both | Scoop levels 1, 2, 3, 4 now at |
+| --- | --- | --- | --- | --- |
+| By hand, brisk | 3:58 | 13:25 | 13:50 | 0:05, 0:24, 0:48, 1:13 |
+| By hand, in no hurry | 4:47 | 15:52 | 16:30 | 0:08, 0:32, 1:06, 1:35 |
+| By hand, always buys the cheapest thing | 3:59 | 13:26 | 13:53 | 0:05, 0:35, 1:07, 1:43 |
+| With golem upgrades and windmills | 3:58 | 12:11 | 12:40 | 0:05, 0:24, 0:55, 1:27 |
+| With a well-built factory from the third region on | 1:30 | 3:06 | 3:11 | 0:05, 0:24, 0:52, 0:59 |
 
-- **The factory run:** it starts about 1:45 after the start, builds three extractors, a short belt, a compactor and windmills at every big pile, and takes them down for the full refund when the pile is empty. Machines dig more than half of the junk. It builds quickly and without mistakes, so a real player will be slower. Once the first machines pay off, the last two Scoops and three regions follow within half an hour, which may feel too quick (to tune with build 2).
+- **Crunch is now the biggest pacing number.** With a limit of 1 cube the brisk player takes 7:13, with 2 cubes 4:59, and with 3 cubes 3:58. Only 1 cube lands in the 6–8 hour target with today's prices. The limit stays 3 until the owner decides or the balance build changes prices.
+
+- **The factory run:** it starts about 0:35 after the start (1:45 before crunch), builds three extractors, a short belt, a compactor and windmills at every big pile, and takes them down for the full refund when the pile is empty. Machines dig more than half of the junk. It builds quickly and without mistakes, so a real player will be slower. Once the first machines pay off, the last two Scoops and three regions follow within half an hour, which may feel too quick (to tune with build 2).
 - "By hand" here still has the golem with its free starting parts, carrying 2 cans at a time.
-- The first upgrade comes after about half a minute. For the brisk player, the longest waits for a reward are about 5, 27, and 83 minutes, well over the proposed 5, 10, and 20.
-- **Known weakness: twice as slow as the target.** The junk, prices, and tools did not change, but the walks home are much longer: about 1,000 trips, and Junk Mountain alone takes about 6 hours. Balance is its own build. Until then a test keeps the 6–8 hour target on its to-do list. New tools and automation should replace walking with digging.
+- The first upgrade comes after about half a minute. For the brisk player, the longest waits for a reward are about 4, 12, and 24 minutes, close to the proposed 5, 10, and 20.
+- **Known weakness: faster than the target.** The walks on the round planet made it twice as slow. Crunched cubes cut about 1,000 trips home to about 280, which overshoots to about 4 hours. Golem upgrades and windmills hardly save time any more, because the player carries so much. Prices did not change. Balance is its own build. Until then a test keeps the 6–8 hour target on its to-do list.
 - **Never stuck (proposed):** junk does not come back, so cubes could run out for good. The Shop does not sell an extra if that would leave too few cubes for the upgrade that opens the next junk, and says what to save up for. Each region's junk always pays for that upgrade.
 
 ## Life samples
@@ -179,7 +182,7 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Move | WASD (arrow keys also work) |
 | Turn the camera | Mouse (click the game to capture the mouse) |
 | Zoom | Mouse wheel, or the on-screen + and - buttons |
-| Use tool | Left click or hold left click |
+| Use tool | Click takes one piece. Hold the left button or Space to sweep |
 | Swap tools | Number keys 1–9 |
 | Build | B or the Build button. Click to place, drag for belts, R to turn, right click or Esc to go back a step. 1 to 4 pick a piece, 5 or X removes. Hold the right button to look around |
 | Production screen | P or the Production button |
@@ -192,7 +195,7 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Move | Left-side joystick |
 | Turn the camera | Drag on the right side of the screen |
 | Zoom | Pinch with two fingers, or the on-screen + and - buttons |
-| Use tool | Tap or hold Use |
+| Use tool | Sweep button: tap takes one piece, hold sweeps |
 | Swap tools | Tool buttons or a previous/next tool button |
 | Interact, enter/exit digger | Context button that appears when near something usable |
 | Empty, shop, log, pause | On-screen buttons |
@@ -202,6 +205,7 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 
 - **Camera:** it orbits behind and slightly above the astronaut, who turns to face where they move. Zoom goes from close over the shoulder to far enough to see the area around them and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the astronaut walks around and never flips. All the way in switches smoothly to first person and hides the astronaut's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the astronaut, the camera moves in, and tips up over high junk, so they stay visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
 - **Aiming:** zoomed out, using a tool takes the junk in front of the astronaut within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
+- **Sweeping:** holding pulls in the junk inside a fan in front of the astronaut. With a mouse the fan points where the camera looks. On a phone, walking steers it. Standing still it also follows the camera, or turns to the nearest junk if there is none that way (proposed).
 - Support moving, looking, and using a tool at the same time on touch.
 - Every touch button is at least 44×44 px. Keep controls inside the iPhone safe area. Support portrait and landscape.
 - Walking onto the SQUISH pad empties the Backpack automatically, as in the prototype.
@@ -226,14 +230,15 @@ Tool ladder. Earlier tools stay usable. **Tool power** is the number that opens 
 
 | Power | Tool | What it does | Opens |
 | --- | --- | --- | --- |
-| 1 | Your own hands | Pick up cans one at a time | Rust Flats |
-| 2 | Scoop | Scoops a wider patch, including boxes | Tire Swamp |
+| 1 | Your own hands | Pick up cans one at a time, or sweep in a few at a time | Rust Flats |
+| 2 | Scoop | Sweeps wider, farther and faster, and takes boxes | Tire Swamp |
 | 3 | Scoop level 2 | Lifts tires and bikes. Later Scoop levels scoop wider and faster | Scrap Canyon |
 | 4 | Compactor arm | Grabs big junk such as cars and crushes it smaller, so it takes less Backpack space (proposed); the load swings with its weight | Car Graveyard |
 | 5 | Junk blaster | Breaks packed piles and chunks into loose junk; has a cooldown | Junk Mountain, outer slopes |
 | 6 | Vacuum | Sucks up loose junk in a stream and builds heat; stops to cool when overheated. Upgrade suction, cooling, and tank separately | Junk Mountain, middle layer of deep, fine scrap |
 | 7 | Rideable diggers | Vehicles that clear huge amounts quickly and cut the hardest-packed junk | Junk Mountain, core |
 
+- **Sweep** is not the Vacuum, which stays a later tool. It works with bare hands, and each Scoop level is clearly wider, longer and faster, and takes more pieces at once (`data/cleaning.json`). The Magnet Arm stays useful: it pulls metal from all around, without holding anything.
 - Tool prices: TBD, tune in data to fit the timeline in Pacing.
 - Diggers: a small digger comes first and a big one later (proposed). Names, sizes, and upgrades: TBD.
 - The arm replaces the old rule that Scoop levels 3 and 4 alone unlock cars and chunks (proposed).
@@ -408,15 +413,17 @@ Avoid:
 
 ## Game feel and juice
 
-- **Pickup:** junk pops toward the hand with a small dust puff and a floating +value. Heavy grabs use a short hit-stop of about 40–80 ms; input stays responsive.
+- **Pickup:** junk squashes, stretches and flies into the Backpack, which bounces, with a small dust puff, a tiny camera nudge and a floating +value that adds up during quick pickups. Every quick pickup in a row sounds a bit higher, until a short pause. Heavy grabs use a short hit-stop of about 40–80 ms; input stays responsive.
 - **SQUISH:** the pad slams down, junk squashes flat and stretches into a cube, the cube bounces onto the tower. The cube counter ticks upward.
 - **Unlocks and samples:** a brighter pop and a short chime for samples, more special for rare ones; regrown plants sprout with a small overshoot.
+- **Patches:** each region is split into 30 small patches, built around where the junk lies (`data/cleaning.json`). The last 3 pieces of a patch glow in scanner blue. Clearing it plays a chime, a ring runs over the ground, grass comes up, and a message says "Patch cleared, Tire Swamp 34%". Junk the golem or machines take counts too. Patches follow from the junk that is left, so they are not in the save.
+- **Before and after:** where junk is gone the ground shows soil, and a clear patch turns green. The whole region also goes from rust through soil to green, its haze gets thinner, and its sky goes from dusty orange through cream to blue. Colors are in `data/view3d.json`.
 - **Uncovering:** the last junk slides off a ruin with a soft rumble and a puff of dust; a log fragment gets its own quiet chime (proposed).
 - **Automation:** belts tick along, bales thump, and a smooth-running line sounds steady while a jammed one sputters (proposed).
 - **Regions and restoration:** a cleared region bursts into green sprouts. Full restoration plays the rain and regreening sequence.
 - **Upgrades:** the new tool or part snaps onto the astronaut or golem, with a cheerful eye reaction from the golem.
 - **Sound:** synthesized metallic clinks for cans, heavier thuds for big junk, a crunch and thump for SQUISH, rising ticks for the counter, a whir and warning for vacuum heat. Vary pitch slightly. Layer a sharp hit over a low body. Ambience changes from wind and dust to rain and then creatures.
-- **Settings:** reduce-motion option removes camera shake, head bob, hit-stop, and strong flashes, and replaces big pops with gentle fades. Also include mute and volume, and look sensitivity. Start audio after the first click or tap.
+- **Settings:** reduce-motion option removes camera shake, head bob, hit-stop, and strong flashes, and replaces big pops with gentle fades. Also include mute and volume, and look sensitivity. Start audio after the first click or tap. Today Settings, opened from the Shop, has a Feel part with screen shake, sound volume (0 is mute) and reduced motion, which starts as the device asks. They belong to the device, not the save. Look sensitivity is still to come.
 
 ## Saves
 
@@ -426,6 +433,7 @@ Avoid:
 - Saves keep every cube and upgrade level they own when prices change. Saves from before milestone A, when Rusty had 158 pieces, keep each zone's share of cleared junk. Their upgrades move up to match the longer lists, so a top level stays the top. They get extra cubes if they would be too poor for the next Scoop, and a copy of the old save is kept in the browser under `junk-golem-old-rusty` (proposed). When the longer tool ladder arrives, a save with Scoop level 3 or higher gets the compactor arm, and one with level 4 also gets the blaster, so nobody is locked out of junk they could already collect (proposed). Owned windmills carry into automation (proposed).
 - Save format 5 adds the astronaut's and golem's looks, the golem's levels, and what is in its bin. Helper bots from older saves become golem levels: the first two are grabber levels, the next two belly bin levels, and the last two wheel levels. Each helper is worth exactly the cubes it cost. An old save opens the character creator once, with the starting choices picked.
 - Save format 6 adds the factory: what stands where, the junk on the belts, and whether the power is out. Older saves start without one.
+- Save format 7 adds the crunched cubes on the player's back. Older saves start with none.
 - Starting over keeps the looks as the starting choices in the creator, but a species has to be unlocked again (proposed).
 - Export saves as a file and as copyable text; import either form. Works on iPhone and PC.
 - Keep a backup slot. Save the current progress there before importing, migrating, or starting over, and let the player restore it.
@@ -461,6 +469,12 @@ Avoid:
   - Using too much power trips the whole grid until it is switched back on, instead of slowing everything down.
   - It unlocks with the third region, and not with the compactor arm.
   - Compactors make cubes directly, so a factory can stand at a far pile without a long way home.
+- 2027-01-02: Game feel of cleaning, build 1 of 3:
+  - Hold to sweep, from bare hands on, and better with every Scoop level. A tap still takes one piece.
+  - Pack crunch: the golem turns a full load into a cube to carry, at most 3.
+  - Patches that turn green one by one, with the last pieces glowing. The haze and sky clear up as a region gets cleaner.
+  - Juicier pickups, the first sounds, and a Feel part in the new Settings.
+  - Still to come: build 2, big junk that breaks apart and a full-pack rush. Build 3, a rare golden can and golem reactions.
 
 ## Known bugs
 

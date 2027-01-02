@@ -83,14 +83,14 @@ test('rule: collecting by aiming follows the Scoop and Belly rules', () => {
   const car = JUNK.types.car, look = lookAt(60, 25), top = DATA.upgrades.belly.capacity.length - 1;
   const g = game([piece('car', 60), piece('can', 900)], { scoop: car.tier, belly: top });
   const got = collectAimed(DATA, g, look);
-  assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 60, 0), value: car.value }]);
+  assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 60, 0), value: car.value, kind: 'car' }, { type: 'patchCleared', patch: got.game.junk[0].patch, region: 1, at: g.patches[g.junk[0].patch].at, percent: 50 }]);
   assert.deepEqual([got.game.save.cargo, got.game.save.slots, got.game.junk[0].alive, got.game.junk[1].alive], [car.value, car.space, 0, 1]);
 
   const small = game([piece('car', 60)], { scoop: car.tier - 1, belly: top });
   assert.deepEqual(collectAimed(DATA, small, look), { game: small, events: [{ type: 'scoopTooSmall', tier: car.tier }] });
   assert.equal(whyNot(DATA, small.save, 'car'), 'scoopTooSmall');
 
-  const full = game([piece('car', 60)], { scoop: car.tier, belly: 0, slots: DATA.upgrades.belly.capacity[0] - car.space + 1 });
+  const full = game([piece('car', 60)], { scoop: car.tier, belly: 5, cargo: 9, slots: DATA.upgrades.belly.capacity[5] - car.space + 1, crunched: [9, 9, 9] });
   assert.deepEqual(collectAimed(DATA, full, look), { game: full, events: [{ type: 'bellyFull' }] });
   assert.equal(whyNot(DATA, full.save, 'can'), null, 'a can still fits');
 

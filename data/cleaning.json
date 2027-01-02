@@ -1,0 +1,16 @@
+{
+  "pack": { "cubes": 3 },
+  "sweep": {
+    "holdSeconds": 0.18,
+    "eager": 0.8,
+    "levels": [
+      { "degrees": 60, "range": 85, "speed": 120, "atOnce": 2 },
+      { "degrees": 80, "range": 120, "speed": 190, "atOnce": 4 },
+      { "degrees": 100, "range": 155, "speed": 260, "atOnce": 7 },
+      { "degrees": 120, "range": 195, "speed": 340, "atOnce": 11 },
+      { "degrees": 145, "range": 240, "speed": 430, "atOnce": 16 }
+    ]
+  },
+  "patches": { "perRegion": 30, "lastPieces": 3 },
+  "chain": { "pauseSeconds": 0.8, "pitchSteps": [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24] }
+}

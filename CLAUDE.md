@@ -7,7 +7,7 @@ Read `GAME_SPEC.md` before starting. It is the source of truth for design. If th
 - `npm test`: run all tests with zero dependencies.
 - `npm run test:purity`: scan `src/logic/` and fail if a rule file uses the DOM, storage, timers, the clock, or `Math.random`. `npm test` includes it.
 - `npm run test:break`: plant bugs one at a time in a temporary copy and confirm the tests catch each one. A missed bug fails the run.
-- `npm run simulate`: play whole games with made-up players and report how long progress takes. `npm run simulate -- 5` plays five per player.
+- `npm run simulate`: play whole games with made-up players and report how long progress takes. `npm run simulate -- 5` plays five per player. `--no-crunch` and `--no-sweep` switch those off to compare.
 - `npm run build`: build one playable `index.html` from source and copy it to `dist/`.
 
 `index.html` at the root is built from `src/` and `data/` and committed, so the game opens directly. After changing either folder, run `npm run build` and commit the result; a test fails if it is out of date.

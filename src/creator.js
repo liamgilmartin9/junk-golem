@@ -55,7 +55,6 @@ let studioTurn=-.5,studioDrag=null,studioWait=0;
 $('creator').addEventListener('pointerdown',e=>{if(e.target.id==='creator')studioDrag={id:e.pointerId,x:e.clientX}});
 addEventListener('pointermove',e=>{if(studioDrag?.id===e.pointerId){studioTurn+=(e.clientX-studioDrag.x)*.012;studioDrag.x=e.clientX;studioWait=2}});
 for(const type of['pointerup','pointercancel'])addEventListener(type,e=>{if(studioDrag?.id===e.pointerId)studioDrag=null});
-const CALM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* A small piece of dusty ground with only the figure on it, lit like the planet. It is drawn instead of the planet while the creator is open. */
 function makeStudio(){
@@ -76,7 +75,7 @@ function drawStudio(dt){
     s.mesh.geometry.computeBoundingBox();const {min,max}=s.mesh.geometry.boundingBox; // so tall ears and big tools fit in the picture
     s.high=max.y;s.tall=max.y+14;s.wide=Math.min(s.tall*1.1,2*Math.max(max.x,-min.x,max.z,-min.z)+6);
   }
-  s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!CALM)studioTurn+=dt*.55;
+  s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!feel.calm)studioTurn+=dt*.55;
   s.mesh.rotation.y=studioTurn;
   const walk={far:0,swing:0};
   if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:Math.ceil(UP.golemCarry.pieces[G.save.golemCarry]/2),blink:blinkAt(s.time)});

@@ -14,6 +14,7 @@
   "fogStartsAt": 400,
   "fogEndsAt": 3000,
   "mostHaze": 0.72,
+  "clean": { "soil": "#6e5238", "grass": "#6fae4f", "halfwaySky": "#e0d3b4", "sky": "#a9cfe0", "share": 1, "fogFarther": 1.45, "smoothing": 1.2 },
   "farthestThings": 5200,
   "groundSquares": 40,
   "sharpestPixels": 2,

@@ -11,9 +11,8 @@ export function magnetPulls(data, save, junk, distance) {
     && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + playerReach(data, save) - 2);
 }
 
-/** The junk, moved closer to the player. */
-export function pullJunk(data, junk, player, dt) {
-  const { pullSpeed } = data.upgrades.magnet;
-  const { x, y } = localSpot(data, player, junk.at), d = Math.hypot(x, y) || 1, left = 1 - pullSpeed * dt / d;
-  return { ...junk, at: placeFrom(data, player, x * left, y * left) };
+/** The junk, this much closer to the player. `home` is where it lay at first, so a new game can put it back there. */
+export function pullJunk(data, junk, player, step) {
+  const { x, y } = localSpot(data, player, junk.at), d = Math.hypot(x, y) || 1, left = 1 - step / d;
+  return { ...junk, at: placeFrom(data, player, x * left, y * left), home: junk.home ?? junk.at };
 }

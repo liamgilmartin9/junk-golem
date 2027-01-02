@@ -41,6 +41,11 @@ function astronautFigure(look,{scoop,belly,wheels,magnet}){
   }else parts.push(['pack',boxShape(9*grow,16*grow,18*grow),second,[back-4*grow,packY,0]],['pack',boxShape(9.6*grow,2.2,18.6*grow),accent,[back-4*grow,packY+3,0]],['pack',tube(4*grow,4*grow,20*grow,9),accent,[back-3.4*grow,packY+11*grow,0],[FLAT,0,0]],...[-6,6].map(z=>['pack',tube(4.3*grow,4.3*grow,1.8,9),DARK_METAL,[back-3.4*grow,packY+11*grow,z*grow],[FLAT,0,0]]));
   const gaugeEnd=packEnd-.6,gaugeLow=packY-5.5;
   bones.fill=[gaugeEnd-.5,gaugeLow,0,'pack'];
+  // Crunched cubes, stacked on top
+  for(let i=0;i<DATA.cleaning.pack.cubes;i++){
+    const x=back-4*grow,y=packY+15*grow+4+i*8.4;bones['cube'+i]=[x,y-4,0,'pack'];
+    parts.push(['cube'+i,boxShape(8,8,8),GOLD,[x,y,0]],['cube'+i,boxShape(8.5,2,8.5),'#b98a25',[x,y,0]],['cube'+i,boxShape(2,8.5,8.5),'#b98a25',[x,y,0]]);
+  }
   parts.push(['pack',boxShape(2.4,13,6),DARK_GLASS,[gaugeEnd,packY,0]],['fill',boxShape(1.8,11,4),GOLD,[gaugeEnd-.6,packY,0]]);
 
   // Arms and legs. Better boots are bigger, and the last ones have jets.
@@ -71,8 +76,8 @@ function scoopParts(level,[x,y,z],accent){
   ];
 }
 
-/* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. */
-function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0}){
+/* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
+function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
   const b=mesh.bones,step=Math.sin(walk.far/8.5)*walk.swing,breath=idle?Math.sin(idle*2)*.5:0;
   b.legL.rotation.z=step*.75;b.legR.rotation.z=-step*.75;
   liftBone(mesh,'body',Math.abs(Math.cos(walk.far/8.5))*1.6*walk.swing+breath);
@@ -81,7 +86,9 @@ function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0}){
   b.armR.rotation.z=armed?.75+step*.12+dig*.75:.12+step*.7+dig*1.1;
   b.tool.rotation.z=-.42-b.armR.rotation.z+dig*.5;
   b.magnet.rotation.z=-b.armL.rotation.z;
-  b.pack.scale.setScalar(1+.12*full);b.fill.scale.y=Math.max(.001,full);
+  const bounce=FEEL.pickup.packBounce*Math.sin(pop*Math.PI);b.pack.scale.set((1+.12*full)*(1+bounce),(1+.12*full)*(1-bounce*.4),(1+.12*full)*(1+bounce));
+  for(let i=0;b['cube'+i];i++)b['cube'+i].scale.setScalar(i<cubes?1:.001);
+b.fill.scale.y=Math.max(.001,full);
 }
 
 let playerTurn=0,playerWas=null,dressedAs=null,digging=0;const playerWalk={far:0,swing:0};
@@ -94,7 +101,7 @@ function drawPlayer(dt){
   stepAlong(playerWalk,playerWas?apart(place,playerWas):0,dt);playerWas=place;
   const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
   playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
-  digging=Math.max(0,digging-dt*5);
+  digging=Math.max(sweeping?.45:0,digging-dt*5);
 
   // Close to the camera it fades away, and in first person it is gone.
   const away=Math.hypot(at.x,at.y-VIEW.eyeHeight,at.z),seen=Math.min(1,(away-hideBodyUnder)/(fadeBodyFrom-hideBodyUnder));
@@ -103,5 +110,5 @@ function drawPlayer(dt){
   mesh.material.opacity=seen;
   view.playerFill=Math.min(1,S.slots/cap());
   mesh.rotation.y=-playerTurn;
-  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:S.scoop>0});
+  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:S.scoop>0,cubes:S.crunched.length,pop:packPop});
 }

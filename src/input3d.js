@@ -1,12 +1,12 @@
 /* 3D controls. Mouse, keys and touch end up as the same three things:
-   where the player looks, one move, how far the camera zooms, and whether to collect. */
+   where the player looks, one move, how far the camera zooms, and whether to collect or sweep. */
 let look={yaw:0,pitch:VIEW.startPitch};
 let stick=null,lookFinger=null,pinch=null; // touch: fingers from newFinger; the stick also has a move, and pinch is two fingers
 let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
-let collectHeld=false,collectTap=false,collectWait=0;
+let collectHeld=false,collectTap=false,heldFor=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['creator','intro','shop','production','saves','win'];
+const MENUS=['creator','intro','shop','settings','production','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
@@ -26,12 +26,12 @@ function holdZoom(dt){
   zoomHeld.wait-=dt;if(zoomHeld.wait<0)zoomBy(zoomHeld.by*VIEW.camera.buttonZoomPerSecond*dt);
 }
 
-/* A tap collects once. Holding goes on collecting. */
-function wantsCollect(dt){
-  collectWait-=dt;
-  const now=collectTap||collectHeld&&collectWait<=0;collectTap=false;
-  if(!now||menuOpen()||building)return false;
-  collectWait=VIEW.collectEverySeconds;return true;
+/* A tap collects one piece. Holding sweeps, after a moment. */
+function wantsCollect(){const now=collectTap&&!menuOpen()&&!building;collectTap=false;return now}
+/* The sweep for src/logic/sweeping.js, or null. */
+function readSweep(dt){
+  heldFor=collectHeld&&!menuOpen()&&!building?heldFor+dt:0;
+  return heldFor>DATA.cleaning.sweep.holdSeconds?{yaw:look.yaw,free:document.body.classList.contains('touch')&&!firstPerson()}:null;
 }
 function holdCollect(on){collectHeld=on;if(on)collectTap=true;$('collectBtn').classList.toggle('on',on)}
 function letGo(){for(const k in keys)keys[k]=0;stick=lookFinger=pinch=zoomHeld=null;holdCollect(false)}
@@ -55,11 +55,11 @@ const dragToLook=()=>captureFailed&&!everCaptured;
 /* the controls in words, for what the player is using */
 function showControls(){
   const touch=document.body.classList.contains('touch');
-  $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom.':'Move with W A S D, look around with the mouse, and zoom with the wheel.';
-  $('hint').textContent=touch?'Left: move. Right: look. Pinch: zoom. Walk into junk or tap Collect, then bring it home.'
-    :captured?'W A S D: move. Wheel: zoom. Left click: collect. E: Shop, at your base. Esc: free the mouse.'
-    :dragToLook()?'Drag to look. W A S D: move. Wheel: zoom. Left click: collect. E: Shop, at your base.'
-    :'Click the game to look around with the mouse. W A S D: move. Wheel: zoom.';
+  $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
+  $('hint').textContent=touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: Shop, at your base. Esc: free the mouse.'
+    :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: Shop, at your base.'
+    :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
 function usingTouch(on){if(document.body.classList.contains('touch')!==on){document.body.classList.toggle('touch',on);showControls()}}
 
@@ -117,7 +117,7 @@ function startInput3d(){
   };
   for(const el of[cv3,button]){el.addEventListener('pointermove',drag);el.addEventListener('pointerup',lift);el.addEventListener('pointercancel',lift);el.addEventListener('contextmenu',e=>e.preventDefault())}
 
-  // The thumb on Collect can also slide to look around.
+  // The thumb on Sweep can also slide to look around.
   button.addEventListener('pointerdown',e=>{e.preventDefault?.();button.setPointerCapture(e.pointerId);button.finger=e.pointerId;holdCollect(true);if(!lookFinger&&!pinch)lookFinger=newFinger(e,{button:true})});
   for(const type of['pointerup','pointercancel'])button.addEventListener(type,e=>{if(e.pointerId===button.finger)holdCollect(false)});
 
@@ -152,6 +152,9 @@ function startInput3d(){
   });
   addEventListener('pointerdown',e=>usingTouch(e.pointerType!=='mouse'),true);
   addEventListener('blur',letGo);
+  // Space sweeps. Without preventDefault it would also press the button that was clicked last.
+  addEventListener('keydown',e=>{if(e.key!==' '||e.target.tagName==='TEXTAREA'||menuOpen()||building)return;e.preventDefault?.();if(!e.repeat)holdCollect(true)});
+  addEventListener('keyup',e=>{if(e.key!==' ')return;if(!menuOpen()&&!building)e.preventDefault?.();holdCollect(false)});
   addEventListener('keydown',e=>{
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
@@ -165,7 +168,7 @@ function startInput3d(){
       if(key==='escape'){cancelBuild();return}
     }
     if(key==='escape'&&making){if(!making.first)closeCreator();return}
-    if(key==='escape'&&!captured){const open=['saves','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&!captured){const open=['saves','settings','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 

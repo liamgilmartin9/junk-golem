@@ -1,4 +1,4 @@
-import { addToBelly, fitsInBelly } from './belly.js';
+import { canCarry, carry } from './belly.js';
 import { canScoop, widestJunk } from './collecting.js';
 import { isNear, localSpot, nearnessOf } from './planet.js';
 import { takeJunk } from './regions.js';
@@ -29,7 +29,7 @@ export function aimedJunk(data, game, look) {
 }
 
 /** What stops the player from collecting this junk: 'scoopTooSmall', 'bellyFull', or null for nothing. */
-export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !fitsInBelly(data, save, type) ? 'bellyFull' : null;
+export const whyNot = (data, save, type) => !canScoop(data, save, type) ? 'scoopTooSmall' : !canCarry(data, save, type) ? 'bellyFull' : null;
 
 /** Collects the junk under the crosshair. Returns {game, events}, like the steps in game.js. */
 export function collectAimed(data, game, look) {
@@ -37,6 +37,6 @@ export function collectAimed(data, game, look) {
   if (i === null) return { game, events: [] };
   const { type, at } = game.junk[i], { tier, value } = data.junk.types[type], problem = whyNot(data, game.save, type);
   if (problem) return { game, events: [problem === 'bellyFull' ? { type: problem } : { type: problem, tier }] };
-  const taken = takeJunk(data, { ...game, save: addToBelly(data, game.save, type) }, i);
-  return { game: taken.game, events: [{ type: 'collected', at, value }, ...taken.events] };
+  const put = carry(data, game.save, type), taken = takeJunk(data, { ...game, save: put.save }, i);
+  return { game: taken.game, events: [{ type: 'collected', at, value, kind: type }, ...put.events, ...taken.events] };
 }

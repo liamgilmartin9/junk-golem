@@ -47,6 +47,8 @@ const TINY = freeze({
     windmillSpots: [{ x: -50, y: -250 }],
     layout: { seed: 1, triesPerPiece: 40, closeness: 1.2, clearAroundBase: 140, clearAroundWindmills: 40, triesForRocks: 50, gapAroundRocks: 10, gapAtBorders: 10, plants: 8, stones: 4 },
   },
+  // One patch for each region, so these tests only hear about regions. cleaning-rules.test.js has more patches.
+  cleaning: { pack: { cubes: 2 }, sweep: { holdSeconds: 0.2, eager: 1, levels: [{ degrees: 60, range: 100, speed: 100, atOnce: 2 }] }, patches: { perRegion: 1, lastPieces: 1 }, chain: { pauseSeconds: 1, pitchSteps: [0, 12] } },
   view3d: { camera: { defaultZoom: 50 } },
   looks: DATA.looks, species: DATA.species, automation: DATA.automation,
   oldrusty: { junk: [[{ type: 'cup', count: 99 }]], topLevels: {} },
@@ -140,11 +142,10 @@ test('rule: the Belly takes junk until its space runs out', () => {
 
 test('rule: collecting picks up everything in reach that fits, in order', () => {
   const junk = [piece('cup', 510), piece('cup', 490), piece('cup', 531)];
-  const { game: after, events } = collectJunk(TINY, game({ junk, slots: 2 }), { dt: 0.1 });
+  const { game: after, events } = collectJunk(TINY, game({ junk, cargo: 1, slots: 1 }), { dt: 0.1 });
   assert.deepEqual(after.junk.map(j => j.alive), [0, 0, 1], 'the last is out of reach');
-  assert.equal(after.save.cargo, 4);
-  assert.equal(after.save.slots, 4);
-  assert.deepEqual(events, [{ type: 'collected', at: P(510), value: 2 }, { type: 'collected', at: P(490), value: 2 }]);
+  assert.deepEqual([after.save.cargo, after.save.slots], [5, 3]);
+  assert.deepEqual(events, [{ type: 'collected', at: P(510), value: 2, kind: 'cup' }, { type: 'collected', at: P(490), value: 2, kind: 'cup' }]);
 });
 
 test('rule: junk that is too big blocks the way, junk that does not fit does not, and both say why', () => {
@@ -152,7 +153,7 @@ test('rule: junk that is too big blocks the way, junk that does not fit does not
   const small = collectJunk(TINY, game({ junk: at(515) }), { dt: 0.1 });
   assert.deepEqual(small.events, [{ type: 'scoopTooSmall', tier: 1 }]);
   near(X(small.game.player), 495); // pushed back until they just touch
-  const full = collectJunk(TINY, game({ junk: at(515), scoop: 1, slots: 4 }), { dt: 0.1 });
+  const full = collectJunk(TINY, game({ junk: at(515), scoop: 1, slots: 4, cargo: 4, crunched: [4, 4] }), { dt: 0.1 });
   assert.deepEqual(full.events, [{ type: 'bellyFull' }]);
   assert.equal(full.game.save.slots, 4);
   near(X(full.game.player), 500); // with a full Belly the player can walk through it, or it could be stuck in close junk for good
@@ -163,7 +164,7 @@ test('rule: the Magnet Arm pulls metal junk that can be carried, and reaches a l
   const pulled = (type, changes) => Math.round(1000 * X(collectJunk(TINY, game({ junk: [piece(type, 580)], magnet: 1, ...changes }), { dt: 0.1 }).game.junk[0])) / 1000;
   assert.equal(pulled('cup'), 575);
   assert.equal(pulled('cup', { magnet: 0 }), 580);
-  assert.equal(pulled('cup', { slots: 4 }), 580, 'Belly full');
+  assert.equal(pulled('cup', { slots: 4, cargo: 4, crunched: [4, 4] }), 580, 'Belly full');
   assert.equal(pulled('sofa', { scoop: 2 }), 580, 'not metal');
   assert.equal(pulled('bus', { belly: 1 }), 580, 'Scoop too small');
   assert.equal(magnetPulls(TINY, { magnet: 1 }, piece('cup', 0), 109), true);
