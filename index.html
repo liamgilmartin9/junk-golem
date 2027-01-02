@@ -5792,8 +5792,8 @@ function followPlayer(dt){
     sweep:sweeping&&(sweeping.free?'touch':'mouse'),vehicle:driving?G.drive.speed/topSpeed(DATA,G.save,driving):null,home:camFollow.swing!==null&&free?turnToHome(DATA,G,look.yaw):null});
   camFollow=next.follow;if(next.yaw!==look.yaw)look={...look,yaw:next.yaw};
 }
-/* The Home arrow, or H */
-function swingHome(){if(!menuOpen()&&!building&&homeTarget(DATA,G))camFollow=startSwing(camFollow)}
+/* The Home arrow, or H. In a menu or without an arrow, followPlayer stops it right away. */
+function swingHome(){camFollow=startSwing(camFollow)}
 
 /* The save keeps whole zoom steps. zoomExact adds up smaller ones. */
 function zoomBy(change){
