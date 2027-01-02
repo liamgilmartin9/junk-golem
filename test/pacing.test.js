@@ -48,10 +48,10 @@ test('pacing: several bites a second while sweeping, in every region from the fi
 });
 
 test('pacing: the first upgrade comes within 2 minutes, and rewards then come further apart', () => {
-  // The spec hopes for at most about 20 minutes at the end. Someone in no hurry, or waiting for machines, gets a bit more.
+  // A reward is an upgrade, a sell pad, a clean region, a part, a vehicle or an upgrade for it.
   for (const [kind, run] of everyone) {
     assert.ok(run.bought[0].at < 2 * MINUTE, `${kind}: first upgrade after ${run.bought[0].at} s`);
-    const waits = [[0, 15 * MINUTE, 4], [15 * MINUTE, 2 * HOUR, 10], [2 * HOUR, Infinity, 30]].map(([from, to, most]) => [longestWait(run, from, to) / MINUTE, most]);
+    const waits = [[0, 15 * MINUTE, 4], [15 * MINUTE, 2 * HOUR, 10], [2 * HOUR, Infinity, 10]].map(([from, to, most]) => [longestWait(run, from, to) / MINUTE, most]);
     for (const [wait, most] of waits) assert.ok(wait <= most, `${kind}: waits of ${waits.map(([w]) => w.toFixed(1)).join(', ')} minutes`);
   }
 });
@@ -70,4 +70,13 @@ test('the simulator repeats: the same seed plays the same game', () => {
   const data = readData(), play = seed => { const r = playRun(data, { seed, stopAfter: 600 }); return JSON.stringify([r.bought, r.trips, r.cleaned]); };
   assert.equal(play(1), play(1));
   assert.notEqual(play(1), play(2));
+});
+
+test('vehicles: everyone builds the rover early in Scrap Canyon', () => {
+  const springs = Object.keys(readData().vehicles.parts).length;
+  for (const [kind, run] of everyone) {
+    const canyon = run.arrived.find(a => a.region === 2).at, built = run.vehicles[0].at;
+    assert.equal(run.parts.length, springs, kind);
+    assert.ok(built >= canyon - 15 * MINUTE && built <= canyon + 25 * MINUTE, `${kind}: arrives at ${(canyon / MINUTE).toFixed()}, the rover at ${(built / MINUTE).toFixed()} minutes`);
+  }
 });

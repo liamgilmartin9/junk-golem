@@ -8,7 +8,7 @@ function update(dt){
     if(wantsCollect(dt))play(firstPerson()?collectAimed(DATA,G,look):collectInFront(DATA,G,look.yaw));
   }
   sweeping=view3d?readSweep(dt):null;sweepSound(Boolean(sweeping));
-  const input={move:view3d?readMove3d():readMove(),sweep:sweeping,dt};
+  const input={move:view3d?readMove3d():readMove(),sweep:sweeping,boost:readBoost(),dt};
   if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
   updateFeedback(dt);keepProductionFresh(dt);keepIncomeFresh(dt);keepUnlock(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}

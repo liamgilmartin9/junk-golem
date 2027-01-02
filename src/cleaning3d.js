@@ -105,6 +105,8 @@ function drawRising(dt){
   });
 }
 
+/* which way the sweep goes: from a vehicle the player sweeps to any side */
+const sweepTurn=()=>G.save.driving?G.drive.aim:firstPerson()?G.player.a:playerTurn;
 /* ---- the sweep: a fan on the ground, as wide and as long as the tool reaches and in its color, with waves running towards the player ---- */
 const FAN={rings:14,sides:16};const fanColor=new THREE.Color(),FAN_LIGHT=new THREE.Color('#ffffff');let fanFor=-1,sweeping=null,fanSeen=0;
 function drawSweep(dt){
@@ -122,7 +124,7 @@ function drawSweep(dt){
     const wave=((i/rings*2+run)%1)**3,edge=Math.abs(k/sides*2-1)**6,end=i===rings?.55:0,b=fanSeen*(.1+.34*wave+.3*edge+end)*(.35+.65*i/rings);
     color.setXYZW(i*(sides+1)+k,fanColor.r,fanColor.g,fanColor.b,Math.min(.9,b));
   }
-  color.needsUpdate=true;mesh.rotation.y=firstPerson()?-G.player.a:-playerTurn;
+  color.needsUpdate=true;mesh.rotation.y=-sweepTurn();
 }
 
 /* What is sucked in through the fan, in the style of the tool (`bits` in data/tools.json): [how many, color, how big, how high, turns on the way in].
@@ -131,7 +133,7 @@ const SUCTION={dust:[10,'#d9c8ae',[2,2,2],9,0],grit:[18,'#c98a5a',[3,2,3],8,.05]
 const suckColor=new THREE.Color(),suckSize=new THREE.Vector3();
 function drawSuction(bits,from){
   if(fanSeen<.15)return from;
-  const {degrees,range,speed,bits:style}=TOOLS[toolNow()],[all,color,size,high,turns]=SUCTION[style],half=degrees*RADIANS/2,a0=firstPerson()?G.player.a:playerTurn,many=feel.calm?Math.ceil(all/3):all;
+  const {degrees,range,speed,bits:style}=TOOLS[toolNow()],[all,color,size,high,turns]=SUCTION[style],half=degrees*RADIANS/2,a0=sweepTurn(),many=feel.calm?Math.ceil(all/3):all;
   suckColor.set(color);
   for(let i=0;i<many&&from<bits.instanceMatrix.count;i++){
     const rows=8,ringed=style==='rings',lane=ringed?Math.floor(i/rows)/Math.ceil(all/rows):(i*.618)%1,t=(G.time*speed/range*.9+lane)%1;

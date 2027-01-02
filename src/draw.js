@@ -100,12 +100,20 @@ function draw(){
   {const z=padToBuild(DATA,G),at=z===null?null:near(padSpot(DATA,z).at);if(at){cx.strokeStyle='#f2b632';cx.lineWidth=3;cx.setLineDash([8,8]);cx.beginPath();cx.arc(at.x,at.y,DATA.cleaning.pads.radius,0,6.28);cx.stroke();cx.setLineDash([])}}
   for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
+  {const at=near(shedPlace(DATA).at);if(at){cx.fillStyle='#6f8580';rr(at.x-34,at.y-34,68,68,6);cx.fill();cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('GARAGE',at.x,at.y+5)}}
   drawBuilt(near);
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
   {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemUnits){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
+  for(const id in S.vehicles){
+    const mine=S.driving===id,place=mine?p:G.parked[id],at=mine?{x:0,y:0}:near(place.at);if(!at)continue;
+    const {look}=S.vehicles[id];
+    cx.save();cx.translate(at.x,at.y);cx.rotate(place.a+(mine?0:turnFrom(place)));cx.fillStyle='#3f3b38';for(const x of[-20,20])for(const y of[-24,24])cx.fillRect(x-10,y-5,20,10);
+    cx.fillStyle=DATA.looks.colors[look.paint].color;rr(-32,-17,64,34,7);cx.fill();cx.fillStyle=DATA.looks.colors[look.trim].color;cx.fillRect(4,-17,5,34);cx.restore();
+  }
+  for(const {patch,region} of glintSpots(DATA,G)){const at=regionOpen(DATA,S,region)&&near(G.patches[patch].at);if(at){const s=12+4*Math.sin(time*4);cx.strokeStyle='#fff6df';cx.lineWidth=3;cx.beginPath();cx.moveTo(at.x-s,at.y);cx.lineTo(at.x+s,at.y);cx.moveTo(at.x,at.y-s);cx.lineTo(at.x,at.y+s);cx.stroke()}}
   drawAstronaut(p.a);
   const fill=S.slots/carryLimit(DATA,S);cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 

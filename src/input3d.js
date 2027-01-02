@@ -3,10 +3,12 @@
 let look={yaw:0,pitch:VIEW.startPitch};
 let stick=null,lookFinger=null,pinch=null; // touch: fingers from newFinger; the stick also has a move, and pinch is two fingers
 let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
+let boostHeld=false; // the Boost button. On a PC it is Shift
+const readBoost=()=>!menuOpen()&&!building&&(boostHeld||Boolean(keys.shift));
 let collectHeld=false,collectTap=false,heldFor=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['creator','intro','shop','settings','production','saves','win'];
+const MENUS=['creator','intro','shop','garage','settings','production','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
@@ -34,7 +36,8 @@ function readSweep(dt){
   return heldFor>DATA.cleaning.sweep.holdSeconds?{yaw:look.yaw,free:document.body.classList.contains('touch')&&!firstPerson()}:null;
 }
 function holdCollect(on){collectHeld=on;if(on)collectTap=true;$('collectBtn').classList.toggle('on',on)}
-function letGo(){for(const k in keys)keys[k]=0;stick=lookFinger=pinch=zoomHeld=null;holdCollect(false)}
+function letGo(){for(const k in keys)keys[k]=0;stick=lookFinger=pinch=zoomHeld=null;holdCollect(false);holdBoost(false)}
+function holdBoost(on){boostHeld=on;$('boostBtn').classList.toggle('on',on)}
 
 const newFinger=(e,more)=>({id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,at:performance.now(),...more});
 const fingersApart=()=>Math.hypot(pinch[0].x-pinch[1].x,pinch[0].y-pinch[1].y);
@@ -54,20 +57,20 @@ const dragToLook=()=>captureFailed&&!everCaptured;
 
 /* the controls in words, for what the player is using */
 function showControls(){
-  const touch=document.body.classList.contains('touch');
+  const touch=document.body.classList.contains('touch'),driving=Boolean(G?.save.driving);
   $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
-  $('hint').textContent=touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
-    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: Shop, at your base. G: load to golem. Q: quick buy. Esc: free the mouse.'
-    :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: Shop, at your base.'
+  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
+    :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: use what is near.'
     :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
 function usingTouch(on){if(document.body.classList.contains('touch')!==on){document.body.classList.toggle('touch',on);showControls()}}
 
-/* E: use what is nearby. That is the spot for a new sell pad, or the Shop at the base. */
+/* E: use the nearest thing: the Shop, the Garage, a vehicle, or the spot for a new sell pad. In a vehicle it gets out. */
 function interact(){
   if($('shop').classList.contains('on'))$('closeShop').onclick();
-  else if(buildPadHere());
-  else if(!menuOpen()&&nearBase(DATA,G))$('shopBtn').onclick();
+  else if($('garage').classList.contains('on'))closeGarage();
+  else useNearest();
 }
 
 function startInput3d(){
@@ -122,6 +125,11 @@ function startInput3d(){
   button.addEventListener('pointerdown',e=>{e.preventDefault?.();button.setPointerCapture(e.pointerId);button.finger=e.pointerId;holdCollect(true);if(!lookFinger&&!pinch)lookFinger=newFinger(e,{button:true})});
   for(const type of['pointerup','pointercancel'])button.addEventListener(type,e=>{if(e.pointerId===button.finger)holdCollect(false)});
 
+  const boost=$('boostBtn');
+  boost.addEventListener('pointerdown',e=>{e.preventDefault?.();boost.setPointerCapture(e.pointerId);boost.finger=e.pointerId;holdBoost(true)});
+  for(const type of['pointerup','pointercancel'])boost.addEventListener(type,e=>{if(e.pointerId===boost.finger)holdBoost(false)});
+  boost.addEventListener('contextmenu',e=>e.preventDefault());
+
   cv3.addEventListener('wheel',e=>{
     e.preventDefault(); // or the page itself would zoom
     const pixels=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?300:1); // some browsers count in lines or pages
@@ -162,6 +170,8 @@ function startInput3d(){
     if(key==='e')interact();
     if(key==='q')buyOffered();
     if(key==='g')giveToGolem();
+    if(key==='c')callLast();
+    if(key==='r')resetRide();
     if(key==='b'){if(building)closeBuild();else openBuild()}
     if(key==='p'&&unlocked()){if($('production').classList.contains('on'))closeProduction();else if(!menuOpen())openProduction()}
     if(building&&!menuOpen()){
@@ -171,7 +181,7 @@ function startInput3d(){
       if(key==='escape'){cancelBuild();return}
     }
     if(key==='escape'&&making){if(!making.first)closeCreator();return}
-    if(key==='escape'&&!captured){const open=['saves','settings','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&!captured){const open=['saves','settings','garage','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 

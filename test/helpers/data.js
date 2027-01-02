@@ -16,9 +16,10 @@ export const SPECIES = read('species');
 export const AUTOMATION = read('automation');
 export const CLEANING = read('cleaning');
 export const TOOLS = read('tools');
+export const VEHICLES = read('vehicles');
 
 /** The same bundle of data the game gives to its rules. */
-export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL, view3d: VIEW, oldrusty: OLD_RUSTY, looks: LOOKS, species: SPECIES, automation: AUTOMATION, cleaning: CLEANING, tools: TOOLS };
+export const DATA = { junk: JUNK, rusty: RUSTY, upgrades: UPGRADES, bots: BOTS, feel: FEEL, view3d: VIEW, oldrusty: OLD_RUSTY, looks: LOOKS, species: SPECIES, automation: AUTOMATION, cleaning: CLEANING, tools: TOOLS, vehicles: VEHICLES };
 
 export const BASE = RUSTY.base;
 export const TOTAL_JUNK = RUSTY.regions.flatMap(z => z.junk).reduce((sum, j) => sum + j.count, 0);

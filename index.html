@@ -153,6 +153,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #acts button>span{text-align:center}
 #acts button:active{transform:scale(.96)}
 #acts #golemBtn,#acts #padBtn{background:var(--ink)}
+#padBtn.later kbd{display:none}
 #acts #padBtn:disabled{background:#4a5a4d}
 #acts #buyBtn.new{outline:3px solid #fff;animation:beat 1s infinite alternate}
 #acts kbd{background:#1d1a10;color:var(--acc)}
@@ -164,7 +165,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #unlock.on{display:block;animation:arrive .35s ease-out}
 .calm #unlock.on{animation:none}
 /* the moment has the middle of the screen to itself */
-.unlocking #toast,.unlocking #zoomBtns{visibility:hidden}
+.unlocking #toast,.unlocking #zoomBtns,.unlocking #callBtn,.unlocking #resetBtn{visibility:hidden}
 @keyframes arrive{from{opacity:0;transform:translateX(-50%) scale(.8)}}
 #unlock h2{margin:0;font-size:31px;white-space:nowrap;line-height:1.05;color:#fff;font-weight:800}
 #unlockTier{font-size:15px}
@@ -177,6 +178,37 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #unlockStats b{min-width:44px;text-align:right;color:var(--acc);font-size:17px}
 #unlockOpens:not(:empty){display:inline-block;margin-top:6px;padding:2px 12px;border-radius:10px;background:var(--green);color:#16231d;text-shadow:none}
 .creating #hud3{visibility:hidden}
+
+/* the Garage, and the buttons for driving */
+.vehicle{display:flex;gap:14px;align-items:center;margin:12px 0 4px}
+.vehicle>div{flex:1}
+.vehicle .n{font-weight:800;font-size:20px;line-height:1.2}
+.vehicle .d{color:var(--mut);font-size:14px;line-height:1.3}
+.plan{width:min(46%,230px);flex:none;border-radius:12px;background:#24404c repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 12px);fill:none;stroke:#f6f0e1;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plan g{opacity:.75}.plan .has{opacity:1;stroke-width:3;fill:#f6f0e133}.plan .missing{opacity:.55;stroke-dasharray:1.5 5}
+.found{margin:8px 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.3;color:var(--mut)}
+.found li{padding:7px 0 7px 26px;border-top:1px solid var(--line);position:relative}
+.found li::before{content:"";position:absolute;left:3px;top:10px;width:12px;height:12px;border-radius:50%;border:2px dashed var(--mut)}
+.found li.has::before{border:2px solid var(--ink);background:var(--ink)}
+.found b{color:var(--ink);font-size:16px}
+#partDots i{position:absolute;width:12px;height:12px;margin:-6px;background:#fff6df;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 1px #16231d)}
+#rideDot{position:absolute;width:8px;height:6px;margin:-3px -4px;border-radius:2px;background:#cfae7e;border:1.5px solid #16231d;display:none}
+#acts #useBtn{background:var(--ink);font-size:16px}
+#callBtn,#resetBtn{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hud) + 58px);align-items:center;gap:8px;padding:0 12px;min-height:44px;font-size:14px;color:var(--ink);background:#16231de0;border:1.5px solid #fff5;pointer-events:auto;touch-action:manipulation}
+#callBtn.on,.driving #resetBtn{display:flex}
+.building #callBtn,.building #resetBtn{display:none}
+.touch #callBtn kbd,.touch #resetBtn kbd{display:none}
+#boostBtn,#exitBtn{display:none}
+.touch.driving #boostBtn,.touch.driving #exitBtn{display:block;position:absolute;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;border:3px solid #16231d66}
+.touch.driving #boostBtn{width:80px;height:80px;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 202px);background:linear-gradient(to top,var(--ink) var(--fuel,100%),#8f958c 0)}
+#boostBtn.on{filter:brightness(1.1);transform:scale(.94)}
+.touch.driving #exitBtn{width:64px;height:64px;right:calc(env(safe-area-inset-right) + 106px);bottom:calc(env(safe-area-inset-bottom) + 212px);color:var(--ink);background:#233629e6;border-color:#fff6}
+.touch.driving #zoomBtns{right:calc(env(safe-area-inset-right) + 34px);bottom:calc(env(safe-area-inset-bottom) + 292px)}
+@media(max-height:480px){
+  .touch.driving #boostBtn{width:72px;height:72px;right:calc(env(safe-area-inset-right) + 126px);bottom:calc(env(safe-area-inset-bottom) + 72px)}
+  .touch.driving #exitBtn{width:56px;height:56px;right:calc(env(safe-area-inset-right) + 134px);bottom:calc(env(safe-area-inset-bottom) + 152px)}
+  .touch.driving #zoomBtns{right:calc(env(safe-area-inset-right) + 212px);bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
 
 /* the character creator: the choices below on a phone, beside the preview on a wide screen */
 #creator{position:fixed;inset:0;display:none;z-index:6;touch-action:none;cursor:grab}
@@ -265,13 +297,15 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
       <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
-      <div id="useText"><kbd>E</kbd> Open Shop</div>
+      <div id="useText"></div>
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
-      <div id="acts"><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
+      <div id="acts"><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
       <button id="collectBtn" type="button">Sweep</button>
+      <button id="boostBtn" type="button">Boost</button><button id="exitBtn" type="button">Exit</button>
+      <button id="resetBtn" type="button">Reset<kbd>R</kbd></button><button id="callBtn" type="button"><span id="callName"></span><kbd>C</kbd></button>
       <div id="flags" aria-hidden="true"></div>
       <div id="buildBar">
         <div id="buildTop"><span id="buildText" role="status"></span><span id="buildPower"></span></div>
@@ -281,7 +315,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <button id="powerAlert" type="button"></button>
       <div id="stats"></div>
     </div>
-    <div id="mapBox" role="img" aria-label="Map of Rusty. Your base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><span id="padDots"><i></i><i></i><i></i><i></i><i></i></span><i id="shipDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
+    <div id="mapBox" role="img" aria-label="Map of Rusty. Your base is in the middle and the crashed ship is near the top."><canvas id="globe" width="168" height="168"></canvas><span id="partDots"></span><span id="padDots"><i></i><i></i><i></i><i></i><i></i></span><i id="shipDot"></i><i id="rideDot"></i><i id="golemDot"></i><svg id="dot" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0-7 5.5 6 0 3-5.5 6Z"/></svg></div>
     <div id="toast"></div></div>
   <footer>
     <div id="hint">Move, look around and zoom. Scoop junk, then bring it home to squish.</div>
@@ -296,6 +330,13 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
     <div class="top"><h2>Shop</h2><span class="stat"><b id="cubes2">0</b> cubes</span><button class="ghost" id="closeShop" type="button">Close</button></div>
     <div id="rows"></div>
     <div class="btns" style="margin-top:16px"><button class="ghost" id="settingsBtn" type="button">Settings</button><button class="ghost" id="savesBtn" type="button">Save and backup</button><button class="ghost" id="reset" type="button">Start over</button></div>
+  </div>
+</div>
+
+<div class="over" id="garage">
+  <div class="sheet" role="dialog" aria-label="Garage">
+    <div class="top"><h2>Garage</h2><span class="stat"><b id="cubes3">0</b> cubes</span><button class="ghost" id="closeGarage" type="button">Close</button></div>
+    <div id="garageRows"></div>
   </div>
 </div>
 
@@ -389,12 +430,13 @@ const DATA={
 "cleaning":{"pack":{"cubes":3},"sweep":{"holdSeconds":0.18,"eager":0.8,"farthestFromHome":260},"layers":{"lastShare":0.5},"patches":{"perRegion":30,"lastPieces":3},"worth":{"junkPerCube":100},"mostCubes":999999999999999,"milestones":[{"percent":10,"what":"belly","times":1.1},{"percent":25,"what":"squish","times":1.1},{"percent":40,"what":"golem","times":1.1},{"percent":50,"what":"belly","times":1.25},{"percent":75,"what":"squish","times":1.1},{"percent":90,"what":"golem","times":1.25},{"percent":100,"what":"belly","times":1.1}],"pads":{"radius":58,"buildWithin":190,"clearAround":90},"haul":{"nearby":260,"grabs":30},"income":{"overSeconds":60,"leastSeconds":10},"chain":{"pauseSeconds":0.8,"pitchSteps":[0,2,4,7,9,12,14,16,19,21,24]}},
 "feel":{"joystickRadius":55,"messageSeconds":2.4,"repeatHintAfterSeconds":2.2,"startOverConfirmSeconds":3,"rainSeconds":7,"winMessageDelaySeconds":2.5,"autosaveSeconds":2,"unlock":{"seconds":4.2,"turnsPerSecond":0.45,"growSeconds":0.45},"rise":{"seconds":0.5,"lowest":0.5,"smallest":0.6},"settings":{"shake":1,"volume":0.7},"shake":{"pickup":14,"crunch":75,"patch":95,"most":130,"stiffness":420,"damping":24},"pickup":{"flySeconds":0.32,"stretch":0.45,"packBounce":0.28,"dust":4},"bloom":{"seconds":0.55,"spreadPerSecond":260,"ringSeconds":0.9,"soilSize":1.8,"grassSize":2.5},"notes":{"can":660,"box":300,"tire":190,"bike":520,"car":150,"chunk":98},"glow":{"height":80,"width":6,"within":1600}},
 "junk":{"types":{"can":{"tier":0,"radius":9,"metal":true},"box":{"tier":1,"radius":14,"metal":false},"tire":{"tier":2,"radius":15,"metal":true},"bike":{"tier":2,"radius":18,"metal":true},"car":{"tier":3,"radius":30,"metal":true},"chunk":{"tier":4,"radius":42,"metal":false}},"tierNames":["cans","boxes","bikes and tires","cars","Big Heap chunks"]},
-"looks":{"colors":{"bone":{"name":"Bone","color":"#eee4cf"},"sand":{"name":"Sand","color":"#cfae7e"},"straw":{"name":"Straw","color":"#c9a75a"},"clay":{"name":"Clay","color":"#b5694a"},"rose":{"name":"Dusty rose","color":"#c48a86"},"plum":{"name":"Plum","color":"#7d4f63"},"cocoa":{"name":"Cocoa","color":"#6b4636"},"olive":{"name":"Olive","color":"#7b7c4e"},"lagoon":{"name":"Lagoon","color":"#4b8b8a"},"slate":{"name":"Slate","color":"#5c7086"},"dusk":{"name":"Dusk","color":"#77709c"},"coal":{"name":"Coal","color":"#47464a"}},"glows":{"amber":{"name":"Amber","color":"#ffb04f"},"cream":{"name":"Cream","color":"#fff0c4"},"pink":{"name":"Pink","color":"#ff9bb0"},"lilac":{"name":"Lilac","color":"#bb9cff"},"blue":{"name":"Deep blue","color":"#6f92ff"}},"astronaut":{"start":{"species":"nubbin","body":"round","primary":"bone","secondary":"clay","accent":"lagoon","helmet":"bubble","visor":"amber","backpack":"tanks"},"body":{"round":{"name":"Round","width":1.1,"height":0.95,"limbs":1},"sturdy":{"name":"Sturdy","width":1.2,"height":1.02,"limbs":1.25},"slim":{"name":"Slim","width":0.88,"height":1.14,"limbs":0.86}},"helmet":{"bubble":{"name":"Bubble"},"porthole":{"name":"Porthole"},"crest":{"name":"Crest"}},"backpack":{"tanks":{"name":"Twin tanks"},"trunk":{"name":"Trunk and bedroll"}}},"golem":{"start":{"body":"washer","paint":"straw","trim":"slate","eyes":"cream","extra":"antenna"},"body":{"washer":{"name":"Washing machine"},"drum":{"name":"Oil drum"},"telly":{"name":"Old TV"}},"extra":{"none":{"name":"Nothing"},"antenna":{"name":"Antenna"},"cone":{"name":"Traffic cone"},"flag":{"name":"Little flag"}}}},
+"looks":{"colors":{"bone":{"name":"Bone","color":"#eee4cf"},"sand":{"name":"Sand","color":"#cfae7e"},"straw":{"name":"Straw","color":"#c9a75a"},"clay":{"name":"Clay","color":"#b5694a"},"rose":{"name":"Dusty rose","color":"#c48a86"},"plum":{"name":"Plum","color":"#7d4f63"},"cocoa":{"name":"Cocoa","color":"#6b4636"},"olive":{"name":"Olive","color":"#7b7c4e"},"lagoon":{"name":"Lagoon","color":"#4b8b8a"},"slate":{"name":"Slate","color":"#5c7086"},"dusk":{"name":"Dusk","color":"#77709c"},"coal":{"name":"Coal","color":"#47464a"}},"glows":{"amber":{"name":"Amber","color":"#ffb04f"},"cream":{"name":"Cream","color":"#fff0c4"},"pink":{"name":"Pink","color":"#ff9bb0"},"lilac":{"name":"Lilac","color":"#bb9cff"},"blue":{"name":"Deep blue","color":"#6f92ff"}},"astronaut":{"start":{"species":"nubbin","body":"round","primary":"bone","secondary":"clay","accent":"lagoon","helmet":"bubble","visor":"amber","backpack":"tanks"},"body":{"round":{"name":"Round","width":1.1,"height":0.95,"limbs":1},"sturdy":{"name":"Sturdy","width":1.2,"height":1.02,"limbs":1.25},"slim":{"name":"Slim","width":0.88,"height":1.14,"limbs":0.86}},"helmet":{"bubble":{"name":"Bubble"},"porthole":{"name":"Porthole"},"crest":{"name":"Crest"}},"backpack":{"tanks":{"name":"Twin tanks"},"trunk":{"name":"Trunk and bedroll"}}},"golem":{"start":{"body":"washer","paint":"straw","trim":"slate","eyes":"cream","extra":"antenna"},"body":{"washer":{"name":"Washing machine"},"drum":{"name":"Oil drum"},"telly":{"name":"Old TV"}},"extra":{"none":{"name":"Nothing"},"antenna":{"name":"Antenna"},"cone":{"name":"Traffic cone"},"flag":{"name":"Little flag"}}},"rover":{"start":{"paint":"clay","trim":"bone","decal":"stripe","ornament":"golem"},"decal":{"none":{"name":"Nothing"},"stripe":{"name":"Racing stripe"},"star":{"name":"Star"},"bolt":{"name":"Lightning"}},"ornament":{"none":{"name":"Nothing"},"golem":{"name":"Bobblehead golem"},"cone":{"name":"Traffic cone"},"flag":{"name":"Flag"}}}},
 "oldrusty":{"junk":[[{"type":"can","count":40}],[{"type":"box","count":30},{"type":"can","count":10}],[{"type":"tire","count":14},{"type":"bike","count":12},{"type":"box","count":8}],[{"type":"car","count":18},{"type":"tire","count":8}],[{"type":"car","count":6},{"type":"chunk","count":12}]],"topLevels":{"scoop":4,"belly":5,"wheels":4,"squish":4,"wind":3,"magnet":1},"format7":{"topLevels":{"scoop":4,"belly":11,"wheels":5,"squish":11,"golemTier":2,"golemCarry":2,"golemSpeed":2,"wind":3,"magnet":1},"multiplier":[1,1.5,2,2.5,3,3.5,4,4.5,5,5.5,6,7],"values":{"can":1,"box":8,"tire":30,"bike":36,"car":180,"chunk":800},"scoopCosts":[400,3400,9000,42000]}},
 "rusty":{"radius":5586,"base":{"squishRadius":78},"borderBend":3,"regions":[{"name":"Rust Flats","needsScoop":0,"worth":1,"layers":5,"junkPerPiece":60,"ground":"#9c6a48","land":{"away":0,"bearing":0,"radius":20},"junk":[{"type":"can","count":800}],"piles":[{"away":2.6,"bearing":0,"radius":300,"share":50},{"away":7.5,"bearing":40,"radius":170,"share":10},{"away":7.5,"bearing":120,"radius":170,"share":10},{"away":7.5,"bearing":240,"radius":170,"share":10},{"away":7.5,"bearing":320,"radius":170,"share":10}],"rocks":[{"shape":"mesa","count":9,"size":[0.8,1.7],"radius":120,"height":110},{"shape":"pylon","count":7,"size":[0.9,1.4],"radius":22,"height":330}]},{"name":"Tire Swamp","needsScoop":10,"worth":2,"layers":8,"junkPerPiece":18000,"pad":{"away":27,"bearing":120,"cost":4400},"ground":"#6b6a3c","land":{"from":60,"to":180},"junk":[{"type":"box","count":640},{"type":"can","count":600}],"piles":[{"away":28,"bearing":95,"radius":260,"share":30},{"away":28,"bearing":145,"radius":260,"share":30},{"away":33,"bearing":120,"radius":260,"share":30},{"away":48,"bearing":135,"radius":150,"share":10}],"rocks":[{"shape":"tireStack","count":60,"size":[0.8,1.9],"radius":75,"height":300},{"shape":"tireArch","count":50,"size":[0.8,2],"radius":110,"height":170}]},{"name":"Scrap Canyon","needsScoop":20,"worth":4,"layers":9,"junkPerPiece":900000,"pad":{"away":27,"bearing":240,"cost":3200000},"ground":"#66788a","land":{"from":180,"to":300},"junk":[{"type":"tire","count":330},{"type":"bike","count":250},{"type":"box","count":380}],"piles":[{"away":28,"bearing":215,"radius":250,"share":30},{"away":28,"bearing":265,"radius":250,"share":30},{"away":33,"bearing":240,"radius":250,"share":30},{"away":48,"bearing":225,"radius":160,"share":10}],"rocks":[{"shape":"cliff","count":75,"size":[0.8,1.8],"radius":150,"height":420},{"shape":"slab","count":45,"size":[0.7,1.5],"radius":80,"height":210}]},{"name":"Car Graveyard","needsScoop":30,"worth":9,"layers":10,"junkPerPiece":50000000,"pad":{"away":27,"bearing":0,"cost":2000000000},"ground":"#a99a88","land":{"from":300,"to":420},"junk":[{"type":"car","count":270},{"type":"tire","count":400}],"piles":[{"away":28,"bearing":335,"radius":260,"share":30},{"away":28,"bearing":25,"radius":260,"share":30},{"away":33,"bearing":0,"radius":260,"share":30},{"away":48,"bearing":345,"radius":160,"share":10}],"rocks":[{"shape":"carTower","count":60,"size":[0.8,1.6],"radius":75,"height":330},{"shape":"carNose","count":45,"size":[0.9,1.5],"radius":45,"height":150}]},{"name":"Junk Mountain","needsScoop":40,"worth":25,"layers":10,"junkPerPiece":170000000,"pad":{"away":83.5,"bearing":2,"cost":2000000000000},"ground":"#4d4441","land":{"away":150,"bearing":0,"radius":70},"junk":[{"type":"chunk","count":105},{"type":"car","count":150},{"type":"tire","count":285}],"piles":[{"away":88,"bearing":0,"radius":330,"share":35},{"away":91,"bearing":12,"radius":300,"share":25},{"away":91,"bearing":348,"radius":300,"share":25},{"away":112,"bearing":0,"radius":250,"share":10},{"away":134,"bearing":0,"radius":200,"share":5}],"rocks":[{"shape":"peak","count":130,"size":[0.7,2.2],"radius":190,"height":420},{"shape":"girders","count":70,"size":[0.8,1.6],"radius":50,"height":260}]}],"landmark":{"name":"Crashed colony ship","away":150,"bearing":0,"footRadius":760,"footHeight":1500,"realWithin":25,"leastCloser":0.1,"sinksAfter":160,"mostHaze":0.55},"ridge":{"every":75,"size":[0.8,1.5],"height":95,"inside":55,"signsEvery":800},"windmillSpots":[{"x":-55,"y":-200},{"x":-55,"y":200},{"x":-210,"y":0}],"layout":{"seed":7,"triesPerPiece":400,"closeness":0.45,"clearAroundBase":140,"clearAroundWindmills":40,"triesForRocks":60000,"gapAroundRocks":90,"gapAtBorders":160,"plants":12000,"stones":20000}},
 "species":{"nubbin":{"name":"Nubbin","status":"proposed","home":null,"about":"Small, round and hard to tip over.","width":1,"height":1,"arms":1,"head":{"size":1,"wide":1,"tall":1,"ears":"nubs","eyes":2},"hints":["bone","clay","lagoon","straw"]},"tinkerkin":{"name":"Tinkerkin","status":"proposed","home":"Rusty","about":"The people of Rusty. Long ears, long arms, always mending something.","width":0.86,"height":1.16,"arms":1.25,"head":{"size":0.92,"wide":1.16,"tall":0.92,"ears":"long","eyes":3},"hints":["sand","cocoa","olive","plum"]}},
 "tools":{"levelsEach":10,"tiers":[{"name":"Your hands","short":"Hands","color":"#e8dcc0","degrees":60,"range":85,"speed":150,"atOnce":3,"bites":4,"bits":"dust","hum":{"pitch":420,"shape":"none","note":0}},{"name":"Scoop","short":"Scoop","color":"#d98a4b","degrees":75,"range":115,"speed":220,"atOnce":5,"bites":4.5,"bits":"grit","hum":{"pitch":620,"shape":"triangle","note":82}},{"name":"Compactor arm","short":"Arm","color":"#c95f8f","degrees":90,"range":145,"speed":290,"atOnce":7,"bites":5,"bits":"blocks","hum":{"pitch":340,"shape":"square","note":55}},{"name":"Junk blaster","short":"Blaster","color":"#8d6bd6","degrees":105,"range":175,"speed":370,"atOnce":10,"bites":5.5,"bits":"rings","hum":{"pitch":900,"shape":"sawtooth","note":110}},{"name":"Vacuum","short":"Vacuum","color":"#3fa7b5","degrees":120,"range":205,"speed":450,"atOnce":14,"bites":6,"bits":"stream","hum":{"pitch":1300,"shape":"sawtooth","note":165}}]},
-"upgrades":{"steps":{"most":1.3,"every":10,"big":3},"scoop":{"name":"Tool power","levels":44,"start":3,"costs":{"first":2,"grows":[1.6,2.04,2.4,2.4,3.3]}},"belly":{"name":"Backpack","levels":40,"start":50,"costs":{"first":1,"grows":[2,2.3,1.9,2.3]}},"squish":{"name":"Sell value","levels":31,"start":1,"costs":{"first":19,"grows":[1.84,3.3,3.2,3.8]}},"golem":{"name":"Golem power","levels":40,"start":150,"speed":{"start":110,"each":2.5},"costs":{"first":10,"grows":[2,2.3,1.9,2.3]}},"wheels":{"name":"Boots","levels":8,"start":130,"each":10,"costs":{"first":60,"grows":[9]}},"wind":{"name":"Windmill","levels":3,"cubesPerSecond":[0,2,200,20000],"costs":{"first":2000,"grows":[300]}},"magnet":{"name":"Magnet Arm","levels":1,"range":130,"pullSpeed":180,"extraReach":6,"costs":{"first":50000,"grows":[1]}}},
+"upgrades":{"steps":{"most":1.3,"every":10,"big":3},"scoop":{"name":"Tool power","levels":44,"start":3,"costs":{"first":2,"grows":[1.6,2.04,2.44,2.12,3.94]}},"belly":{"name":"Backpack","levels":40,"start":50,"costs":{"first":1,"grows":[2,2.3,1.9,2.45]}},"squish":{"name":"Sell value","levels":31,"start":1,"costs":{"first":19,"grows":[1.84,3.3,3.12,3.58]}},"golem":{"name":"Golem power","levels":40,"start":150,"speed":{"start":110,"each":2.5},"costs":{"first":10,"grows":[2,2.3,1.9,2.3]}},"wheels":{"name":"Boots","levels":8,"start":130,"each":10,"costs":{"first":60,"grows":[9]}},"wind":{"name":"Windmill","levels":3,"cubesPerSecond":[0,2,200,20000],"costs":{"first":2000,"grows":[300]}},"magnet":{"name":"Magnet Arm","levels":1,"range":130,"pullSpeed":180,"extraReach":6,"costs":{"first":50000,"grows":[1]}}},
+"vehicles":{"garage":{"x":-165,"y":110,"openWithin":105,"shed":{"x":-55,"y":40},"shedRadius":44,"clearAround":110,"parkAt":{"x":20,"y":95}},"enterWithin":80,"findSeed":11,"parts":{"wheels":{"name":"Balloon wheels","for":"rover","region":0,"patches":18},"engine":{"name":"Moped engine","for":"rover","region":1,"patches":12},"springs":{"name":"Mattress springs","for":"rover","region":1,"patches":25}},"kinds":{"rover":{"name":"Junk rover","about":"A bouncy moon buggy. Races between regions, and its bed carries extra junk.","cost":30000000,"radius":34,"turnSpeed":4.2,"speedUp":2.6,"slowDown":5,"turningSpeed":0.35,"boost":{"seconds":3,"refillSeconds":6,"startsAt":0.25},"tracks":{"speed":{"name":"Engine","levels":20,"start":600,"each":7,"costs":{"first":30000000,"grows":2.51}},"cargo":{"name":"Cargo bed","levels":20,"start":0.3,"times":1.065,"costs":{"first":42000000,"grows":2.29}},"power":{"name":"Boost","levels":20,"start":1.5,"each":0.025,"costs":{"first":75000000,"grows":2.54}}}}},"golem":{"hopOnWithin":160,"reach":190},"callFrom":130,"camera":{"pullBack":1.7,"widenDegrees":12,"smoothing":2.2}},
 "view3d":{"eyeHeight":30,"startPitch":-0.14,"maxPitchDegrees":80,"mouseRadiansPerPixel":0.0025,"touchRadiansPerPixel":0.006,"aimReach":60,"aimForgiveness":10,"collectEverySeconds":0.25,"interactRadius":120,"junkHeight":{"can":16,"box":24,"tire":14,"bike":30,"car":42,"chunk":120},"upDownView":70,"narrowestSidewaysView":56,"fogStartsAt":400,"fogEndsAt":3000,"mostHaze":0.72,"clean":{"soil":"#6e5238","grass":"#6fae4f","halfwaySky":"#e0d3b4","sky":"#a9cfe0","share":1,"fogFarther":1.45,"smoothing":1.2},"farthestThings":5200,"groundSquares":40,"sharpestPixels":2,"camera":{"minDistance":75,"maxDistance":1200,"defaultZoom":35,"height":0.22,"shoulder":16,"farTilt":0.6,"steepestDegrees":80,"lookUpDegrees":10,"zoomSmoothing":9,"followSmoothing":14,"pullInSmoothing":9,"letOutSmoothing":1.5,"liftSmoothing":5,"squeezedLift":2,"padding":6,"keepDistance":0.5,"fadeBodyFrom":48,"hideBodyUnder":30,"wheelZoom":0.07,"pinchZoom":1.5,"buttonZoom":10,"buttonZoomPerSecond":50},"frontDegrees":60,"buildMode":{"zoom":60,"nearestZoom":30,"pitch":-0.75,"noteSeconds":2.6}}
 };
 
@@ -554,6 +596,35 @@ const toolOf = (data, save, level) => data.tools.tiers[toolTier(data, save, leve
 /** How far a ladder is as looks go, from 0 to `most`: one step for every big jump. */
 const looksLevel = (data, level, most) => Math.min(most, Math.floor(level / data.upgrades.steps.every));
 
+/* ===== src/logic/vehicle-ladder.js ===== */
+/* What vehicles can do. data/vehicles.json has the numbers. Each has three upgrade tracks:
+     speed: how fast it goes, cargo: its bed or tank, power: what makes it special (the rover's boost)
+   A track gives `start`, and every level adds `each` or multiplies by `times`. The first level costs `first` cubes, and each next one `grows` times as much.
+     save.vehicles: {name: {speed, cargo, power: levels, look}} for the ones that were built. save.driving: the one the player sits in, or '' */
+
+const vehicleKind = (data, id) => data.vehicles.kinds[id];
+const ownedVehicles = save => Object.keys(save.vehicles);
+
+/** The cost of the next level, or null at the top level. */
+function trackCost(data, save, id, track) {
+  const { costs: { first, grows }, levels } = vehicleKind(data, id).tracks[track], level = save.vehicles[id][track];
+  return level >= levels ? null : Math.round(Number((first * grows ** level).toPrecision(2)));
+}
+/** What a track gives at its level, or at another one. */
+function trackPower(data, save, id, track, level = save.vehicles[id][track]) {
+  const { each, start, times } = vehicleKind(data, id).tracks[track];
+  return times ? start * times ** level : start + each * level;
+}
+/** How much a track changes the way the vehicle looks, from 0 to 3. */
+const trackLooks = (data, save, id, track) => Math.floor(3 * save.vehicles[id][track] / vehicleKind(data, id).tracks[track].levels);
+
+/** Its speed in map units a second, without the boost. */
+const topSpeed = (data, save, id) => trackPower(data, save, id, 'speed');
+/** How many times as much can be carried in this vehicle. 1 on foot. */
+const bedTimes = (data, save, id = save.driving) => id ? 1 + trackPower(data, save, id, 'cargo') : 1;
+/** How wide the player is, from the middle: wider in a vehicle. */
+const playerRadius = (data, save) => save.driving ? vehicleKind(data, save.driving).radius : data.bots.player.bodyRadius;
+
 /* ===== src/logic/piles.js ===== */
 /* Every patch is a pile of a few layers on top of each other. Only the top one can be seen and collected, so there is never more on the ground
    than in the first layer. When it is gone, the next one rises up: fewer pieces, closer to the middle, with more ground showing.
@@ -688,6 +759,49 @@ function squarePath(data, from, to, turn = 0, longest = 400) {
   return path;
 }
 
+/* ===== src/logic/finds.js ===== */
+/* Things to find in the junk. For now these are the vehicle parts in data/vehicles.json; life samples can use the same rules later.
+   Each lies in one patch of its region, which glints until it is found. It is never pure luck: after `patches` clear patches in
+   that region it turns up anyway, whichever patches those were and whoever cleared them.
+     save.parts: the names of what was found */
+
+/** Everything there is to find: {name: {region, patches, ...}}. */
+const allFinds = data => data.vehicles.parts;
+const findOf = (data, id) => allFinds(data)[id];
+/** The names of what lies in a region. */
+const findsIn = (data, region) => Object.keys(allFinds(data)).filter(id => allFinds(data)[id].region === region);
+
+const hidden = new WeakMap();
+/** Which patch each find lies in: {name: patch number}. Always the same on the same planet. */
+function hidingPlaces(data, patches) {
+  if (!hidden.has(patches)) {
+    const taken = new Set(), places = {};
+    Object.entries(allFinds(data)).forEach(([id, { region }], i) => {
+      const free = patches.flatMap((patch, p) => patch.region === region && !taken.has(p) ? [p] : []), random = seededRandom(data.vehicles.findSeed + i);
+      if (!free.length) return;
+      places[id] = free[Math.floor(random() * free.length)];
+      taken.add(places[id]);
+    });
+    hidden.set(patches, places);
+  }
+  return hidden.get(patches);
+}
+
+/** What glints in the junk now: [{id, patch, region}]. */
+function glintSpots(data, { patches, piles, save }) {
+  const places = hidingPlaces(data, patches);
+  return Object.keys(places).filter(id => !save.parts.includes(id) && piles[places[id]].layers > 0).map(id => ({ id, patch: places[id], region: findOf(data, id).region }));
+}
+
+/** How many more patches of its region until this is found for sure. */
+const patchesToGo = (data, { patches, piles }, id) => { const { patches: after, region } = findOf(data, id); return Math.max(0, after - patches.filter((patch, p) => patch.region === region && piles[p].layers === 0).length); };
+
+/** What was dug up by now but isn't in the save yet. */
+function newFinds(data, game) {
+  const places = hidingPlaces(data, game.patches);
+  return Object.keys(places).filter(id => !game.save.parts.includes(id) && (game.piles[places[id]].layers === 0 || !patchesToGo(data, game, id)));
+}
+
 /* ===== src/logic/regions.js ===== */
 /* Regions: where they are, which are open, and how clean they are.
    In data/rusty.json a region's `land` is a circle {away, bearing, radius}, or everything outside the
@@ -740,7 +854,8 @@ function landmarkSpot(data, frame) {
 
 /** Takes bites out of pieces of junk, all in one go. bites: [{i: the piece, most: how much junk at most}]. It counts as cleaned right away.
     A bite that is bigger than the piece goes on into the layers below it. Returns {game, events, got: [{i, units, gone: is that piece gone?}]}.
-    The events say which layers, patches, milestones and regions that finished. The last patch of a region is not announced, because then the region is. */
+    The events say which layers, patches, milestones and regions that finished. The last patch of a region is not announced, because then the region is.
+    Everyone who takes junk does it here, so parts are found whoever digs them up. */
 function takeBites(data, game, bites) {
   const junk = game.junk.slice(), regionLeft = game.regionLeft.slice(), patchLeft = game.patchLeft.slice(), piles = game.piles.slice(), touched = new Set(), got = [];
   for (const { i, most } of bites) {
@@ -761,7 +876,13 @@ function takeBites(data, game, bites) {
     if (patchLeft[patch] > 0) continue;
     const { below, layers } = piles[patch];
     piles[patch] = pileWith(game.patches[patch], below, layers - 1);
-    if (!below) { if (regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) }); continue; }
+    if (!below) {
+      if (regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) });
+      const found = newFinds(data, next);
+      if (found.length) next.save = { ...next.save, parts: [...next.save.parts, ...found] };
+      for (const part of found) events.push({ type: 'partFound', part, region, at });
+      continue;
+    }
     const rising = topPieces(game.patches[patch], piles[patch]);
     for (const [i, left] of rising) { const { home, ...piece } = junk[i]; junk[i] = { ...piece, at: home ?? piece.at, alive: 1, left }; }
     patchLeft[patch] = rising.length;
@@ -1061,6 +1182,25 @@ function moveFromDrag(dx, dy, radius) {
   return { x: dx / radius, y: dy / radius };
 }
 
+/* ===== src/logic/garage-place.js ===== */
+/* Where the Garage stands at the base, from data/vehicles.json. */
+
+const garageSpots = new WeakMap();
+function garagePlaces(data) {
+  const { garage } = data.vehicles;
+  if (!garageSpots.has(garage)) {
+    const at = moveFrame(data, BASE_FRAME, garage.x, garage.y);
+    garageSpots.set(garage, { at, shed: moveFrame(data, at, garage.shed.x, garage.shed.y), park: moveFrame(data, at, garage.parkAt.x, garage.parkAt.y) });
+  }
+  return garageSpots.get(garage);
+}
+/** The frame in front of the Garage, where it is used. */
+const garagePlace = data => garagePlaces(data).at;
+/** The frame of the building itself. */
+const shedPlace = data => garagePlaces(data).shed;
+/** Where a new vehicle stands. */
+const parkPlace = data => garagePlaces(data).park;
+
 /* ===== src/logic/driving.js ===== */
 /* player: {at, east, a}. at and east are its frame on the planet (see planet.js), and a is the way it faces. */
 
@@ -1087,6 +1227,12 @@ function aroundRocks(data, game, frame, bodyRadius) {
   return frame;
 }
 
+/** Pushes the player out of the Garage building. */
+function aroundShed(data, frame, bodyRadius) {
+  const shed = shedPlace(data), { x, y } = localSpot(data, frame, shed.at), d = Math.hypot(x, y), touching = data.vehicles.garage.shedRadius + bodyRadius;
+  return d < touching ? moveFrame(data, frame, d ? x - x / d * touching : touching, d ? y - y / d * touching : 0) : frame;
+}
+
 /** Pushes the player out of machines. Belts are low enough to step over. */
 function aroundMachines(data, { save: { built } }, frame, bodyRadius) {
   if (!built.length) return frame;
@@ -1099,13 +1245,43 @@ function aroundMachines(data, { save: { built } }, frame, bodyRadius) {
   return frame;
 }
 
-/** Step: moves and turns the player, and notices a new or a closed region. */
+/** Pushed out of everything that stands in the way. The same frame when nothing does. */
+const aroundThings = (data, game, frame, bodyRadius) => aroundShed(data, aroundMachines(data, game, aroundRocks(data, game, frame, bodyRadius), bodyRadius), bodyRadius);
+
+/** Drives this far in direction `a`, in small steps. When something big is in the way it tries to go past it on either side, so it slides instead of sticking. Returns {frame, region, closed}. */
+function rollOver(data, game, start, a, length, bodyRadius) {
+  const near = { ...game, rocks: game.rocks.filter(rock => isNear(rock.at, start.at, nearnessOf(data, rock.r + bodyRadius + length + 40))) }, steps = Math.max(1, Math.ceil(length / 12));
+  let went = { frame: start, region: regionAt(data, start.at) }, closed = null;
+  for (let i = 0; i < steps; i++) {
+    let next = null;
+    for (const degrees of [0, 30, -30, 60, -60, 90, -90]) {
+      const way = a + degrees * RADIANS, far = length / steps * Math.max(0.5, Math.cos(degrees * RADIANS)), tried = stepOver(data, game, went.frame, Math.cos(way) * far, Math.sin(way) * far), frame = aroundThings(data, near, tried.frame, bodyRadius);
+      next ??= { ...tried, frame };
+      if (frame === tried.frame) { next = tried; break; }
+    }
+    closed ??= next.closed;
+    went = next;
+  }
+  return { frame: went.frame, region: went.region, closed };
+}
+
+/** Free ground for something this wide, as near as possible but at least `start` away: its frame, or null. */
+function freeSpot(data, game, from, start, bodyRadius, farthest = 600) {
+  for (let away = start; away <= farthest; away += 12) for (const degrees of away ? [-90, 90, 180, 0, -45, 45, -135, 135, -20, 20, -65, 65, -110, 110, -155, 155] : [0]) {
+    const a = (from.a ?? 0) + degrees * RADIANS, frame = moveFrame(data, from, Math.cos(a) * away, Math.sin(a) * away);
+    if (regionOpen(data, game.save, regionAt(data, frame.at)) && aroundThings(data, game, frame, bodyRadius) === frame) return frame;
+  }
+  return null;
+}
+
+/** Step: walks. Moves and turns the player, and notices a new or a closed region. */
 function drivePlayer(data, game, { move, dt }) {
+  if (game.save.driving) return { game, events: [] }; // see riding.js
   const { bodyRadius, turnSpeed } = data.bots.player, speed = bootSpeed(data, game.save);
   const events = [];
   let { player, region } = game;
   if (move.x || move.y) {
-    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundMachines(data, game, aroundRocks(data, game, went.frame, bodyRadius), bodyRadius);
+    const went = stepOver(data, game, player, move.x * speed * dt, move.y * speed * dt), { at, east } = aroundThings(data, game, went.frame, bodyRadius);
     let turn = Math.atan2(move.y, move.x) - player.a;
     turn = Math.atan2(Math.sin(turn), Math.cos(turn)); // the short way round
     player = { at, east, a: player.a + turn * Math.min(1, dt * turnSpeed) };
@@ -1116,6 +1292,131 @@ function drivePlayer(data, game, { move, dt }) {
   return { game: { ...game, player, region }, events };
 }
 
+/* ===== src/logic/riding.js ===== */
+/* Vehicles: getting in and out, driving, calling and resetting. To the rules a vehicle is a circle on the ground, so it can't flip over.
+   Bouncing and leaning are only for show (src/vehicles3d.js). While driving, the player is where the vehicle is.
+     save.driving: the vehicle the player sits in, or ''. save.last: the one that was used last, or ''
+     game.parked: {name: {at, east, a}} for the others
+     game.drive: {speed: now, fuel: boost left from 0 to 1, boosting, aim: which way the player sweeps from the seat} */
+
+const STANDING = { speed: 0, fuel: 1, boosting: false, aim: 0 };
+
+const turnTo = angle => Math.atan2(Math.sin(angle), Math.cos(angle)); // the short way round
+const shareOf = (low, high, n) => Math.max(low, Math.min(high, n));
+
+/** Step: drives. It turns towards where the stick points, as walking does, and always goes the way it faces. */
+function driveVehicle(data, game, { move, boost, dt }) {
+  const { driving } = game.save;
+  if (!driving) return { game, events: [] };
+  const { boost: tank, slowDown, speedUp, turnSpeed, turningSpeed } = vehicleKind(data, driving), push = Math.min(1, Math.hypot(move.x, move.y));
+  let { boosting, fuel, speed } = game.drive, { player } = game;
+  boosting = Boolean(boost) && push > 0 && fuel > 0 && (boosting || fuel >= tank.startsAt);
+  fuel = shareOf(0, 1, fuel + (boosting ? -dt / tank.seconds : dt / tank.refillSeconds));
+
+  const turn = push ? turnTo(Math.atan2(move.y, move.x) - player.a) : 0, a = player.a + shareOf(-turnSpeed * dt, turnSpeed * dt, turn);
+  // In a sharp turn it slows down, so it comes around in a small circle.
+  const goal = push * topSpeed(data, game.save, driving) * (boosting ? trackPower(data, game.save, driving, 'power') : 1) * Math.max(turningSpeed, Math.cos(turn));
+  speed = goal + (speed - goal) * Math.exp(-dt * (goal > speed ? speedUp : slowDown));
+  if (!push && speed < 4) speed = 0;
+
+  const went = speed ? rollOver(data, game, player, a, speed * dt, playerRadius(data, game.save)) : { frame: player, region: game.region, closed: null };
+  const events = [], { region } = went;
+  if (went.closed !== null) events.push({ type: 'regionClosed', region: went.closed });
+  if (region !== game.region && game.region >= 0) events.push({ type: 'enteredRegion', region });
+  player = { at: went.frame.at, east: went.frame.east, a };
+  return { game: { ...game, player, region, drive: { ...game.drive, boosting, fuel, speed } }, events };
+}
+
+/** The vehicle that is close enough to get into, or null: {id, away}. */
+function vehicleNear(data, { parked, player, save }) {
+  if (save.driving) return null;
+  const near = Object.keys(parked).map(id => ({ id, away: distanceBetween(data, parked[id].at, player.at) })).filter(({ away }) => away < data.vehicles.enterWithin);
+  return near.sort((a, b) => a.away - b.away)[0] ?? null;
+}
+
+/** Getting in. Returns {game, events}, like the steps in game.js. */
+function enterVehicle(data, game, id) {
+  const { driving } = game.save, spot = game.parked[id];
+  if (driving || !spot || distanceBetween(data, spot.at, game.player.at) >= data.vehicles.enterWithin) return { game, events: [] };
+  return { game: { ...game, player: spot, drive: { ...STANDING, aim: spot.a }, save: { ...game.save, driving: id, last: id } }, events: [{ type: 'gotIn', vehicle: id }] };
+}
+
+/** Getting out, on free ground beside it. */
+function exitVehicle(data, game) {
+  const { driving } = game.save, { player } = game, { bodyRadius } = data.bots.player;
+  if (!driving) return { game, events: [] };
+  const beside = freeSpot(data, game, player, vehicleKind(data, driving).radius + bodyRadius + 2, bodyRadius, data.vehicles.enterWithin - 1) ?? player;
+  return {
+    game: { ...game, player: { at: beside.at, east: beside.east, a: player.a }, drive: STANDING, parked: { ...game.parked, [driving]: player }, save: { ...game.save, driving: '' } },
+    events: [{ type: 'gotOut', vehicle: driving }],
+  };
+}
+
+/** Could the last vehicle be called? Not when it is right here. */
+const canCall = (data, { parked, player, save }) => !save.driving && Boolean(parked[save.last]) && distanceBetween(data, parked[save.last].at, player.at) > data.vehicles.callFrom;
+/** Brings the last vehicle to the player, onto free ground. */
+function callVehicle(data, game) {
+  const { player, save: { last } } = game;
+  if (!canCall(data, game)) return { game, events: [] };
+  const { radius } = vehicleKind(data, last), spot = freeSpot(data, game, player, radius + data.bots.player.bodyRadius + 8, radius, data.vehicles.callFrom - 1);
+  if (!spot) return { game, events: [{ type: 'noRoom' }] };
+  return { game: { ...game, parked: { ...game.parked, [last]: { ...spot, a: player.a } } }, events: [{ type: 'vehicleCame', vehicle: last, at: spot.at }] };
+}
+
+/** Puts the vehicle back on free ground, standing still. */
+function resetVehicle(data, game) {
+  if (!game.save.driving) return { game, events: [] };
+  const spot = freeSpot(data, game, game.player, 0, playerRadius(data, game.save)) ?? game.player;
+  return { game: { ...game, player: { at: spot.at, east: spot.east, a: game.player.a }, drive: { ...game.drive, speed: 0, boosting: false } }, events: [{ type: 'vehicleReset' }] };
+}
+
+/* ===== src/logic/garage.js ===== */
+/* The Garage at the base: building vehicles from found parts and cubes, and making them better. */
+
+const atGarage = (data, { player }) => distanceBetween(data, player.at, garagePlace(data).at) < data.vehicles.garage.openWithin;
+
+/** The parts of a vehicle, by name, and the ones that were not found yet. */
+const partsFor = (data, id) => Object.keys(data.vehicles.parts).filter(part => data.vehicles.parts[part].for === id);
+const missingParts = (data, save, id) => partsFor(data, id).filter(part => !save.parts.includes(part));
+
+/** Would paying this leave too few cubes for the tool that opens the next junk? */
+const tooDear = (data, game, cost) => cubesMissing(data, { ...game, save: { ...game.save, cubes: game.save.cubes - cost } }) > 0;
+
+/** Why this vehicle can't be built now, or null: 'built', 'parts', 'far', 'cubes' or 'saveUp'. */
+function vehicleProblem(data, game, id) {
+  const { save } = game, { cost } = vehicleKind(data, id);
+  if (save.vehicles[id]) return 'built';
+  if (missingParts(data, save, id).length) return 'parts';
+  if (!atGarage(data, game)) return 'far';
+  if (save.cubes < cost) return 'cubes';
+  return tooDear(data, game, cost) ? 'saveUp' : null;
+}
+/** The game after building it, or null if that isn't possible. It is parked beside the Garage. */
+function buildVehicle(data, game, id) {
+  if (vehicleProblem(data, game, id)) return null;
+  const { save } = game, { cost, radius } = vehicleKind(data, id), park = parkPlace(data);
+  return {
+    ...game, parked: { ...game.parked, [id]: { ...freeSpot(data, game, park, 0, radius) ?? park, a: 0 } },
+    save: { ...save, cubes: save.cubes - cost, last: id, vehicles: { ...save.vehicles, [id]: { speed: 0, cargo: 0, power: 0, look: { ...data.looks[id].start } } } },
+  };
+}
+
+/** Why the next level of a track can't be bought, or null: 'notBuilt', 'top', 'cubes' or 'saveUp'. */
+function trackProblem(data, game, id, track) {
+  const { save } = game;
+  if (!save.vehicles[id]) return 'notBuilt';
+  const cost = trackCost(data, save, id, track);
+  if (cost === null) return 'top';
+  if (save.cubes < cost) return 'cubes';
+  return tooDear(data, game, cost) ? 'saveUp' : null;
+}
+/** The game after buying one level, or null if that isn't possible. */
+function buyTrack(data, game, id, track) {
+  if (trackProblem(data, game, id, track)) return null;
+  const { save } = game, vehicle = save.vehicles[id];
+  return { ...game, save: { ...save, cubes: save.cubes - trackCost(data, save, id, track), vehicles: { ...save.vehicles, [id]: { ...vehicle, [track]: vehicle[track] + 1 } } } };
+}
+
 /* ===== src/logic/belly.js ===== */
 /* The Belly (called Backpack in the game): how much junk the player can carry. When it is full, the load is crunched into
    one small cube on the player's back, and there is room again. data.cleaning.pack.cubes is how many of those fit there.
@@ -1124,8 +1425,10 @@ function drivePlayer(data, game, { move, dt }) {
 
 /** How much fits before it is crunched. */
 const bellyCapacity = (data, save, level) => Math.round(powerOfUpgrade(data, save, 'belly', level));
-/** How much fits in all, with the cubes. */
-const carryLimit = (data, save) => bellyCapacity(data, save) * (data.cleaning.pack.cubes + 1);
+/** How much fits in all, with the cubes, and while driving with the bed of the vehicle. */
+const carryLimit = (data, save) => Math.round(bellyCapacity(data, save) * (data.cleaning.pack.cubes + 1) * bedTimes(data, save));
+/** The most that can have been picked up. Someone who gets out with a full bed carries more than fits on foot, until it is sold. */
+const mostCarried = (data, save) => Math.max(...['', ...ownedVehicles(save)].map(driving => carryLimit(data, { ...save, driving })));
 const roomLeft = (data, save) => Math.max(0, carryLimit(data, save) - save.slots);
 
 /** How many crunched cubes are on the player's back. */
@@ -1147,8 +1450,8 @@ function carry(data, save, units, region) {
 /* ===== src/logic/magnet.js ===== */
 /* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
 
-/** How far the player reaches, from its middle to the edge of the junk. */
-const playerReach = (data, save) => data.bots.player.reach + (save.magnet ? data.upgrades.magnet.extraReach : 0);
+/** How far the player reaches, from its middle to the edge of the junk. In a vehicle that is at least to its edge. */
+const playerReach = (data, save) => Math.max(data.bots.player.reach, save.driving ? playerRadius(data, save) : 0) + (save.magnet ? data.upgrades.magnet.extraReach : 0);
 
 /** Is this junk metal, inside the magnet's range, and not yet in reach? distance: from the player's middle to the junk's. */
 function magnetPulls(data, save, junk, distance) {
@@ -1243,7 +1546,7 @@ const readyToBite = game => game.chew > 0;
 
 /** Step: takes bites out of the junk in reach, the nearest first, pulls metal with the magnet, and bumps into junk that is too big. */
 function collectJunk(data, game, { dt }) {
-  const { bodyRadius } = data.bots.player, { pullSpeed, range } = data.upgrades.magnet;
+  const bodyRadius = playerRadius(data, game.save), { pullSpeed, range } = data.upgrades.magnet;
   const reach = playerReach(data, game.save), near = game.save.magnet ? Math.max(reach, range) : reach, events = [], inReach = [];
   let { junk, player } = game;
   for (const i of junkNear(data, game, player.at, near + widestJunk(data))) {
@@ -1300,7 +1603,7 @@ function sweepJunk(data, game, { move, sweep, dt }) {
   around.sort((p, q) => p.gap - q.gap || p.i - q.i);
 
   const standing = !move.x && !move.y;
-  let a = sweep.free && !standing ? game.player.a : sweep.yaw;
+  let a = sweep.free && (!standing || game.save.driving) ? game.player.a : sweep.yaw;
   const inFront = () => around.filter(({ angle }) => Math.abs(shortWay(angle - a)) <= half);
   let found = inFront();
   if (!found.length && around.length && sweep.free && standing) {
@@ -1308,7 +1611,8 @@ function sweepJunk(data, game, { move, sweep, dt }) {
     a += shortWay(around[0].angle - a) * Math.min(1, dt * data.bots.player.turnSpeed);
     found = inFront();
   }
-  game = { ...game, player: { ...game.player, a } };
+  // From the seat of a vehicle only the sweep turns, not the vehicle.
+  game = game.save.driving ? { ...game, drive: { ...game.drive, aim: a } } : { ...game, player: { ...game.player, a } };
 
   if (!found.length) return { game, events: [] };
   if (!canCarry(data, game.save)) return { game, events: [{ type: 'bellyFull' }] };
@@ -1408,6 +1712,7 @@ function junkInFront(data, game, yaw) {
 function collectInFront(data, game, yaw) {
   const i = junkInFront(data, game, yaw);
   if (i === null || whyNot(data, game.save, game.junk[i].type)) return collectPiece(data, game, i);
+  if (game.save.driving) return collectPiece(data, game, i); // a vehicle doesn't turn for it
   const { x, y } = localSpot(data, game.player, game.junk[i].at);
   return collectPiece(data, { ...game, player: { ...game.player, a: Math.atan2(y, x) } }, i);
 }
@@ -1444,6 +1749,19 @@ function turnToHome(data, game, yaw) {
 /** Is the player close enough to its base to use it? */
 const nearBase = (data, { player }) => distanceBetween(data, player.at, BASE_FRAME.at) < data.view3d.interactRadius;
 
+/* ===== src/logic/nearest-thing.js ===== */
+/** What E or the Use button does here, or null. Only ever one thing, the nearest: {kind: 'shop' | 'garage' | 'vehicle' (with id) | 'pad' (with region) | 'exit' (with id, while driving)}. */
+function nearestThing(data, game) {
+  const { driving } = game.save, found = [], add = (thing, at) => found.push({ thing, away: distanceBetween(data, game.player.at, at) });
+  if (driving) return { kind: 'exit', id: driving };
+  if (nearBase(data, game)) add({ kind: 'shop' }, BASE_FRAME.at);
+  if (atGarage(data, game)) add({ kind: 'garage' }, garagePlace(data).at);
+  const vehicle = vehicleNear(data, game), region = padToBuild(data, game);
+  if (vehicle) add({ kind: 'vehicle', id: vehicle.id }, game.parked[vehicle.id].at);
+  if (region !== null && !padProblem(data, game, region)) add({ kind: 'pad', region }, padSpot(data, region).at);
+  return found.sort((a, b) => a.away - b.away)[0]?.thing ?? null;
+}
+
 /* ===== src/logic/camera.js ===== */
 /* The third-person camera: where it stands, and how it gets there. Numbers are
    in data/view3d.json under "camera". It works in the player's frame (see planet.js),
@@ -1458,10 +1776,10 @@ const between = (low, high, n) => Math.max(low, Math.min(high, n));
 
 const limitZoom = zoom => between(0, 100, zoom || 0);
 
-/** How far away the camera is at this zoom. Each step is the same share closer or farther. */
-function zoomDistance(data, zoom) {
+/** How far away the camera is at this zoom. Each step is the same share closer or farther. pull: how many times as far in a vehicle, up to the farthest there is. */
+function zoomDistance(data, zoom, pull = 1) {
   const { minDistance, maxDistance } = data.view3d.camera;
-  return zoom > 0 ? minDistance * (maxDistance / minDistance) ** (zoom / 100) : 0;
+  return zoom > 0 ? Math.min(maxDistance, pull * minDistance * (maxDistance / minDistance) ** (zoom / 100)) : 0;
 }
 
 /** The change in zoom when two fingers get `ratio` times as far apart. */
@@ -1539,16 +1857,16 @@ function chooseLift(data, player, look, distance, round, boxes) {
 const ease = (from, to, speed, dt) => Math.abs(to - from) < 1e-3 ? to : to + (from - to) * Math.exp(-speed * dt);
 
 /** A camera that is already where it should be, for a new or loaded game.
-    scene: {player, look, zoom, round, boxes} */
+    scene: {player, look, zoom, pull, round, boxes} */
 function newCamera(data, scene) {
-  const { player, look, zoom } = scene;
-  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
+  const { player, look, zoom, pull } = scene;
+  const still = { x: player.x, y: player.y, distance: zoomDistance(data, zoom, pull), lift: 0, liftGoal: 0, share: 1, lookPitch: look.pitch };
   return moveCamera(data, still, scene, Infinity);
 }
 
 /** The camera dt seconds later. Besides its own numbers it has {at, yaw, pitch} to draw with, and lookPitch: how far up the player may look now. */
-function moveCamera(data, camera, { player, look, zoom, round, boxes }, dt) {
-  const c = data.view3d.camera, goal = zoomDistance(data, zoom);
+function moveCamera(data, camera, { player, look, zoom, pull, round, boxes }, dt) {
+  const c = data.view3d.camera, goal = zoomDistance(data, zoom, pull);
   let distance = ease(camera.distance, goal, c.zoomSmoothing, dt);
   if (Math.abs(distance - goal) < 0.5) distance = goal;
   const x = ease(camera.x, player.x, c.followSmoothing, dt), y = ease(camera.y, player.y, c.followSmoothing, dt);
@@ -1615,6 +1933,7 @@ function handOver(data, game) {
      at, east, a: as for the player (see driving.js)
      target: the number of the junk it is going to, or null
      homing: is it on its way to the pad?   resting: does it stand still beside the player?
+     riding: does it sit in the vehicle the player drives? From there it grabs junk nearby, and it gets off to sell a load
      busy: seconds left of picking something up
      goal, best, slow: where it is going, the nearest it has been, and for how long it has come no nearer
      around, side: the rock it is walking around, and on which side
@@ -1634,7 +1953,7 @@ function besidePlayer(data, player) {
 }
 /** A golem that has just arrived with the player. */
 const golemBeside = (data, player) => ({
-  ...besidePlayer(data, player), a: player.a, target: null, homing: false, resting: true, busy: 0,
+  ...besidePlayer(data, player), a: player.a, target: null, homing: false, resting: true, riding: false, busy: 0,
   goal: null, best: Infinity, slow: 0, around: null, side: 1, climb: 0,
 });
 
@@ -1708,24 +2027,56 @@ function follow(data, game, golem, speed, move, dt) {
   return walked.climb > 0 && d < 2 * slack ? rest() : walked;
 }
 
-/** Step: the golem does its work, or follows the player. */
+/** One grab at a piece of junk, into its bin. Returns {game, events, gone}. */
+function grabJunk(data, game, i) {
+  const { at, region } = game.junk[i], { grab, room } = golemPowers(data, game.save), { got: [{ gone, units }], ...taken } = takeBites(data, game, [{ i, most: Math.min(grab, room - game.save.golemUnits) }]), worth = units * data.rusty.regions[region].worth;
+  game = gather(data, { ...taken.game, save: { ...taken.game.save, golemCargo: taken.game.save.golemCargo + worth, golemUnits: taken.game.save.golemUnits + units } }, worth);
+  return { game, events: [{ type: 'golemCollected', at }, ...taken.events], gone };
+}
+
+/** Turns what is in its bin into cubes, at this pad. Returns {game, events}. */
+function sellBin(data, game, pad) {
+  const sold = sell(data, { ...game, save: { ...game.save, golemCargo: 0, golemUnits: 0 } }, 'hand', game.save.golemCargo);
+  return { game: sold.game, events: [{ type: 'golemDelivered', cubes: sold.cubes, at: pad.at }] };
+}
+
+/** Riding along: it sits still, sells its bin when the player drives onto a pad, and every now and then grabs the nearest junk that the player isn't about to take. */
+function rideAlong(data, game, dt) {
+  const { at, east, a } = game.player, { grabSeconds } = data.bots.companion, busy = Math.max(0, game.companion.busy - dt);
+  let c = { ...game.companion, at, east, a, busy, riding: true, resting: true, target: null, goal: null, slow: 0, climb: 0 }, next = null, nearest = -Infinity;
+  const pad = !busy && game.save.golemUnits > 0 ? nearestPad(data, game.save, at) : null;
+  if (pad && pad.away < pad.radius) return sellBin(data, { ...game, companion: { ...c, busy: grabSeconds } }, pad);
+  if (!busy && canCarry(data, game.save)) for (const i of junkNear(data, game, at, data.vehicles.golem.reach)) {
+    const near = dot(game.junk[i].at, at);
+    if (near > nearest && canFetch(data, game, game.junk[i])) { nearest = near; next = i; }
+  }
+  if (next === null) return { game: { ...game, companion: c }, events: [] };
+  const grabbed = grabJunk(data, game, next);
+  c = { ...c, busy: grabSeconds };
+  return { game: { ...grabbed.game, companion: c }, events: grabbed.events };
+}
+
+/** Step: the golem does its work, rides along, or follows the player. */
 function runGolem(data, game, { move, dt }) {
   const { dropOffRadius, follow: { hurry }, grabSeconds, reach, workRadius } = data.bots.companion;
-  const { grab, room, speed } = golemPowers(data, game.save), events = [];
+  const { room, speed } = golemPowers(data, game.save), { driving } = game.save, events = [];
   let c = game.companion;
+  // It gets on when the vehicle is close, and stays on until its bin is full or it is given a load.
+  if (driving && !c.homing && game.save.golemUnits < room && (c.riding || distanceBetween(data, c.at, game.player.at) < data.vehicles.golem.hopOnWithin)) return rideAlong(data, game, dt);
+  if (c.riding) c = { ...c, riding: false, busy: 0 };
   if (c.busy > 0) return { game: { ...game, companion: { ...c, busy: Math.max(0, c.busy - dt) } }, events };
 
   let { target } = c;
   if (target !== null && !canFetch(data, game, game.junk[target], 150)) target = null;
   const waits = !canCarry(data, game.save); // with a full Backpack the player may want to hand it over
   let homing = game.save.golemUnits > 0 && (c.homing || game.save.golemUnits >= room);
-  if (homing || waits) target = null;
+  if (homing || waits || driving) target = null; // while the player drives it first catches up
   else if (target === null) { target = chooseJunk(data, game); homing = target === null && game.save.golemUnits > 0; }
   const pad = homing ? nearestPad(data, game.save, c.at) : null;
   c = { ...c, target, homing };
 
   // With an empty bin it hurries back to the player, so it is never left behind.
-  const fast = Math.max(speed, bootSpeed(data, game.save) * hurry);
+  const fast = Math.max(speed, (driving ? topSpeed(data, game.save, driving) : bootSpeed(data, game.save)) * hurry);
   if (homing) c = walkTo(data, game, c, `pad${pad.region}`, pad.at, speed * dt, dt);
   else if (target !== null) {
     const behind = !game.save.golemUnits && distanceBetween(data, c.at, game.player.at) > workRadius + 150;
@@ -1734,14 +2085,12 @@ function runGolem(data, game, { move, dt }) {
 
   const junk = target === null ? null : game.junk[target];
   if (junk && distanceBetween(data, c.at, junk.at) < junk.r + reach) {
-    const { at, region } = junk, { got: [{ gone, units }], ...taken } = takeBites(data, game, [{ i: target, most: Math.min(grab, room - game.save.golemUnits) }]), worth = units * data.rusty.regions[region].worth;
-    events.push({ type: 'golemCollected', at }, ...taken.events);
-    game = gather(data, { ...taken.game, save: { ...taken.game.save, golemCargo: taken.game.save.golemCargo + worth, golemUnits: taken.game.save.golemUnits + units } }, worth);
-    c = { ...c, target: gone ? null : target, busy: grabSeconds };
+    const grabbed = grabJunk(data, game, target);
+    ({ game } = grabbed); events.push(...grabbed.events);
+    c = { ...c, target: grabbed.gone ? null : target, busy: grabSeconds };
   } else if (homing && distanceBetween(data, c.at, pad.at) < dropOffRadius) {
-    const sold = sell(data, { ...game, save: { ...game.save, golemCargo: 0, golemUnits: 0 } }, 'hand', game.save.golemCargo);
-    game = sold.game;
-    events.push({ type: 'golemDelivered', cubes: sold.cubes, at: pad.at });
+    const sold = sellBin(data, game, pad);
+    ({ game } = sold); events.push(...sold.events);
     c = { ...c, homing: false, busy: grabSeconds };
   }
   return { game: { ...game, companion: c }, events };
@@ -1942,7 +2291,7 @@ function squareProblem(data, game, kind, square) {
   const at = squarePlace(data, square), { bySquare, places } = factoryNet(data, built), near = (place, distance) => distanceBetween(data, at, place) < distance;
   if (bySquare.has(square)) return 'taken';
   if (!regionOpen(data, game.save, regionAt(data, at))) return 'closed';
-  if (near(BASE_FRAME.at, layout.clearAroundBase) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius)) || data.rusty.regions.some(({ pad }, region) => pad && near(padSpot(data, region).at, data.cleaning.pads.clearAround))) return 'base';
+  if (near(BASE_FRAME.at, layout.clearAroundBase) || near(garagePlace(data).at, data.vehicles.garage.clearAround) || windmillSpots.some(({ x, y }) => near(placeFrom(data, BASE_FRAME, x, y), layout.clearAroundWindmills + room.machineRadius)) || data.rusty.regions.some(({ pad }, region) => pad && near(padSpot(data, region).at, data.cleaning.pads.clearAround))) return 'base';
   if (game.rocks.some(rock => near(rock.at, rock.r + room.aroundRocks))) return 'rock';
   if (!near(BASE_FRAME.at, range.base) && !places.some(place => near(place, range.pieces))) return 'far';
   if (kind === 'extractor' && pileAround(data, game, at).length < data.automation.pieces.extractor.fewestJunk) return 'noPile';
@@ -2016,9 +2365,13 @@ function removePiece(data, game, square) {
 }
 
 /* ===== src/logic/looks.js ===== */
-/* What the astronaut and the Junk Golem look like. A look is a list of choices, such as
+/* What the astronaut, the Junk Golem and the vehicles look like. A look is a list of choices, such as
    {species: 'nubbin', body: 'round', ...}. What there is to choose from is in data/looks.json and data/species.json. */
 
+/** Every vehicle has the same choices, each with its own list. */
+function vehicleChoices(id) {
+  return { paint: data => data.looks.colors, trim: data => data.looks.colors, decal: data => data.looks[id].decal, ornament: data => data.looks[id].ornament };
+}
 const CHOICES = {
   astronaut: {
     species: data => data.species, body: data => data.looks.astronaut.body,
@@ -2029,9 +2382,10 @@ const CHOICES = {
     body: data => data.looks.golem.body, paint: data => data.looks.colors, trim: data => data.looks.colors,
     eyes: data => data.looks.glows, extra: data => data.looks.golem.extra,
   },
+  rover: vehicleChoices('rover'),
 };
 
-/** What can be chosen for one part of a look: {id: {name, ...}}. who: 'astronaut' or 'golem' */
+/** What can be chosen for one part of a look: {id: {name, ...}}. who: 'astronaut', 'golem' or a vehicle */
 const choicesFor = (data, who, part) => CHOICES[who][part](data);
 const startLook = (data, who) => ({ ...data.looks[who].start });
 
@@ -2207,7 +2561,7 @@ const addLooks = (data, d) => d && typeof d === 'object' && d.made === undefined
 
 /* ===== src/logic/save-format.js ===== */
 /* What a save looks like, and how to read and check one. Storing it is src/saves.js's job. */
-const SAVE_VERSION = 8; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem, 6 has what was built, 7 has crunched cubes on the player's back, 8 has layers, big numbers, sell pads and milestones
+const SAVE_VERSION = 9; // 2 added zoom, 3 has much more junk, 4 is the round planet with regions, 5 has the astronaut and golem, 6 has what was built, 7 has crunched cubes on the player's back, 8 has layers, big numbers, sell pads and milestones, 9 has vehicles and their parts
 
 const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.player.startRightOfBase, 0));
 
@@ -2218,12 +2572,14 @@ const startPlace = data => savedPlace(placeFrom(data, BASE_FRAME, data.bots.play
     alive: 1 or 0 for every piece, is it on the ground? piles: [layers left, junk the top one rose with, junk below it] for every patch, see piles.js.
     bitten: [piece, junk left in it] for pieces that are partly gone. Without piles, `alive` alone says how much is left.
     pads: is the sell pad of each region built? boosts: how many milestones each region reached
+    parts: what was found for vehicles, see finds.js. vehicles: {name: {speed, cargo, power, look, px, py, pz: where it stands}}, driving, last: see riding.js
     built: machines and belts, see factory-net.js. carried, worths: the type of junk on each of them, or '', and what it is worth. tripped: is the power out? */
 const freshSave = data => ({
   cubes: 0, crumbs: 0, scoop: 0, belly: 0, wheels: 0, squish: 0, golem: 0, wind: 0, magnet: 0, cargo: 0, slots: 0, alive: '', piles: [], bitten: [],
   ...startPlace(data), done: 0, seen: 0, zoom: data.view3d.camera.defaultZoom,
   golemCargo: 0, golemUnits: 0, made: 0, look: startLook(data, 'astronaut'), golemLook: startLook(data, 'golem'),
   built: [], carried: [], worths: [], tripped: 0, pads: data.rusty.regions.map(() => 0), boosts: data.rusty.regions.map(() => 0),
+  parts: [], vehicles: {}, driving: '', last: '',
 });
 
 /** From format 1 to 2: a save from before the camera could zoom starts at the default zoom. Leaves anything else as it is. */
@@ -2235,15 +2591,19 @@ const addFactory = d => d && typeof d === 'object' && d.built === undefined ? { 
 /** From format 6 to 7: nothing was crunched yet. Leaves anything else as it is. Format 8 has pads, and counts cubes on the back in `slots`. */
 const addCrunched = d => d && typeof d === 'object' && d.crunched === undefined && d.pads === undefined ? { ...d, crunched: [] } : d;
 
+/** From format 8 to 9: there were no vehicles yet. Parts from patches that are already clear are found when it is loaded, see loadSave in game.js. */
+const addVehicles = d => d && typeof d === 'object' && d.parts === undefined ? { ...d, parts: [], vehicles: {}, driving: '', last: '' } : d;
+
 /** Brings a save from any earlier version up to date. Leaves today's saves, and anything that isn't a save, as they are. */
-const updateSave = (data, d) => toBigNumbers(data, addCrunched(addFactory(addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data)))))));
+const updateSave = (data, d) => addVehicles(toBigNumbers(data, addCrunched(addFactory(addLooks(data, helpersToGolem(data, movedToPlanet(updateOldRusty(data, addZoom(data, d), startPlace(data)), startPlace(data))))))));
 
 /** Turns any stored save, or nothing, into a complete save in today's format.
     Fields that are missing, such as zoom in a format 1 save, get starting values. So do looks that don't exist. A factory that can't be right is left out. */
 function migrateSave(data, saved) {
   const fresh = freshSave(data), save = Object.assign(freshSave(data), updateSave(data, { ...fresh, ...saved, zoom: saved?.zoom, pz: saved?.pz, pads: saved ? saved.pads : fresh.pads }));
   const factory = validFactory(data, save) ? {} : { built: [], carried: [], worths: [], tripped: 0 };
-  const whole = { ...save, ...factory, ...validRegionList(data, save.pads, 1) ? {} : { pads: fresh.pads }, ...validRegionList(data, save.boosts, data.cleaning.milestones.length) ? {} : { boosts: fresh.boosts }, ...validPiles(save) ? {} : { piles: [], bitten: [] },
+  const vehicles = mendVehicles(data, save), owned = id => Object.hasOwn(vehicles, id) ? id : '';
+  const whole = { ...save, ...factory, parts: validParts(data, save.parts) ? save.parts : [], vehicles, driving: owned(save.driving), last: owned(save.last) || owned(save.driving), ...validRegionList(data, save.pads, 1) ? {} : { pads: fresh.pads }, ...validRegionList(data, save.boosts, data.cleaning.milestones.length) ? {} : { boosts: fresh.boosts }, ...validPiles(save) ? {} : { piles: [], bitten: [] },
     look: fixLook(data, save, 'astronaut', save.look), golemLook: fixLook(data, save, 'golem', save.golemLook) };
   return Object.fromEntries(Object.keys(fresh).map(k => [k, whole[k]])); // leaves out what only older formats had
 }
@@ -2255,7 +2615,7 @@ const bittenPieces = ({ junk, patches, piles }) => patches.flatMap((patch, p) =>
 function packSave(game) {
   return JSON.parse(JSON.stringify({
     ...game.save, alive: game.junk.map(j => j.alive ? 1 : 0).join(''), piles: game.piles.map(({ below, layers, upper }) => [layers, upper, below]), bitten: bittenPieces(game),
-    ...savedPlace(game.player.at), carried: carriedBy(game.line), worths: worthsOf(game.line),
+    ...savedPlace(game.player.at), vehicles: Object.fromEntries(Object.entries(game.save.vehicles).map(([id, vehicle]) => [id, { ...vehicle, ...savedPlace((id === game.save.driving ? game.player : game.parked[id]).at) }])), carried: carriedBy(game.line), worths: worthsOf(game.line),
   }));
 }
 
@@ -2264,6 +2624,21 @@ const validRegionList = (data, list, most) => Array.isArray(list) && list.length
 /** Do these look like piles? Whether they fit the planet is checked when they are loaded (see loadSave in game.js). */
 const validPiles = ({ bitten, piles }) => Array.isArray(piles) && piles.every(pile => Array.isArray(pile) && pile.length === 3 && pile.every(n => wholeNumber(n)))
   && Array.isArray(bitten) && bitten.every(one => Array.isArray(one) && one.length === 2 && one.every(n => wholeNumber(n)));
+
+/** Is this a place on the ground? */
+const validPlace = d => ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2;
+/** Only parts that exist, each once. */
+const validParts = (data, parts) => Array.isArray(parts) && new Set(parts).size === parts.length && parts.every(id => typeof id === 'string' && Object.hasOwn(data.vehicles.parts, id));
+const validVehicle = (data, d, id) => Object.hasOwn(data.vehicles.kinds, id) && Boolean(d.vehicles[id]) && typeof d.vehicles[id] === 'object' && validPlace(d.vehicles[id]) && validLook(data, d, id, d.vehicles[id].look)
+  && Object.entries(data.vehicles.kinds[id].tracks).every(([track, { levels }]) => wholeNumber(d.vehicles[id][track], levels));
+const isObject = d => Boolean(d) && typeof d === 'object' && !Array.isArray(d);
+const validVehicles = (data, d) => isObject(d.vehicles) && ownedVehicles(d).every(id => validVehicle(data, d, id)) && [d.driving, d.last].every(id => id === '' || typeof id === 'string' && Object.hasOwn(d.vehicles, id));
+/** The vehicles of a save, without what can't be right. A look that doesn't exist becomes the starting one. */
+const mendVehicles = (data, d) => {
+  const known = Object.entries(isObject(d.vehicles) ? d.vehicles : {}).filter(([id, one]) => isObject(one) && Object.hasOwn(data.vehicles.kinds, id));
+  const vehicles = Object.fromEntries(known.map(([id, one]) => [id, { ...one, look: fixLook(data, d, id, one.look) }]));
+  return Object.fromEntries(Object.entries(vehicles).filter(([id]) => validVehicle(data, { ...d, vehicles }, id)));
+};
 
 /** Could this factory have been built? Each piece on its own square, no more than the limits, and only belts and compactors carry junk. */
 function validFactory(data, { built, carried, tripped, worths }) {
@@ -2284,9 +2659,9 @@ function validSave(data, d, junkCount) {
     ...Object.fromEntries(['scoop', 'belly', 'wheels', 'squish', 'golem', 'wind', 'magnet'].map(id => [id, highest(id)])),
   };
   return Object.keys(max).every(k => wholeNumber(d[k], max[k])) && validRegionList(data, d.pads, 1) && validRegionList(data, d.boosts, data.cleaning.milestones.length) && validPiles(d)
-    && wholeNumber(d.slots, carryLimit(data, d)) && wholeNumber(d.golemUnits, golemRoom(data, d))
+    && validParts(data, d.parts) && validVehicles(data, d) && wholeNumber(d.slots, mostCarried(data, d)) && wholeNumber(d.golemUnits, golemRoom(data, d))
     && validLook(data, d, 'astronaut', d.look) && validLook(data, d, 'golem', d.golemLook) && validFactory(data, d)
-    && ['px', 'py', 'pz'].every(k => Number.isInteger(d[k])) && Math.abs(Math.hypot(d.px, d.py, d.pz) - SAVED_LENGTH) < 2 // on the ground
+    && validPlace(d)
     && typeof d.alive === 'string' && d.alive.length === junkCount && /^[01]+$/.test(d.alive);
 }
 
@@ -2301,7 +2676,7 @@ function readImport(data, text, junkCount) {
   if (!d || d.game !== 'junk-golem') return { problem: 'That isn\'t a Junk Golem save.' };
   if (d.version > SAVE_VERSION) return { problem: 'That save is from a newer version of the game. Update this game, then try again.' };
   // Each older format is brought up to date. Only the first may lack a zoom.
-  if ([1, 2, 3, 4, 5, 6, 7].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.save?.pads === undefined && (d.version === 1 || d.save?.zoom !== undefined) ? updateSave(data, d.save) : null };
+  if ([1, 2, 3, 4, 5, 6, 7, 8].includes(d.version)) d = { ...d, version: SAVE_VERSION, save: d.save?.parts === undefined && (d.save?.pads === undefined) === (d.version < 8) && (d.version === 1 || d.save?.zoom !== undefined) ? updateSave(data, d.save) : null };
   if (d.version !== SAVE_VERSION || !validSave(data, d.save, junkCount)) return { problem: 'That save is damaged, so it can\'t be loaded.' };
   return { save: migrateSave(data, d.save) };
 }
@@ -2309,7 +2684,7 @@ function readImport(data, text, junkCount) {
 /** Has anything been cleaned, earned or bought? */
 function hasProgress(data, d) {
   const fresh = freshSave(data), counts = Object.keys(fresh).filter(k => typeof fresh[k] === 'number' && !['px', 'py', 'pz', 'seen', 'zoom', 'made'].includes(k));
-  return d.alive.includes('0') || d.built.length > 0 || d.bitten.length > 0 || counts.some(k => d[k] !== fresh[k]);
+  return d.alive.includes('0') || d.built.length > 0 || d.parts.length > 0 || d.bitten.length > 0 || counts.some(k => d[k] !== fresh[k]);
 }
 
 const describeSave = (data, d) => `${toolOf(data, d).name}, tool power level ${d.scoop}, ${shortNumber(d.cubes)} cubes`;
@@ -2324,6 +2699,7 @@ const describeSave = (data, d) => `${toolOf(data, d).name}, tool power level ${d
        Each piece of junk says in `patch` which one it is in
      chew: bites that are ready, see collecting.js. gathered: what all junk picked up so far is worth in cubes, see income.js
      region: the region the player is in, or -1 before the first step
+     parked: where the vehicles stand, drive: how the one with the player in it moves, see riding.js
      windmillCubes: part of a cube still being made
      line, earned, marks: the factory at work, see factory.js
      time: seconds played since the page opened */
@@ -2346,13 +2722,15 @@ function groundWith(data, { junk, patches }, piles, leftOf = (_, full) => full) 
 function newGame(data, junk, rocks = []) {
   const save = freshSave(data), patches = layoutPatches(data, junk), patchOf = [];
   patches.forEach(({ pieces }, patch) => { for (const i of pieces) patchOf[i] = patch; });
-  const game = { save, ...bothAt(data, save), rocks, patches, region: -1, windmillCubes: 0, time: 0, ...emptyFactory };
+  const game = { save, ...bothAt(data, save), rocks, patches, region: -1, windmillCubes: 0, time: 0, parked: {}, drive: STANDING, ...emptyFactory };
   return { ...game, ...groundWith(data, { junk: junk.map((j, i) => ({ ...j, patch: patchOf[i] })), patches }, patches.map(fullPile)) };
 }
-/** The player where the save says, in the frame it has after walking there from the base in a straight line.
+/** A saved place, with the frame it has after going there from the base in a straight line. */
+const frameFromBase = (data, place) => { const { x, y } = localSpot(data, BASE_FRAME, readPlace(place)); return moveFrame(data, BASE_FRAME, x, y); };
+/** The player where the save says.
     Saved places are rounded, so right at a border it could end up in a closed region. Then it stands a few steps back. */
 function playerAt(data, save) {
-  const { x, y } = localSpot(data, BASE_FRAME, readPlace(save)), frame = moveFrame(data, BASE_FRAME, x, y);
+  const frame = frameFromBase(data, save);
   const open = ({ at }) => regionOpen(data, save, regionAt(data, at));
   const back = open(frame) ? null : [0, 1, 2, 3, 4, 5, 6, 7].map(i => moveFrame(data, frame, 5 * Math.cos(i * Math.PI / 4), 5 * Math.sin(i * Math.PI / 4))).find(open);
   return { ...back ?? frame, a: 0 };
@@ -2378,13 +2756,20 @@ const pilesFromPieces = ({ patches }, alive) => patches.map(patch => {
   return left ? pileWith(patch, Math.ceil(all * left / patch.pieces.length)) : EMPTY_PILE;
 });
 
+/** Where the vehicles in a save stand. */
+const parkedIn = (data, { vehicles }) => Object.fromEntries(Object.entries(vehicles).map(([id, place]) => [id, { ...frameFromBase(data, place), a: 0 }]));
+/** The same vehicles without their places, which the running game keeps in `parked`. */
+const withoutPlaces = vehicles => Object.fromEntries(Object.entries(vehicles).map(([id, { px, py, pz, ...vehicle }]) => [id, vehicle]));
+
 /** Puts a save into the running game. */
 function loadSave(data, game, saved) {
   const save = migrateSave(data, saved), hasJunk = save.alive.length === game.junk.length, piles = hasJunk ? savedPiles(game, save) : null, bitten = new Map(save.bitten);
   const ground = piles ? groundWith(data, game, piles, (i, full) => save.alive[i] === '1' ? Math.min(full, Math.max(1, bitten.get(i) ?? full)) : 0)
     : groundWith(data, game, hasJunk ? pilesFromPieces(game, save.alive) : game.patches.map(fullPile));
-  const { milestones } = data.cleaning, next = { ...game, save, ...bothAt(data, save), ...ground, region: -1, ...emptyFactory, line: newLine(save.built, save.carried, save.worths, game.time) };
-  next.save = { ...save, boosts: save.boosts.map((reached, z) => Math.max(reached, milestones.filter(({ percent }) => cleanFraction(next, z) * 100 >= percent).length)) };
+  const { milestones } = data.cleaning, next = { ...game, save, ...bothAt(data, save), ...ground, region: -1, parked: parkedIn(data, save), drive: STANDING, ...emptyFactory, line: newLine(save.built, save.carried, save.worths, game.time) };
+  next.save = { ...save, vehicles: withoutPlaces(save.vehicles), boosts: save.boosts.map((reached, z) => Math.max(reached, milestones.filter(({ percent }) => cleanFraction(next, z) * 100 >= percent).length)) };
+  // Parts from before there were vehicles: whatever was dug up by now is waiting in the Garage.
+  next.save.parts = [...next.save.parts, ...newFinds(data, next)];
   // A save from before the big numbers may be too poor for the next tool. Then it gets what is missing.
   if (hasJunk && !piles) next.save.cubes = Math.min(data.cleaning.mostCubes, next.save.cubes + cubesMissing(data, next));
   return next;
@@ -2394,15 +2779,15 @@ function loadSave(data, game, saved) {
 function startOver(data, game) {
   const fresh = freshSave(data), { look, golemLook } = game.save;
   const save = { ...fresh, seen: 1, look: fixLook(data, fresh, 'astronaut', look), golemLook: fixLook(data, fresh, 'golem', golemLook) };
-  return { ...game, save, ...bothAt(data, save), ...groundWith(data, game, game.patches.map(fullPile)), ...emptyFactory };
+  return { ...game, save, ...bothAt(data, save), ...groundWith(data, game, game.patches.map(fullPile)), parked: {}, drive: STANDING, ...emptyFactory };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
 
 /* One frame of play is all of these, in this order. Each takes (data, game,
-   {move, sweep, dt}) and returns {game, events}: the new game, and what just happened,
+   {move, sweep, boost, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-const STEPS = [passTime, drivePlayer, sweepJunk, collectJunk, squishAtPad, runGolem, runWindmills, runFactory, helpOut, measure];
+const STEPS = [passTime, drivePlayer, driveVehicle, sweepJunk, collectJunk, squishAtPad, runGolem, runWindmills, runFactory, helpOut, measure];
 
 /* ===== src/config.js ===== */
 /* short names for the numbers in data/*.json (the build puts them all in DATA) */
@@ -2462,6 +2847,7 @@ function regionMeter(){
   }
   if(G.region>=0){$('whereName').textContent=REGIONS[G.region].name;$('wherePct').textContent=percentText(frac(G.region))}
   REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z),s=$('padDots').children[z].style,one=at&&G.save.pads[z]?mapSpot(at.at):null;s.display=one?'':'none';if(one){s.left=50+50*one.x+'%';s.top=50+50*one.y+'%'}});
+  $('partDots').innerHTML=glintSpots(DATA,G).filter(({region})=>open[region]).map(({patch})=>{const {x,y}=mapSpot(G.patches[patch].at);return'<i style="left:'+(50+50*x).toFixed(1)+'%;top:'+(50+50*y).toFixed(1)+'%"></i>'}).join('');
   drawMap(open);
 }
 function drawMap(open){
@@ -2480,6 +2866,7 @@ function drawMap(open){
 function moveMapDots(){
   const {companion,player}=G,one=mapSpot(player.at),two=mapSpot(placeFrom(DATA,player,Math.cos(player.a)*60,Math.sin(player.a)*60)),s=$('dot').style;
   s.left=50+50*one.x+'%';s.top=50+50*one.y+'%';s.transform='translate(-50%,-50%) rotate('+(Math.atan2(two.x-one.x,one.y-two.y)).toFixed(2)+'rad)';
+  const ride=G.parked[G.save.last],r=$('rideDot').style;r.display=ride&&!G.save.driving?'block':'none';if(ride){const at=mapSpot(ride.at);r.left=50+50*at.x+'%';r.top=50+50*at.y+'%'}
   const golem=mapSpot(companion.at),g=$('golemDot').style;g.left=50+50*golem.x+'%';g.top=50+50*golem.y+'%';
 }
 {const ship=mapSpot(frameTowards(DATA,BASE_FRAME,LANDMARK).at),s=$('shipDot').style;s.left=50+50*ship.x+'%';s.top=50+50*ship.y+'%'}
@@ -2573,6 +2960,22 @@ function milestoneSound(){[0,5,9,12].forEach((step,i)=>note(659*2**(step/12),{wa
 function padSound(){for(let i=0;i<3;i++)puff(700-i*120,{wait:i*.12,lasts:.1,loud:.5,sharp:2});note(140,{to:280,wait:.36,lasts:.3,loud:.35});note(988,{wait:.5,lasts:.3,loud:.1})}
 function handOverSound(){note(330,{to:220,lasts:.14,loud:.25,shape:'square'});note(440,{to:660,wait:.14,lasts:.14,loud:.12,shape:'square'});puff(600,{lasts:.12,loud:.4})}
 function layerSound(){note(196,{to:262,lasts:.22,loud:.16});puff(380,{lasts:.28,loud:.25})}
+function partSound(){[0,7,12,19,24].forEach((step,i)=>note(740*2**(step/12),{wait:i*.07,lasts:.55,loud:.14,shape:'sine'}));puff(6400,{lasts:.5,loud:.07})}
+function engineStart(){for(let i=0;i<3;i++)note(70+i*12,{to:58,wait:i*.11,lasts:.1,loud:.25,shape:'square'});note(60,{to:130,wait:.34,lasts:.4,loud:.22,shape:'sawtooth'})}
+/* The putter of the engine while driving: higher with speed. share: of its top speed, or less than 0 when nobody drives. */
+function engineSound(share){
+  if(share>=0&&!canSound()||!speaker)return;
+  const {context,out}=speaker;
+  if(share>=0){
+    if(!speaker.engine){
+      const o=context.createOscillator(),beat=context.createOscillator(),f=context.createBiquadFilter(),g=context.createGain(),deep=context.createGain();
+      o.type='sawtooth';o.frequency.value=48;beat.type='square';beat.frequency.value=11;deep.gain.value=.03;f.type='lowpass';f.frequency.value=420;g.gain.value=0;
+      o.connect(f);f.connect(g);beat.connect(deep);deep.connect(g.gain);g.connect(out);o.start();beat.start();speaker.engine={o,beat,f,g};
+    }
+    const {o,beat,f,g}=speaker.engine,now=context.currentTime;
+    o.frequency.setTargetAtTime(48+62*share,now,.08);beat.frequency.setTargetAtTime(11+16*share,now,.08);f.frequency.setTargetAtTime(300+700*share,now,.1);g.gain.setTargetAtTime(.05+.05*Math.min(1,share),now,.1);
+  }else if(speaker.engine){const {o,beat,g}=speaker.engine;speaker.engine=null;g.gain.setTargetAtTime(0,context.currentTime,.08);o.stop(context.currentTime+.5);beat.stop(context.currentTime+.5)}
+}
 /* the hum of the tool in hand, with a soft rush of air, while sweeping */
 function sweepSound(on){
   if(on&&!canSound()||!speaker)return;
@@ -2697,8 +3100,96 @@ function updateFeedback(dt){
   if(rain>0)rain-=dt;
 }
 
+/* ===== src/garage-screen.js ===== */
+/* The Garage: a blueprint for every vehicle with its parts, building it, its upgrades, and its paint. Also getting in and out, calling and resetting. */
+const VEHICLES=DATA.vehicles,KINDS=VEHICLES.kinds,PARTS_TO_FIND=VEHICLES.parts;
+const vehicleName=id=>KINDS[id].name.toLowerCase();
+/* One drawing for each part, and the frame that holds them together. Parts that are missing are dotted lines. */
+const BLUEPRINTS={
+  rover:{frame:'<path d="M22 50h112M34 50l8-16h30l8 16M78 50V22h6M96 50V36h34v14M130 50l12-4v-8h-20"/><path d="M42 34l10-20h22l6 20"/>',parts:{
+    wheels:'<circle cx="40" cy="70" r="15"/><circle cx="40" cy="70" r="5"/><circle cx="122" cy="70" r="15"/><circle cx="122" cy="70" r="5"/>',
+    engine:'<path d="M100 20h22v14h-22zM104 20v-6h5v6M113 20v-6h5v6M122 25h8v5h-8"/>',
+    springs:'<path d="M40 54l5-3-10-3 10-3-10-3 5-3M122 54l5-3-10-3 10-3-10-3 5-3"/>',
+  }},
+};
+const TRACK_TEXT={
+  speed:(a,b)=>'Drives '+Math.round(100*b/a-100)+'% faster',
+  cargo:(a,b)=>'While you drive, the bed adds '+Math.round(100*b)+'% room, not '+Math.round(100*a)+'%',
+  power:(a,b)=>'The boost is '+times(Math.round(b*100)/100)+' as fast, not '+times(Math.round(a*100)/100),
+};
+function partRow(id){
+  const part=PARTS_TO_FIND[id],has=G.save.parts.includes(id),left=patchesToGo(DATA,G,id),where=REGIONS[part.region].name;
+  return'<li class="'+(has?'has':'')+'"><b>'+part.name+'</b> '+(has?'Found':'In '+where+'. Clear the pile that glints, or any '+left+' more patch'+(left===1?'':'es')+' there')+'</li>';
+}
+function renderGarage(){
+  const word={parts:'Parts missing',far:'Build it at the Garage',saveUp:'Save up for Tool power'};
+  $('garageRows').innerHTML=Object.entries(KINDS).map(([id,kind])=>{
+    const own=G.save.vehicles[id],problem=vehicleProblem(DATA,G,id),{frame,parts:drawn}=BLUEPRINTS[id],home=nearBase(DATA,G)||atGarage(DATA,G);
+    const plan='<svg class="plan" viewBox="0 0 164 92" role="img" aria-label="Blueprint of the '+vehicleName(id)+'"><g>'+frame+'</g>'+partsFor(DATA,id).map(part=>'<g class="'+(own||G.save.parts.includes(part)?'has':'missing')+'">'+drawn[part]+'</g>').join('')+'</svg>';
+    const top='<div class="vehicle">'+plan+'<div><div class="n">'+kind.name+'</div><div class="d">'+kind.about+'</div></div></div>';
+    if(!own)return top+'<ul class="found">'+partsFor(DATA,id).map(partRow).join('')+'</ul><div class="btns"><button type="button" data-build="'+id+'"'+(problem?' disabled':'')+'>'+(problem&&problem!=='cubes'?word[problem]+(problem==='far'?', '+shortNumber(kind.cost)+' cubes':''):'Build it, '+shortNumber(kind.cost)+' cubes')+'</button></div>';
+    return top+Object.entries(kind.tracks).map(([track,{levels,name}])=>{
+      const level=own[track],cost=trackCost(DATA,G.save,id,track),why=trackProblem(DATA,G,id,track),power=n=>trackPower(DATA,G.save,id,track,n),grows=cost!==null&&Math.floor(3*(level+1)/levels)>Math.floor(3*level/levels);
+      return'<div class="row"><div class="t"><div class="n">'+name+' <small>'+level+'/'+levels+'</small></div><div class="d">'+(why==='saveUp'?'Save up for Tool power first. It opens new junk.':cost===null?'As good as it gets':(grows?'<b>New look!</b> ':'')+TRACK_TEXT[track](power(level),power(level+1)))+'</div></div><button type="button" data-vehicle="'+id+'" data-track="'+track+'"'+(why?' disabled':'')+'>'+(cost===null?'Maxed':shortNumber(cost)+' cubes')+'</button></div>';
+    }).join('')+'<div class="row"><div class="t"><div class="n">Paint and extras</div><div class="d">'+(home?'Colors, a decal, and something on the hood. Free.':'Go to your base to change this')+'</div></div><button type="button" data-make="'+id+'"'+(home?'':' disabled')+'>Restyle</button></div>';
+  }).join('');
+}
+function openGarage(){renderGarage();setText('cubes3',shortNumber(G.save.cubes));$('shop').classList.remove('on');$('garage').classList.add('on')}
+const closeGarage=()=>$('garage').classList.remove('on');
+$('closeGarage').onclick=closeGarage;
+$('garage').addEventListener('click',e=>{if(e.target.id==='garage')closeGarage()});
+$('garageRows').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const {build,make,track,vehicle}=b.dataset;
+  if(make){closeGarage();openCreator(make);return}
+  const next=build?buildVehicle(DATA,G,build):buyTrack(DATA,G,vehicle,track);if(!next)return;
+  const looks=()=>track?trackLooks(DATA,G.save,vehicle,track):0,was=looks();G=next;
+  if(build){closeGarage();toast('Your '+vehicleName(build)+' is ready!');padSound();burst(G.parked[build].at,'#eee4cf',26);nudge(FEEL.shake.crunch);dropIn(build)}
+  else if(looks()>was){toast(KINDS[vehicle].tracks[track].name+': new look!');bigSound()}
+  else{toast(KINDS[vehicle].tracks[track].name+' level '+G.save.vehicles[vehicle][track]);buySound()}
+  hud();renderGarage();setText('cubes3',shortNumber(G.save.cubes));save();
+});
+
+/* One thing at a time, the nearest (src/logic/nearest-thing.js). For E on a PC, and the Use button on a phone. */
+const USE_TEXT={shop:()=>'Open Shop',garage:()=>'Open Garage',vehicle:({id})=>'Get in the '+vehicleName(id),pad:()=>'Build sell pad',exit:()=>'Get out'};
+function useNearest(){
+  const thing=menuOpen()||building?null:nearestThing(DATA,G);if(!thing)return;
+  if(thing.kind==='pad')buildPadHere();
+  if(thing.kind==='shop')$('shopBtn').onclick();
+  if(thing.kind==='garage')openGarage();
+  if(thing.kind==='vehicle')ride(enterVehicle(DATA,G,thing.id));
+  if(thing.kind==='exit')ride(exitVehicle(DATA,G));
+}
+function ride(result){play(result);hud();save()}
+const callLast=()=>{if(!menuOpen()&&!building)ride(callVehicle(DATA,G))},resetRide=()=>{if(!menuOpen()&&!building)ride(resetVehicle(DATA,G))};
+function leaveVehicle(){if(G.save.driving)ride(exitVehicle(DATA,G))}
+
+/* the prompt and the buttons for vehicles, every frame */
+function showRideButtons(){
+  const thing=menuOpen()||building?null:nearestThing(DATA,G),touch=document.body.classList.contains('touch'),{driving,last}=G.save,id=driving||last;
+  document.body.classList.toggle('driving',Boolean(driving));
+  setClass('useText','on',thing&&!touch);if(thing){const words='<kbd>E</kbd> '+USE_TEXT[thing.kind](thing);if($('useText').innerHTML!==words)$('useText').innerHTML=words}
+  const big=touch&&(thing?.kind==='garage'||thing?.kind==='vehicle');setClass('useBtn','on',big);if(big)setText('useName',thing.kind==='vehicle'?'Enter '+vehicleName(thing.id).split(' ').at(-1):'Open Garage');
+  const call=canCall(DATA,G);setClass('callBtn','on',call);if(call)setText('callName','Call '+vehicleName(id).split(' ').at(-1));
+  if(driving)$('boostBtn').style.setProperty('--fuel',Math.round(G.drive.fuel*100)+'%');
+}
+
+/* what the game rules say about parts and vehicles */
+Object.assign(SHOW,{
+  partFound({part,at}){
+    const id=PARTS_TO_FIND[part].for,all=partsFor(DATA,id),has=all.length-missingParts(DATA,G.save,id).length;
+    toast('Found: '+PARTS_TO_FIND[part].name+'! '+(has===all.length?'All parts for the '+vehicleName(id)+'. Build it at your Garage':has+' of '+all.length+' parts for the '+vehicleName(id)));
+    partSound();burst(at,'#fff6df',22);nudge(FEEL.shake.patch);regionMeter();save();
+  },
+  gotIn(){engineStart();showControls();holdCollect(false)},
+  gotOut(){showControls();holdCollect(false)},
+  vehicleCame({at,vehicle}){dropIn(vehicle);engineStart();burst(at,'#d9c8ae',18)},
+  vehicleReset(){toast('Back on its wheels');layerSound()},
+  noRoom:()=>hint('No room for it here. Try a more open spot'),
+});
+
 /* ===== src/actions.js ===== */
-/* The buttons that come up on the main screen when there is something to do: buy an upgrade, hand the load to the golem, and build a sell pad. On a PC they also have keys: Q, G and E. */
+/* The buttons that come up on the main screen when there is something to do: buy an upgrade, hand the load to the golem, and build a sell pad. On a PC they also have keys: Q, G and E. The buttons for vehicles are in garage-screen.js. */
 let offered=null; // the upgrade on the buy button
 /* the region whose sell pad can be built from here, or null */
 function padHere(){const z=padToBuild(DATA,G);return z!==null&&atPadSpot(DATA,G,z)?z:null}
@@ -2711,7 +3202,7 @@ function showActions(){
   }
   setClass('golemBtn','on',!handOverProblem(DATA,G));
   const z=padHere(),problem=z===null?null:padProblem(DATA,G,z);
-  setClass('padBtn','on',z!==null);
+  setClass('padBtn','on',z!==null);setClass('padBtn','later',nearestThing(DATA,G)?.kind!=='pad'); // E is for the nearest thing
   if(z!==null){setText('padCost',problem==='saveUp'?'Save up for Tool power':shortNumber(REGIONS[z].pad.cost)+' cubes');$('padBtn').disabled=Boolean(problem)}
 }
 function buyOffered(){if(offered!==null&&!menuOpen()&&!building)buy(offered)}
@@ -2721,7 +3212,7 @@ function buildPadHere(){
   G=next;const {at}=padSpot(DATA,z);toast('Sell pad built! Step on it to sell');padSound();burst(at,'#f2b632',24);nudge(FEEL.shake.crunch);hud();save();return true;
 }
 /* These work for a second finger too, while the first one sweeps. */
-for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere]]){
+for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide]]){
   let finger=null;const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault?.();finger=e.pointerId;b.setPointerCapture?.(e.pointerId)});
   b.addEventListener('pointerup',e=>{
@@ -2761,6 +3252,8 @@ const items=[
   {id:'wheels',desc:l=>next('wheels',l,(a,b)=>'Walk '+Math.round(100*b/a-100)+'% faster',()=>'As fast as they go')},
   {g:'Your Junk Golem (comes along to every planet)'},
   {id:'golem',desc:l=>next('golem',l,(a,b)=>'Hauls '+shortNumber(b)+' junk, not '+shortNumber(a)+', and a bit faster',a=>'Hauls '+shortNumber(a)+' junk')},
+  {g:'Your vehicles'},
+  ...Object.keys(DATA.vehicles.kinds).map(id=>({garage:id})),
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time'+(unlocked()?', and '+AUTO.shopWindmillMakes+' power for machines':', and a windmill goes up')},
   {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
@@ -2772,6 +3265,7 @@ function renderShop(){
   const {big,every}=UP.steps;
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
+    if(it.garage){const id=it.garage,all=partsFor(DATA,id).length,has=all-missingParts(DATA,G.save,id).length;return'<div class="row"><div class="t"><div class="n">'+DATA.vehicles.kinds[id].name+'</div><div class="d">'+(G.save.vehicles[id]?'Upgrade its '+Object.values(DATA.vehicles.kinds[id].tracks).map(t=>t.name.toLowerCase()).join(', '):has+' of '+all+' parts found. Build it at your Garage')+'</div></div><button type="button" data-garage="'+id+'">Garage</button></div>'}
     if(it.make){const home=nearBase(DATA,G);return'<div class="row"><div class="t"><div class="n">'+it.name+'</div><div class="d">'+(home?(it.make==='golem'?'Body, paint, eyes, and something on top. Free.':'Species, body, suit, helmet and backpack. Free.'):'Go to your base to change this')+'</div></div><button type="button" data-make="'+it.make+'"'+(home?'':' disabled')+'>'+it.button+'</button></div>'}
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id),long=max>=every;
     // A long ladder shows the way to its next big jump, and a short one all its levels.
@@ -2793,7 +3287,8 @@ function buy(id,all=false){
 }
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  const {id,make,max}=b.dataset;
+  const {garage,id,make,max}=b.dataset;
+  if(garage){openGarage();return}
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
   buy(id??max,Boolean(max));
 });
@@ -2871,25 +3366,28 @@ let productionWait=0;
 function keepProductionFresh(dt){productionWait-=dt;if(productionWait<=0){productionWait=.5;showFactoryButtons();if($('production').classList.contains('on'))renderProduction()}}
 
 /* ===== src/creator.js ===== */
-/* The character creator, for the astronaut and for the golem. It changes a copy, `making`, until Done is pressed. The choices come from data/looks.json and data/species.json. */
+/* The character creator, for the astronaut, the golem and the vehicles. It changes a copy, `making`, until Done is pressed. The choices come from data/looks.json and data/species.json. */
 let making=null; // {who, look, first: is this the one everyone starts with?, color: which color is being picked}
 const PARTS={
   astronaut:[['species','Species'],['body','Body'],['colors','Suit colors',[['primary','Main'],['secondary','Second'],['accent','Accent']]],['helmet','Helmet'],['visor','Visor glow'],['backpack','Backpack']],
+  rover:[['colors','Paint',[['paint','Body'],['trim','Trim']]],['decal','Decal'],['ornament','On the hood']],
   golem:[['body','Body, built from junk'],['colors','Paint',[['paint','Body'],['trim','Trim']]],['eyes','Eye glow'],['extra','On top']],
 };
 const LOOK_OF={astronaut:'look',golem:'golemLook'};
+const lookNow=who=>LOOK_OF[who]?G.save[LOOK_OF[who]]:G.save.vehicles[who].look;
 
 function openCreator(who,first=false){
-  making={who,first,look:{...G.save[LOOK_OF[who]]},color:who==='golem'?'paint':'primary'};
-  $('creatorTitle').textContent=who==='golem'?'Your Junk Golem':'Your astronaut';
-  $('creatorText').textContent=who==='golem'?'Every golem is built from whatever was lying around.':first?'Who came to clean up Rusty? You can change this later at your base.':'Change anything you like.';
+  making={who,first,look:{...lookNow(who)},color:who==='astronaut'?'primary':'paint'};
+  $('creatorTitle').textContent=who==='golem'?'Your Junk Golem':who==='astronaut'?'Your astronaut':'Your '+vehicleName(who);
+  $('creatorText').textContent=who==='golem'?'Every golem is built from whatever was lying around.':who!=='astronaut'?'Paint it how you like. You can change it at your base at any time.':first?'Who came to clean up Rusty? You can change this later at your base.':'Change anything you like.';
   setClass('creatorCancel','hidden',first);
   renderCreator();$('creator').classList.add('on');document.body.classList.add('creating');
 }
 function closeCreator(){$('creator').classList.remove('on');document.body.classList.remove('creating');making=null}
 function finishCreator(){
   const {who,look}=making;
-  G={...G,save:{...G.save,[LOOK_OF[who]]:fixLook(DATA,G.save,who,look),...(who==='astronaut'?{made:1}:{})}};
+  const done=fixLook(DATA,G.save,who,look),{vehicles}=G.save;
+  G={...G,save:{...G.save,...(LOOK_OF[who]?{[LOOK_OF[who]]:done}:{vehicles:{...vehicles,[who]:{...vehicles[who],look:done}}}),...(who==='astronaut'?{made:1}:{})}};
   closeCreator();save();
   if(!G.save.seen)$('intro').classList.add('on');
 }
@@ -2942,16 +3440,17 @@ function drawStudio(dt){
   if(!view.studio)makeStudio();
   const s=view.studio,{who,look}=making,{width,height,renderer}=view,{camera}=s;
   if(s.shown!==look){
-    const figure=who==='golem'?golemFigure(look,G.save):astronautFigure(look,G.save);
+    const figure=who==='golem'?golemFigure(look,G.save):who==='astronaut'?astronautFigure(look,G.save):VEHICLE_FIGURES[who]({...G.save.vehicles[who],look});
     if(s.mesh)dressFigure(s.mesh,figure);else s.mesh=makeFigure(s.scene,figure);
     s.shown=look;
     s.mesh.geometry.computeBoundingBox();const {min,max}=s.mesh.geometry.boundingBox; // so tall ears and big tools fit in the picture
-    s.high=max.y;s.tall=max.y+14;s.wide=Math.min(s.tall*1.1,2*Math.max(max.x,-min.x,max.z,-min.z)+6);
+    s.high=max.y;s.tall=max.y+14;s.wide=2*Math.max(max.x,-min.x,max.z,-min.z)+6;if(LOOK_OF[who])s.wide=Math.min(s.tall*1.1,s.wide);else s.wide*=.86;
   }
   s.time+=dt;studioWait=Math.max(0,studioWait-dt);if(!studioDrag&&!studioWait&&!feel.calm)studioTurn+=dt*.55;
   s.mesh.rotation.y=studioTurn;
   const walk={far:0,swing:0};
   if(who==='golem')poseGolem(s.mesh,{walk,wheel:1,loaded:2,blink:blinkAt(s.time)});
+  else if(who!=='astronaut')poseVehicle(s.mesh,{...newWobble(),tipSpeed:feel.calm?0:Math.sin(s.time*5)*1.6},0);
   else poseAstronaut(s.mesh,{walk,full:.5,armed:toolNow()>0,idle:s.time});
 
   // The figure goes in the middle of what the choices leave free: above them on a phone, beside them on a wide screen.
@@ -2959,6 +3458,7 @@ function drawStudio(dt){
   const freeWide=beside?Math.max(width*.3,sheet.left):width,freeHigh=beside?height:Math.max(height*.25,sheet.top);
   const {high,tall,wide}=s,half=Math.tan(camera.fov*Math.PI/360);
   const away=Math.max(tall/(2*half*freeHigh/height),wide/(2*half*freeWide/height));
+  s.scene.fog.near=Math.max(160,away+40);s.scene.fog.far=s.scene.fog.near+460;
   camera.aspect=width/height;camera.position.set(away*.985,high*.45+away*.17,0);camera.lookAt(0,high*.48,0);
   camera.setViewOffset(width,height,width/2-freeWide/2,height/2-freeHigh/2,width,height);
   renderer.render(s.scene,camera);
@@ -3046,7 +3546,7 @@ function update(dt){
     if(wantsCollect(dt))play(firstPerson()?collectAimed(DATA,G,look):collectInFront(DATA,G,look.yaw));
   }
   sweeping=view3d?readSweep(dt):null;sweepSound(Boolean(sweeping));
-  const input={move:view3d?readMove3d():readMove(),sweep:sweeping,dt};
+  const input={move:view3d?readMove3d():readMove(),sweep:sweeping,boost:readBoost(),dt};
   if(!making&&!$('intro').classList.contains('on'))for(const step of STEPS)play(step(DATA,G,input)); // nothing happens before the player starts
   updateFeedback(dt);keepProductionFresh(dt);keepIncomeFresh(dt);keepUnlock(dt);
   saveAcc+=dt;if(saveAcc>FEEL.autosaveSeconds){saveAcc=0;save()}
@@ -3156,12 +3656,20 @@ function draw(){
   {const z=padToBuild(DATA,G),at=z===null?null:near(padSpot(DATA,z).at);if(at){cx.strokeStyle='#f2b632';cx.lineWidth=3;cx.setLineDash([8,8]);cx.beginPath();cx.arc(at.x,at.y,DATA.cleaning.pads.radius,0,6.28);cx.stroke();cx.setLineDash([])}}
   for(let i=0;i<S.wind;i++){const m=near(MILLS[i]);if(!m)continue;cx.fillStyle='#d9d4c3';cx.fillRect(m.x-3,m.y-2,6,30);cx.save();cx.translate(m.x,m.y);cx.rotate(time*3+i);cx.fillStyle='#f6f0e1';for(let k=0;k<3;k++){cx.rotate(2.094);cx.beginPath();cx.ellipse(0,-14,4,14,0,0,6.28);cx.fill()}cx.restore();cx.fillStyle='#c4683a';cx.beginPath();cx.arc(m.x,m.y,4,0,6.28);cx.fill()}
 
+  {const at=near(shedPlace(DATA).at);if(at){cx.fillStyle='#6f8580';rr(at.x-34,at.y-34,68,68,6);cx.fill();cx.textAlign='center';cx.fillStyle='#fff';cx.font='700 13px "Baloo 2",sans-serif';cx.fillText('GARAGE',at.x,at.y+5)}}
   drawBuilt(near);
   for(const j of junk){const at=j.alive&&near(j.at);if(at)drawJunk({...at,rot:j.rot,type:j.type})}
 
   {const at=near(h.at);if(at){drawBot(at.x,at.y,h.a+turnFrom(h),.75,lookColor('golem','paint'),lookColor('golem','trim'));if(S.golemUnits){cx.fillStyle='#c9b79a';cx.fillRect(at.x-4,at.y-16,8,6)}}}
 
   if(S.magnet){cx.strokeStyle='#9ad7ff44';cx.lineWidth=2;cx.beginPath();cx.arc(0,0,70+Math.sin(time*4)*4,0,6.28);cx.stroke()}
+  for(const id in S.vehicles){
+    const mine=S.driving===id,place=mine?p:G.parked[id],at=mine?{x:0,y:0}:near(place.at);if(!at)continue;
+    const {look}=S.vehicles[id];
+    cx.save();cx.translate(at.x,at.y);cx.rotate(place.a+(mine?0:turnFrom(place)));cx.fillStyle='#3f3b38';for(const x of[-20,20])for(const y of[-24,24])cx.fillRect(x-10,y-5,20,10);
+    cx.fillStyle=DATA.looks.colors[look.paint].color;rr(-32,-17,64,34,7);cx.fill();cx.fillStyle=DATA.looks.colors[look.trim].color;cx.fillRect(4,-17,5,34);cx.restore();
+  }
+  for(const {patch,region} of glintSpots(DATA,G)){const at=regionOpen(DATA,S,region)&&near(G.patches[patch].at);if(at){const s=12+4*Math.sin(time*4);cx.strokeStyle='#fff6df';cx.lineWidth=3;cx.beginPath();cx.moveTo(at.x-s,at.y);cx.lineTo(at.x+s,at.y);cx.moveTo(at.x,at.y-s);cx.lineTo(at.x,at.y+s);cx.stroke()}}
   drawAstronaut(p.a);
   const fill=S.slots/carryLimit(DATA,S);cx.fillStyle='#00000066';cx.fillRect(-18,-30,36,6);cx.fillStyle=fill>=1?'#ff7a5a':'#f2b632';cx.fillRect(-18,-30,36*Math.min(1,fill),6);
 
@@ -3368,7 +3876,7 @@ function start3d(){
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
-  makeFactory(copies);makePads(copies);
+  makeFactory(copies);makePads(copies);makeVehicles(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
@@ -3391,7 +3899,7 @@ function resize3d(){
   camera.aspect=r.width/r.height;
   // A tall phone screen gets a taller view, so it isn't like looking through a slit.
   const needed=2*Math.atan(Math.tan(VIEW.narrowestSidewaysView*Math.PI/360)/camera.aspect)*180/Math.PI;
-  camera.fov=Math.min(98,Math.max(VIEW.upDownView,needed));
+  camera.fov=view.fov=Math.min(98,Math.max(VIEW.upDownView,needed));
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(VIEW.sharpestPixels,devicePixelRatio||1));renderer.setSize(r.width,r.height,false);
 }
@@ -3498,13 +4006,13 @@ function drawShip(player){
 function worldShape(){
   const at=(frame,shape)=>shape.applyMatrix4(frameOnPlanet(frame));
   const posts=signSpots.map(({at:place})=>at(frameAt(place),join([[boxShape(12,190,12),'#5f5348',[0,95,0]]])));
-  return joinShapes([at(BASE_FRAME,join(baseShape())),...posts]);
+  return joinShapes([at(BASE_FRAME,join(baseShape())),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
 }
 
 /* Signs along every border, with the name of the region behind them, and names at the base. One picture holds all the names. */
 const SIGN={width:512,height:128};
 function makeSigns(){
-  const canvas=document.createElement('canvas'),rows=REGIONS.length+1;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
+  const canvas=document.createElement('canvas'),rows=REGIONS.length+2;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const position=[],uv=[],corner3=new THREE.Vector3();
   // x, y: a little away from the frame, angle: which way you look when you read it
@@ -3520,7 +4028,8 @@ function makeSigns(){
     for(const side of[0,1]){const towards=angle+(side?1:-1)*Math.PI/2;add(sides[side],frame,-Math.cos(towards)*8,190,-Math.sin(towards)*8,towards,210)} // read while walking into that region
   }
   const post=BASE.squishRadius*.72+9;
-  add(rows-1,BASE_FRAME,post,122,0,Math.PI,112);add(rows-1,BASE_FRAME,-post,122,0,0,112);
+  add(rows-2,BASE_FRAME,post,122,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,122,0,0,112);
+  add(rows-1,shedPlace(DATA),Math.cos(GARAGE_FACES)*32,58,Math.sin(GARAGE_FACES)*32,GARAGE_FACES+Math.PI,62);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const paint=new THREE.MeshBasicMaterial({map:texture});
@@ -3531,7 +4040,7 @@ function makeSigns(){
 }
 function drawSigns(again){
   const {canvas,texture}=view.signs,c=canvas.getContext('2d'),{width:w,height:h}=SIGN;
-  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs the '+TOOLS[toolFor(region.needsScoop)].name]),['SQUISH','']];
+  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs the '+TOOLS[toolFor(region.needsScoop)].name]),['SQUISH',''],['GARAGE','']];
   if(!again&&view.signs.shown===rows.join())return;view.signs.shown=rows.join();
   rows.forEach(([name,more],i)=>{
     c.fillStyle='#4a4038';c.fillRect(0,i*h,w,h);c.strokeStyle='#8a7a68';c.lineWidth=8;c.strokeRect(4,i*h+4,w-8,h-8);
@@ -3673,9 +4182,9 @@ function toolParts(tier,[x,y,z]){
   ][tier]();
 }
 
-/* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
+/* sits: in a vehicle. walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
 const TOOL_OUT=1.4,TOOL_TURN=.3,TOOL_SIZE=1.45; // a tool is held out to the side, turned a little and a bit too big, so the astronaut's own back never hides it
-function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
+function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0,sits=false}){
   const b=mesh.bones,step=Math.sin(walk.far/8.5)*walk.swing,breath=idle?Math.sin(idle*2)*.5:0;
   b.legL.rotation.z=step*.75;b.legR.rotation.z=-step*.75;
   liftBone(mesh,'body',Math.abs(Math.cos(walk.far/8.5))*1.6*walk.swing+breath);
@@ -3683,6 +4192,7 @@ function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
   b.armL.rotation.z=.12-step*.7+dig*(armed?.1:1.1);b.armL.rotation.x=.16+breath*.04;b.armR.rotation.x=-(armed?TOOL_OUT:.16)-breath*.04;
   b.armR.rotation.z=armed?.2:.12+step*.7+dig*1.1;
   b.tool.rotation.z=.12-step*.06-dig*.5;b.tool.rotation.y=-TOOL_TURN;b.tool.scale.setScalar(TOOL_SIZE);
+  if(sits){b.legL.rotation.z=b.legR.rotation.z=1.25;b.armL.rotation.z=1.15;b.body.rotation.z=.06}
   b.magnet.rotation.z=-b.armL.rotation.z;
   const bounce=FEEL.pickup.packBounce*Math.sin(pop*Math.PI);b.pack.scale.set((1+.12*full)*(1+bounce),(1+.12*full)*(1-bounce*.4),(1+.12*full)*(1+bounce));
   for(let i=0;b['cube'+i];i++)b['cube'+i].scale.setScalar(i<cubes?1:.001);
@@ -3693,13 +4203,16 @@ let playerTurn=0,playerWas=null,dressedAs=null,digging=0;const playerWalk={far:0
 /* What is worn and held: it changes with every big jump, and the Boots every two levels. */
 const gearOf=save=>({tool:toolTier(DATA,save),belly:looksLevel(DATA,save.belly,4),wheels:Math.floor(save.wheels/2),magnet:save.magnet}),gearText=save=>Object.values(gearOf(save)).join();
 function makePlayer(){dressedAs=G.save;view.player=makeFigure(view.here,astronautFigure(G.save.look,G.save))}
+/* It turns smoothly, and a vehicle with it. */
+function turnPlayer(dt){
+  const {a}=G.player,turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
+  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
+}
 function drawPlayer(dt){
-  const {save:S}=G,{at:place,a}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
+  const {save:S}=G,{at:place}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
   if(dressedAs!==S&&(dressedAs.look!==S.look||gearText(dressedAs)!==gearText(S)))dressFigure(mesh,astronautFigure(S.look,S));
   dressedAs=S;
   stepAlong(playerWalk,playerWas?apart(place,playerWas):0,dt);playerWas=place;
-  const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
-  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
   digging=Math.max(sweeping?.45:0,digging-dt*5);
 
   // Close to the camera it fades away, and in first person it is gone.
@@ -3708,8 +4221,9 @@ function drawPlayer(dt){
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
   view.playerFill=Math.min(1,looseJunk(DATA,S)/cap());
+  const ride=view.ride;if(ride){mesh.position.copy(seatSpot('player',playerTurn));mesh.rotation.set(0,-playerTurn,0);playerWalk.swing=0}else mesh.position.set(0,0,0);
   mesh.rotation.y=-playerTurn;
-  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:toolNow()>0,cubes:cubesOnBack(DATA,S),pop:packPop});
+  poseAstronaut(mesh,{sits:Boolean(ride),walk:playerWalk,full:view.playerFill,dig:digging,armed:toolNow()>0,cubes:cubesOnBack(DATA,S),pop:packPop});
 }
 
 /* ===== src/golem3d.js ===== */
@@ -3818,11 +4332,164 @@ function drawGolem(dt){
   stepAlong(golemWalk,golemWas?apart(c.at,golemWas):0,dt);golemWas=c.at;
   const turn=Math.atan2(Math.sin(c.a-golemTurn),Math.cos(c.a-golemTurn));golemTurn+=turn*(1-Math.exp(-dt*14));
   // Climbing over what it was stuck behind looks like a hop.
-  const goal=Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
+  const ride=c.riding&&view.ride,goal=ride?0:Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
   mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
-  mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
+  // Riding along, it stands in the back of the vehicle.
+  if(ride){const {x,y,z}=seatSpot('golem',playerTurn);golemTurn=playerTurn;golemWalk.swing=0;mesh.matrix.copy(spot(x,y,z,-playerTurn,.85).premultiply(frameOnPlanet(G.player)))}
+  else mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
   poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[golemGear(S).fast],loaded:Math.ceil(GOLEM_LOAD*S.golemUnits/golemRoom(DATA,S)),grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
 }
+
+/* ===== src/vehicles3d.js ===== */
+/* Vehicles in 3D: chunky things built from junk. Every upgrade track changes the model three times. They face +x, and stand at 0,0,0. */
+const ROVER_WHEELS=[[20,24],[-20,24]]; // [ahead, aside] for the front and the back pair
+function roverFigure({look,...levels}){
+  const save={vehicles:{rover:levels}},[fast,bed,jets]=['speed','cargo','power'].map(track=>trackLooks(DATA,save,'rover',track)),{colors}=DATA.looks,paint=colors[look.paint].color,trim=colors[look.trim].color;
+  const wheel=[10.5,11.5,12.5,13.5][fast],fat=[9,10.5,12,13][fast],six=fast>1,parts=[],bones={body:[0,wheel,0],ornament:[29,wheel+16,0,'body'],flame:[-33,wheel+11,0,'body']},y=up=>wheel+up,part=(...p)=>parts.push(['body',...p]),both=make=>[-1,1].forEach(make);
+
+  // balloon wheels with a cross of scrap on the hub
+  const pairs=six?[...ROVER_WHEELS,[0,25]]:ROVER_WHEELS;
+  pairs.forEach(([x,z],i)=>both(side=>{
+    const bone='wheel'+i+(side<0?'L':'R'),at=[x*(six?1.16:1),wheel,side*z];bones[bone]=at;
+    parts.push([bone,tube(wheel*.9,wheel*.9,fat,12),'#3f3b38',at,[FLAT,0,0]],[bone,tube(wheel,wheel,fat*.62,12),'#4a4541',at,[FLAT,0,0]],[bone,tube(wheel*.5,wheel*.5,fat+1.4,8),trim,at,[FLAT,0,0]],[bone,boxShape(wheel*1.5,2.6,fat+2.2),METAL,at],[bone,boxShape(2.6,wheel*1.5,fat+2.2),METAL,at]);
+    for(let k=0;k<3;k++)part(tube(3.4,3.4,1.5,8),METAL,[at[0],y(3.5+k*3),side*(z-fat*.5-3.5)],[side*.18,0,0]); // the springs
+  }));
+
+  // the frame, the hood with two lamps, and a seat from an old couch
+  part(boxShape(56,4,26),DARK_METAL,[0,y(3),0]);both(side=>part(boxShape(50,5,5),trim,[0,y(5),side*15]));
+  part(boxShape(21,10,27),paint,[21,y(11),0],[0,0,-.1]);part(boxShape(3,8,29),trim,[32,y(9),0]);part(boxShape(2,2,20),DARK_METAL,[33.8,y(9),0]);
+  both(side=>{part(tube(4,4,4,10),METAL,[33,y(13.5),side*9],[0,0,FLAT]);part(tube(3.1,3.1,1,10),glowing('#fff0c4',1.7),[35.2,y(13.5),side*9],[0,0,FLAT])});
+  part(boxShape(12,4,22),'#7d4f63',[1,y(8),0]);part(boxShape(4,15,22),'#7d4f63',[-6,y(15),0],[0,0,.16]);both(side=>part(boxShape(13,6,3.4),'#6b4636',[1,y(11),side*12]));
+  part(tube(.9,.9,11,6),METAL,[12.5,y(14),0],[0,0,.75]);part(ring(4.6,.95,12,5),DARK_METAL,[9,y(18),0],[0,FLAT,0]);
+  // a cage of bent pipes, open at the top so you see who drives
+  both(side=>{part(tube(1.5,1.5,24,6),trim,[-9,y(18),side*14.5]);part(tube(1.5,1.5,15,6),trim,[-16,y(23),side*14.5],[0,0,-.95])});part(tube(1.5,1.5,31,6),trim,[-9,y(30),0],[FLAT,0,0]);
+
+  // the cargo bed: higher sides, then a rack, then drums on the sides
+  const high=[6,10,14,18][bed],deep=[20,22,24,26][bed],x=-12-deep/2;
+  part(boxShape(deep,2,28),DARK_METAL,[x,y(7),0]);both(side=>part(boxShape(deep,high,2),paint,[x,y(7+high/2),side*14]));part(boxShape(2,high,30),paint,[x-deep/2,y(7+high/2),0]);
+  if(bed)part(boxShape(3,3,32),trim,[x-deep/2,y(8+high),0]);
+  if(bed>1)both(side=>{part(boxShape(deep+2,2.4,2.4),trim,[x,y(9+high),side*14.5]);part(boxShape(2.4,high+4,2.6),trim,[x,y(8+high/2),side*15])});
+  if(bed>2)both(side=>{part(tube(4.6,4.6,17,9),trim,[x,y(9),side*19.5],[0,0,FLAT]);for(const by of[-5,5])part(tube(5,5,1.6,9),METAL,[x+by,y(9),side*19.5],[0,0,FLAT])});
+
+  // the engine hangs under the back, and grows; the boost adds exhaust pipes
+  const end=x-deep/2,many=[1,2,2,4][jets],fatPipe=[1.7,2.1,3,3.2][jets];
+  part(boxShape(7+fast*1.4,8,16+fast*2),METAL,[end-1,y(0),0]);for(let i=0;i<=fast;i++)part(boxShape(8+fast*1.4,1.2,18+fast*2),DARK_METAL,[end-1,y(-2.5+i*2.2),0]);
+  for(let i=0;i<many;i++){
+    const side=many===1?1:i%2?1:-1,up=i>1?8:0,z=side*(many===1?10:16.5);
+    part(tube(fatPipe,fatPipe,15,8),METAL,[end-5,y(6+up),z],[0,0,FLAT-.25]);part(tube(fatPipe*1.45,fatPipe,4,8),jets>1?PIPE_END:DARK_METAL,[end-13,y(8+up),z],[0,0,FLAT-.25]);
+    parts.push(['flame',new THREE.ConeGeometry(fatPipe*1.3,15,7),glowing('#ffb04f',1.9),[end-22,y(10+up),z],[0,0,FLAT-.25]],['flame',new THREE.ConeGeometry(fatPipe*.7,8,6),glowing('#fff0c4',1.9),[end-19,y(9.4+up),z],[0,0,FLAT-.25]]);
+  }
+  bones.flame=[end-15,y(8),0,'body'];
+
+  // the decal is on the hood and on the back
+  const hood=(shape,z=0,turn=0)=>parts.push(['body',shape,trim,[21,y(16.4),z],[0,turn,-.1]]),back=(shape,z=0)=>parts.push(['body',shape,trim,[end-1.3,y(7+high/2),z],[0,-FLAT,0]]);
+  if(look.decal==='stripe'){for(const z of[-4,4])hood(boxShape(21.4,.6,3.6),z);for(const z of[-4,4])back(boxShape(3.6,high,.6),z)}
+  if(look.decal==='star'||look.decal==='bolt'){const flat=(size,lay)=>{const shape=decalShape(look.decal,size);return lay?shape.rotateX(-FLAT).rotateY(-FLAT):shape};hood(flat(8,true));back(flat(Math.max(4,high*.48)))}
+
+  // on the hood
+  const on=(...p)=>parts.push(['ornament',...p]),o=(up,ahead=0,z=0)=>[27+ahead,y(15)+up,z];bones.ornament=[27,y(15),0,'body'];
+  if(look.ornament==='golem'){on(tube(1.1,1.1,5,6),METAL,o(2.5));on(boxShape(9,8.5,10),colors.straw.color,o(9));on(boxShape(9.6,2,10.6),colors.slate.color,o(13));both(side=>{on(ball(8,6),DARK_METAL,o(9.6,4.2,side*2.5),[0,0,0],[1,2.2,2.2]);on(ball(8,6),glowing('#fff0c4',1.8),o(9.6,4.7,side*2.5),[0,0,0],[1,1.6,1.6])});on(tube(.4,.4,5,5),METAL,o(16.4))}
+  if(look.ornament==='cone'){on(boxShape(10,1.4,10),colors.clay.color,o(.7));on(tube(.9,4,14,9),colors.clay.color,o(8));on(tube(2,2.9,3.6,9),colors.bone.color,o(7.6))}
+  if(look.ornament==='flag'){on(tube(.6,.6,24,5),METAL,o(12));on(boxShape(12,7.5,.8),trim,o(20,-6));on(boxShape(12.2,2,1),paint,o(20,-6))}
+  return{bones,parts};
+}
+const PIPE_END='#b9a98f'; // gold is only for cubes
+/* a star or a bolt of lightning, this big, standing up and seen from +z */
+function decalShape(kind,size){
+  const points=kind==='star'?Array.from({length:10},(_,i)=>[Math.sin(i*Math.PI/5)*(i%2?.42:1),Math.cos(i*Math.PI/5)*(i%2?.42:1)]):[[.15,1],[-.6,-.1],[-.08,-.1],[-.25,-1],[.6,.2],[.08,.2],[.45,1]];
+  return new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x,y])=>new THREE.Vector2(x*size,y*size))),{depth:.7,bevelEnabled:false});
+}
+const VEHICLE_FIGURES={rover:roverFigure};
+/* where the player and the golem sit */
+const SEATS={rover:{player:[1,4,0],golem:[-23,20,0]}};
+
+/* wobble: the soft springs. They are only for show; to the rules a vehicle is a circle that never leaves the ground. */
+const wobbles={};
+const newWobble=()=>({up:0,upSpeed:0,lean:0,leanSpeed:0,tip:0,tipSpeed:0,far:0,was:null,turn:0,speed:0,drop:0,dropSpeed:0});
+const wobbleOf=id=>wobbles[id]??=newWobble();
+/* it lands from above, with a bounce */
+function dropIn(id){Object.assign(wobbleOf(id),{drop:feel.calm?0:150,dropSpeed:0,was:null})}
+function springTo(w,name,goal,stiff,damp,dt){const speed=name+'Speed';for(let left=dt;left>0;left-=1/120){const step=Math.min(left,1/120);w[speed]+=(stiff*(goal-w[name])-damp*w[speed])*step;w[name]+=w[speed]*step}}
+function wobble(id,place,turn,dt){
+  const w=wobbleOf(id),moved=w.was?apart(w.was,place.at):0,going=moved<120&&dt?moved/dt:0,hard=Math.max(dt,1/240),push=(going-w.speed)/hard,turning=Math.atan2(Math.sin(turn-w.turn),Math.cos(turn-w.turn))/hard,share=Math.min(1,going/600);
+  w.was=place.at;w.turn=turn;w.speed+=(going-w.speed)*(1-Math.exp(-dt*14));if(moved<120)w.far+=moved;
+  const calm=feel.calm,rough=calm?0:share*(Math.sin(w.far/41)*2.2+Math.sin(w.far/17)*1.1),limit=(n,most)=>Math.max(-most,Math.min(most,n));
+  springTo(w,'up',Math.min(13,bumpUnder(place.at)*.34)+rough,calm?200:150,calm?28:9,dt);
+  springTo(w,'lean',calm?0:limit(turning*going/5200,.2)+share*Math.sin(w.far/53)*.025,120,8,dt);
+  springTo(w,'tip',calm?0:limit(push/9000,.13)+share*Math.sin(w.far/33)*.022,110,7.5,dt);
+  if(w.drop||w.dropSpeed){w.dropSpeed-=900*dt;w.drop+=w.dropSpeed*dt;if(w.drop<=0){w.drop=0;w.upSpeed+=w.dropSpeed*.25;if(w.dropSpeed<-120){w.dropSpeed*=-.34;nudge(FEEL.shake.crunch)}else w.dropSpeed=0}}
+  return w;
+}
+function poseVehicle(mesh,w,time,flame=0){
+  const b=mesh.bones,radius=mesh.rest.body[1];
+  for(const name in b)if(name.startsWith('wheel'))b[name].rotation.z=-w.far/radius;
+  liftBone(mesh,'body',Math.max(-5,w.up*.55));b.body.rotation.set(w.lean,0,w.tip);
+  b.ornament.rotation.set(-w.leanSpeed*.05-w.lean,0,-w.tipSpeed*.07+(feel.calm?0:Math.sin(time*9)*.02*Math.min(1,w.speed/200)));
+  b.flame.scale.setScalar(Math.max(.001,flame*(feel.calm?1:.85+.25*Math.sin(time*47))));
+}
+
+/* Each vehicle is one mesh. The player and the golem are drawn in their seats from `view.ride`. */
+const vehicleText=({look,...levels})=>Object.values(look).join()+Object.values(levels).join();
+function makeVehicles(copies){
+  view.vehicles={};view.ride=null;
+  view.glints=copies(glintShape(),Object.keys(DATA.vehicles.parts).length,new THREE.MeshBasicMaterial({color:'#fff6df',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,fog:false}));view.glints.count=0;
+}
+const seatAt=new THREE.Vector3(),seatTurn=new THREE.Matrix4(),vehicleMatrix=new THREE.Matrix4();let flameNow=0;
+function drawVehicles(dt){
+  const {vehicles:owned,driving}=G.save;view.ride=null;
+  for(const id in view.vehicles)if(!owned[id]){view.vehicles[id].geometry.dispose();view.scene.remove(view.vehicles[id]);delete view.vehicles[id]}
+  flameNow+=((G.drive.boosting?1:0)-flameNow)*(1-Math.exp(-dt*12));
+  for(const id in owned){
+    const mesh=view.vehicles[id]??=makeVehicle(id,owned[id]),text=vehicleText(owned[id]),mine=driving===id,place=mine?G.player:G.parked[id],turn=mine?playerTurn:place.a,w=wobble(id,place,turn,dt);
+    if(mesh.shows!==text){dressFigure(mesh,VEHICLE_FIGURES[id](owned[id]));mesh.shows=text}
+    mesh.visible=mine||apart(place.at,G.player.at)<VIEW.fogEndsAt*1.5;if(!mesh.visible)continue;
+    mesh.matrix.copy(onGround(place,w.drop+Math.max(0,w.up)*.45,-turn));mesh.matrixWorldNeedsUpdate=true;
+    poseVehicle(mesh,w,G.time,mine?flameNow:0);
+    if(mine)view.ride={id,w,low:mesh.rest.body[1]+w.drop+Math.max(0,w.up)*.45+Math.max(-5,w.up*.55)};
+  }
+  engineSound(driving?Math.min(1.6,G.drive.speed/topSpeed(DATA,G.save,driving)):-1);
+}
+function makeVehicle(id,vehicle){const mesh=makeFigure(view.scene,VEHICLE_FIGURES[id](vehicle));mesh.matrixAutoUpdate=false;mesh.shows=vehicleText(vehicle);return mesh}
+/* A seat as it moves with the springs: where it is in `here`, when the vehicle faces `turn`. */
+function seatSpot(who,turn){
+  const {id,low,w}=view.ride,[x,y,z]=SEATS[id][who];
+  seatAt.set(x,y,z).applyMatrix4(seatTurn.makeRotationFromEuler(flyLean.set(w.lean,0,w.tip)));seatAt.y+=low;
+  return seatAt.applyAxisAngle(UP_AXIS,-turn);
+}
+
+/* the view gets a little wider with speed */
+let widened=0;
+function widenView(dt){
+  const {driving}=G.save,{smoothing,widenDegrees}=VEHICLES.camera,goal=driving&&!feel.calm?widenDegrees*Math.min(1,G.drive.speed/(1.5*topSpeed(DATA,G.save,driving))):0;
+  widened+=(goal-widened)*(1-Math.exp(-dt*smoothing));if(widened<.01&&!goal)widened=0;
+  const fov=Math.min(108,view.fov+widened);if(Math.abs(fov-view.camera.fov)>.02||!widened&&view.camera.fov!==view.fov){view.camera.fov=fov;view.camera.updateProjectionMatrix()}
+}
+
+/* A glint: a four-pointed star over the pile that hides something. Life samples can use it too. */
+function glintShape(){
+  const star=turn=>{const s=new THREE.Shape(Array.from({length:8},(_,i)=>new THREE.Vector2(Math.sin(i*Math.PI/4)*(i%2?.17:1),Math.cos(i*Math.PI/4)*(i%2?.17:1))));return new THREE.ShapeGeometry(s).rotateY(turn)};
+  return join([[star(0),'#ffffff'],[star(Math.PI/3),'#ffffff'],[star(-Math.PI/3),'#ffffff']]);
+}
+function drawGlints(){
+  const mesh=view.glints;mesh.count=0;
+  for(const {patch,region} of glintSpots(DATA,G)){
+    const {at,pieces}=G.patches[patch],far=apart(at,G.player.at);if(far>FEEL.glow.within*1.6||!regionOpen(DATA,G.save,region))continue;
+    const i=pieces.find(k=>G.junk[k].alive),j=G.junk[i];if(!j)continue;
+    const beat=feel.calm?1:.72+.5*Math.max(0,Math.sin(G.time*2.6+patch))**6+.08*Math.sin(G.time*9);
+    mesh.setMatrixAt(mesh.count++,onGround(frameAt(j.at),VIEW.junkHeight[j.type]+16+far*.012,feel.calm?0:G.time*.9,(13+far*.022)*beat));
+  }
+  mesh.visible=mesh.count>0;if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
+}
+
+/* the Garage: a tin shed with a dark door, and a mat in front of it. It is part of the shape of the base, so it costs nothing extra to draw. */
+const GARAGE_FACES=Math.atan2(-VEHICLES.garage.shed.y,-VEHICLES.garage.shed.x);
+const garageShape=()=>{const shape=join([
+  [boxShape(58,54,76),'#6f8580',[0,27,0]],[boxShape(36,5,84),'#4f6173',[15,61,0],[0,0,-.3]],[boxShape(36,5,84),'#5a6d7f',[-16,61,0],[0,0,.3]],
+  [boxShape(2,42,48),'#2b2733',[29,21,0]],[boxShape(3,5,54),'#b5694a',[30,44,0]],...[-26,26].map(z=>[boxShape(4,46,5),'#b5694a',[30,23,z]]),
+  ...[0,1,2].map(i=>[boxShape(2.6,3,48),'#5c7086',[29.6,40-i*5,0]]),[boxShape(2,16,62),'#4a4038',[30,58,0]],
+  ...[0,1,2].map(i=>[ring(11,5.5,10,5),i%2?'#4a4541':'#3f3b38',[10,6+i*9,-52],[FLAT,0,0]]),[tube(9,9,26,10),'#b5694a',[14,13,52]],[tube(9.5,9.5,2,10),'#8f9592',[14,19,52]],[tube(3,4,30,7),'#8f9592',[-18,76,22]],[tube(5,5,4,7),'#55595a',[-18,92,22]],
+]);return shape.rotateY(-GARAGE_FACES)};
+const garageMat=()=>join([[tube(40,42,1.6,24),'#8d7460',[0,.8,0]],[tube(34,34,1,24),'#5f5a52',[0,1.6,0]],...[-1,1].map(s=>[boxShape(50,.8,4),'#cfae7e',[0,2.2,s*13],[0,-GARAGE_FACES,0]])]);
 
 /* ===== src/factory3d.js ===== */
 /* The factory in 3D: belts, machines, the junk on the belts, the see-through preview while building, and the small signs over what is stuck.
@@ -4068,6 +4735,8 @@ function drawRising(dt){
   });
 }
 
+/* which way the sweep goes: from a vehicle the player sweeps to any side */
+const sweepTurn=()=>G.save.driving?G.drive.aim:firstPerson()?G.player.a:playerTurn;
 /* ---- the sweep: a fan on the ground, as wide and as long as the tool reaches and in its color, with waves running towards the player ---- */
 const FAN={rings:14,sides:16};const fanColor=new THREE.Color(),FAN_LIGHT=new THREE.Color('#ffffff');let fanFor=-1,sweeping=null,fanSeen=0;
 function drawSweep(dt){
@@ -4085,7 +4754,7 @@ function drawSweep(dt){
     const wave=((i/rings*2+run)%1)**3,edge=Math.abs(k/sides*2-1)**6,end=i===rings?.55:0,b=fanSeen*(.1+.34*wave+.3*edge+end)*(.35+.65*i/rings);
     color.setXYZW(i*(sides+1)+k,fanColor.r,fanColor.g,fanColor.b,Math.min(.9,b));
   }
-  color.needsUpdate=true;mesh.rotation.y=firstPerson()?-G.player.a:-playerTurn;
+  color.needsUpdate=true;mesh.rotation.y=-sweepTurn();
 }
 
 /* What is sucked in through the fan, in the style of the tool (`bits` in data/tools.json): [how many, color, how big, how high, turns on the way in].
@@ -4094,7 +4763,7 @@ const SUCTION={dust:[10,'#d9c8ae',[2,2,2],9,0],grit:[18,'#c98a5a',[3,2,3],8,.05]
 const suckColor=new THREE.Color(),suckSize=new THREE.Vector3();
 function drawSuction(bits,from){
   if(fanSeen<.15)return from;
-  const {degrees,range,speed,bits:style}=TOOLS[toolNow()],[all,color,size,high,turns]=SUCTION[style],half=degrees*RADIANS/2,a0=firstPerson()?G.player.a:playerTurn,many=feel.calm?Math.ceil(all/3):all;
+  const {degrees,range,speed,bits:style}=TOOLS[toolNow()],[all,color,size,high,turns]=SUCTION[style],half=degrees*RADIANS/2,a0=sweepTurn(),many=feel.calm?Math.ceil(all/3):all;
   suckColor.set(color);
   for(let i=0;i<many&&from<bits.instanceMatrix.count;i++){
     const rows=8,ringed=style==='rings',lane=ringed?Math.floor(i/rows)/Math.ceil(all/rows):(i*.618)%1,t=(G.time*speed/range*.9+lane)%1;
@@ -4187,7 +4856,7 @@ const TOOL_ICONS={
 
 function openBuild(){
   if(building||!view3d||!unlocked()||menuOpen())return;
-  letGo();building={kind:null,dir:0,turn:0,point:null,square:null,press:null,two:null,turning:null,note:null,was:{zoom:G.save.zoom,pitch:look.pitch}};
+  leaveVehicle();letGo();building={kind:null,dir:0,turn:0,point:null,square:null,press:null,two:null,turning:null,note:null,was:{zoom:G.save.zoom,pitch:look.pitch}};
   const{zoom,pitch}=VIEW.buildMode;setZoom(Math.max(zoom,G.save.zoom));look={...look,pitch:Math.min(pitch,look.pitch)};
   if(captured){captureAgain=true;document.exitPointerLock()}
   document.body.classList.add('building');renderTools();
@@ -4349,10 +5018,12 @@ function drawBuild(dt){
 let look={yaw:0,pitch:VIEW.startPitch};
 let stick=null,lookFinger=null,pinch=null; // touch: fingers from newFinger; the stick also has a move, and pinch is two fingers
 let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
+let boostHeld=false; // the Boost button. On a PC it is Shift
+const readBoost=()=>!menuOpen()&&!building&&(boostHeld||Boolean(keys.shift));
 let collectHeld=false,collectTap=false,heldFor=0;
 let captured=false,everCaptured=false,captureFailed=false,captureAgain=false; // the mouse
 
-const MENUS=['creator','intro','shop','settings','production','saves','win'];
+const MENUS=['creator','intro','shop','garage','settings','production','saves','win'];
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
@@ -4380,7 +5051,8 @@ function readSweep(dt){
   return heldFor>DATA.cleaning.sweep.holdSeconds?{yaw:look.yaw,free:document.body.classList.contains('touch')&&!firstPerson()}:null;
 }
 function holdCollect(on){collectHeld=on;if(on)collectTap=true;$('collectBtn').classList.toggle('on',on)}
-function letGo(){for(const k in keys)keys[k]=0;stick=lookFinger=pinch=zoomHeld=null;holdCollect(false)}
+function letGo(){for(const k in keys)keys[k]=0;stick=lookFinger=pinch=zoomHeld=null;holdCollect(false);holdBoost(false)}
+function holdBoost(on){boostHeld=on;$('boostBtn').classList.toggle('on',on)}
 
 const newFinger=(e,more)=>({id:e.pointerId,ox:e.clientX,oy:e.clientY,x:e.clientX,y:e.clientY,at:performance.now(),...more});
 const fingersApart=()=>Math.hypot(pinch[0].x-pinch[1].x,pinch[0].y-pinch[1].y);
@@ -4400,20 +5072,20 @@ const dragToLook=()=>captureFailed&&!everCaptured;
 
 /* the controls in words, for what the player is using */
 function showControls(){
-  const touch=document.body.classList.contains('touch');
+  const touch=document.body.classList.contains('touch'),driving=Boolean(G?.save.driving);
   $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
-  $('hint').textContent=touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
-    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: Shop, at your base. G: load to golem. Q: quick buy. Esc: free the mouse.'
-    :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: Shop, at your base.'
+  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
+    :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: use what is near.'
     :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
 function usingTouch(on){if(document.body.classList.contains('touch')!==on){document.body.classList.toggle('touch',on);showControls()}}
 
-/* E: use what is nearby. That is the spot for a new sell pad, or the Shop at the base. */
+/* E: use the nearest thing: the Shop, the Garage, a vehicle, or the spot for a new sell pad. In a vehicle it gets out. */
 function interact(){
   if($('shop').classList.contains('on'))$('closeShop').onclick();
-  else if(buildPadHere());
-  else if(!menuOpen()&&nearBase(DATA,G))$('shopBtn').onclick();
+  else if($('garage').classList.contains('on'))closeGarage();
+  else useNearest();
 }
 
 function startInput3d(){
@@ -4468,6 +5140,11 @@ function startInput3d(){
   button.addEventListener('pointerdown',e=>{e.preventDefault?.();button.setPointerCapture(e.pointerId);button.finger=e.pointerId;holdCollect(true);if(!lookFinger&&!pinch)lookFinger=newFinger(e,{button:true})});
   for(const type of['pointerup','pointercancel'])button.addEventListener(type,e=>{if(e.pointerId===button.finger)holdCollect(false)});
 
+  const boost=$('boostBtn');
+  boost.addEventListener('pointerdown',e=>{e.preventDefault?.();boost.setPointerCapture(e.pointerId);boost.finger=e.pointerId;holdBoost(true)});
+  for(const type of['pointerup','pointercancel'])boost.addEventListener(type,e=>{if(e.pointerId===boost.finger)holdBoost(false)});
+  boost.addEventListener('contextmenu',e=>e.preventDefault());
+
   cv3.addEventListener('wheel',e=>{
     e.preventDefault(); // or the page itself would zoom
     const pixels=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?300:1); // some browsers count in lines or pages
@@ -4508,6 +5185,8 @@ function startInput3d(){
     if(key==='e')interact();
     if(key==='q')buyOffered();
     if(key==='g')giveToGolem();
+    if(key==='c')callLast();
+    if(key==='r')resetRide();
     if(key==='b'){if(building)closeBuild();else openBuild()}
     if(key==='p'&&unlocked()){if($('production').classList.contains('on'))closeProduction();else if(!menuOpen())openProduction()}
     if(building&&!menuOpen()){
@@ -4517,7 +5196,7 @@ function startInput3d(){
       if(key==='escape'){cancelBuild();return}
     }
     if(key==='escape'&&making){if(!making.first)closeCreator();return}
-    if(key==='escape'&&!captured){const open=['saves','settings','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
+    if(key==='escape'&&!captured){const open=['saves','settings','garage','shop','production','win'].find(id=>$(id).classList.contains('on'));if(open==='saves')closeSaves();else if(open)$(open).classList.remove('on')}
   });
 }
 
@@ -4542,6 +5221,7 @@ function inTheWay(player,distance){
   const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  {const shed=shedPlace(DATA);if(isNear(shed.at,player.at,nearness))add(shed.at,40,66)}
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
@@ -4565,16 +5245,16 @@ function draw3d(dt){
   here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
 
   // The camera follows a spot that trails behind the player. That spot stays on the planet while the player's frame moves.
-  const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
-  const sight={player:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const zoom=S.driving?Math.max(1,S.zoom):S.zoom,pull=S.driving?VEHICLES.camera.pullBack:1,wanted=zoomDistance(DATA,zoom,pull),reach=view.cam?Math.max(view.cam.distance,wanted):wanted;
+  const sight={player:HERE,look,zoom,pull,round:inTheWay(p,reach),boxes:roofs(p)};
   const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromPlayer(followAt)},sight,dt):newCamera(DATA,sight);
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
-  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);
+  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);widenView(dt);
   scene.updateMatrixWorld();
   drawAir(dt,cam.distance);
-  drawPlayer(dt);drawGolem(dt);drawShip(p);
+  turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   drawBlades();drawFactory(dt);drawPads();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
@@ -4616,7 +5296,7 @@ function drawPops(){
 }
 
 /* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the player. */
-const firstPerson=()=>G.save.zoom===0;
+const firstPerson=()=>G.save.zoom===0&&!G.save.driving;
 const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
 
 /* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the player. */
@@ -4646,7 +5326,7 @@ function drawHud3d(dt){
   if(turn!==null)setText('homeText',spotFor?'Build pad':nearestPad(DATA,G.save,G.player.at).region<0?'Home':'Sell pad');
   setClass('home','on',turn!==null);
   if(turn!==null)$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
-  setClass('useText','on',nearBase(DATA,G)&&padHere()===null&&!menuOpen()&&!document.body.classList.contains('touch'));
+  showRideButtons();
 
   const s=$('stick').style,m=stick?stick.move:{x:0,y:0};
   s.left=stick?stick.ox+'px':'';s.top=stick?stick.oy+'px':'';

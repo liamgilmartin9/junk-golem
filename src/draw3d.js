@@ -15,6 +15,7 @@ function inTheWay(player,distance){
   const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
+  {const shed=shedPlace(DATA);if(isNear(shed.at,player.at,nearness))add(shed.at,40,66)}
   for(const d of treeSpots)if(isNear(d.at,player.at,nearness)&&frac(d.region)>=d.th)add(d.at,12*d.s,62*d.s);
   return round;
 }
@@ -38,16 +39,16 @@ function draw3d(dt){
   here.matrix.copy(frameOnPlanet(p));here.matrixWorldNeedsUpdate=true;
 
   // The camera follows a spot that trails behind the player. That spot stays on the planet while the player's frame moves.
-  const reach=view.cam?Math.max(view.cam.distance,zoomDistance(DATA,S.zoom)):zoomDistance(DATA,S.zoom);
-  const sight={player:HERE,look,zoom:S.zoom,round:inTheWay(p,reach),boxes:roofs(p)};
+  const zoom=S.driving?Math.max(1,S.zoom):S.zoom,pull=S.driving?VEHICLES.camera.pullBack:1,wanted=zoomDistance(DATA,zoom,pull),reach=view.cam?Math.max(view.cam.distance,wanted):wanted;
+  const sight={player:HERE,look,zoom,pull,round:inTheWay(p,reach),boxes:roofs(p)};
   const cam=view.cam=view.cam?moveCamera(DATA,{...view.cam,...fromPlayer(followAt)},sight,dt):newCamera(DATA,sight);
   followAt=placeFrom(DATA,p,cam.x,cam.y);
   if(cam.lookPitch!==look.pitch)look={...look,pitch:cam.lookPitch};
   camera.position.set(cam.at.x,cam.at.y,cam.at.z);
-  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);
+  camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);widenView(dt);
   scene.updateMatrixWorld();
   drawAir(dt,cam.distance);
-  drawPlayer(dt);drawGolem(dt);drawShip(p);
+  turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
   drawBlades();drawFactory(dt);drawPads();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
@@ -89,7 +90,7 @@ function drawPops(){
 }
 
 /* What Collect would take: in first person the junk under the crosshair, otherwise the junk in front of the player. */
-const firstPerson=()=>G.save.zoom===0;
+const firstPerson=()=>G.save.zoom===0&&!G.save.driving;
 const collectTarget=()=>firstPerson()?aimedJunk(DATA,G,look):junkInFront(DATA,G,look.yaw);
 
 /* The crosshair is in the middle in first person. Zoomed out it glides to the junk Collect would take, or rests in front of the player. */
@@ -119,7 +120,7 @@ function drawHud3d(dt){
   if(turn!==null)setText('homeText',spotFor?'Build pad':nearestPad(DATA,G.save,G.player.at).region<0?'Home':'Sell pad');
   setClass('home','on',turn!==null);
   if(turn!==null)$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
-  setClass('useText','on',nearBase(DATA,G)&&padHere()===null&&!menuOpen()&&!document.body.classList.contains('touch'));
+  showRideButtons();
 
   const s=$('stick').style,m=stick?stick.move:{x:0,y:0};
   s.left=stick?stick.ox+'px':'';s.top=stick?stick.oy+'px':'';

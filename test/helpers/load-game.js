@@ -192,6 +192,8 @@ export function loadGame({ save, backup, hot, storageWorks = true, clipboardWork
     choose(dataset) { els.creatorParts.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset }) } })); },
     /** Press Change or Restyle in the Shop. */
     restyle(make) { els.rows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { make } }) } })); },
+    /** Press a button in the Garage: {build: vehicle}, {vehicle, track} or {make: vehicle}. */
+    garage(dataset) { els.garageRows.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset }) } })); },
     /** Pick a piece in the build bar, or press Rotate there. */
     tool(kind) { els.tools.listeners.click.forEach(fn => fn({ target: { closest: () => ({ dataset: { tool: kind } }) } })); },
     rotate() { tell(els.rotateBuild.listeners, 'pointerdown', {}); },
@@ -299,7 +301,7 @@ export function makeSave({ left, each = 1, clean: cleaned = [], ...changes } = {
     golemCargo: 0, golemUnits: 0, made: 1, look: { ...LOOKS.astronaut.start }, golemLook: { ...LOOKS.golem.start },
     cargo: 0, slots: 0, alive: layout.map(({ region }, i) => ((keep ? keep.has(i) : !cleaned.includes(region)) ? '1' : '0')).join(''), piles, bitten: [],
     ...MIDDLE, done: 0, seen: 1, zoom: VIEW.camera.defaultZoom, built: [], carried: [], worths: [], tripped: 0,
-    pads: RUSTY.regions.map(() => 0), boosts: RUSTY.regions.map((_, z) => DATA.cleaning.milestones.filter(({ percent }) => clean(z) * 100 >= percent).length), ...changes,
+    parts: [], vehicles: {}, driving: '', last: '', pads: RUSTY.regions.map(() => 0), boosts: RUSTY.regions.map((_, z) => DATA.cleaning.milestones.filter(({ percent }) => clean(z) * 100 >= percent).length), ...changes,
   };
 }
 /** A complete save in format 7, from before junk had layers: one piece after another, and small numbers. */

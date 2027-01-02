@@ -132,6 +132,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #acts button>span{text-align:center}
 #acts button:active{transform:scale(.96)}
 #acts #golemBtn,#acts #padBtn{background:var(--ink)}
+#padBtn.later kbd{display:none}
 #acts #padBtn:disabled{background:#4a5a4d}
 #acts #buyBtn.new{outline:3px solid #fff;animation:beat 1s infinite alternate}
 #acts kbd{background:#1d1a10;color:var(--acc)}
@@ -143,7 +144,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #unlock.on{display:block;animation:arrive .35s ease-out}
 .calm #unlock.on{animation:none}
 /* the moment has the middle of the screen to itself */
-.unlocking #toast,.unlocking #zoomBtns{visibility:hidden}
+.unlocking #toast,.unlocking #zoomBtns,.unlocking #callBtn,.unlocking #resetBtn{visibility:hidden}
 @keyframes arrive{from{opacity:0;transform:translateX(-50%) scale(.8)}}
 #unlock h2{margin:0;font-size:31px;white-space:nowrap;line-height:1.05;color:#fff;font-weight:800}
 #unlockTier{font-size:15px}
@@ -156,6 +157,37 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #unlockStats b{min-width:44px;text-align:right;color:var(--acc);font-size:17px}
 #unlockOpens:not(:empty){display:inline-block;margin-top:6px;padding:2px 12px;border-radius:10px;background:var(--green);color:#16231d;text-shadow:none}
 .creating #hud3{visibility:hidden}
+
+/* the Garage, and the buttons for driving */
+.vehicle{display:flex;gap:14px;align-items:center;margin:12px 0 4px}
+.vehicle>div{flex:1}
+.vehicle .n{font-weight:800;font-size:20px;line-height:1.2}
+.vehicle .d{color:var(--mut);font-size:14px;line-height:1.3}
+.plan{width:min(46%,230px);flex:none;border-radius:12px;background:#24404c repeating-linear-gradient(0deg,#ffffff12 0 1px,transparent 1px 12px);fill:none;stroke:#f6f0e1;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.plan g{opacity:.75}.plan .has{opacity:1;stroke-width:3;fill:#f6f0e133}.plan .missing{opacity:.55;stroke-dasharray:1.5 5}
+.found{margin:8px 0 12px;padding:0;list-style:none;font-size:14px;line-height:1.3;color:var(--mut)}
+.found li{padding:7px 0 7px 26px;border-top:1px solid var(--line);position:relative}
+.found li::before{content:"";position:absolute;left:3px;top:10px;width:12px;height:12px;border-radius:50%;border:2px dashed var(--mut)}
+.found li.has::before{border:2px solid var(--ink);background:var(--ink)}
+.found b{color:var(--ink);font-size:16px}
+#partDots i{position:absolute;width:12px;height:12px;margin:-6px;background:#fff6df;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);filter:drop-shadow(0 0 1px #16231d)}
+#rideDot{position:absolute;width:8px;height:6px;margin:-3px -4px;border-radius:2px;background:#cfae7e;border:1.5px solid #16231d;display:none}
+#acts #useBtn{background:var(--ink);font-size:16px}
+#callBtn,#resetBtn{display:none;position:absolute;right:calc(env(safe-area-inset-right) + 12px);top:calc(var(--hud) + 58px);align-items:center;gap:8px;padding:0 12px;min-height:44px;font-size:14px;color:var(--ink);background:#16231de0;border:1.5px solid #fff5;pointer-events:auto;touch-action:manipulation}
+#callBtn.on,.driving #resetBtn{display:flex}
+.building #callBtn,.building #resetBtn{display:none}
+.touch #callBtn kbd,.touch #resetBtn kbd{display:none}
+#boostBtn,#exitBtn{display:none}
+.touch.driving #boostBtn,.touch.driving #exitBtn{display:block;position:absolute;padding:0;border-radius:50%;pointer-events:auto;touch-action:none;border:3px solid #16231d66}
+.touch.driving #boostBtn{width:80px;height:80px;right:calc(env(safe-area-inset-right) + 18px);bottom:calc(env(safe-area-inset-bottom) + 202px);background:linear-gradient(to top,var(--ink) var(--fuel,100%),#8f958c 0)}
+#boostBtn.on{filter:brightness(1.1);transform:scale(.94)}
+.touch.driving #exitBtn{width:64px;height:64px;right:calc(env(safe-area-inset-right) + 106px);bottom:calc(env(safe-area-inset-bottom) + 212px);color:var(--ink);background:#233629e6;border-color:#fff6}
+.touch.driving #zoomBtns{right:calc(env(safe-area-inset-right) + 34px);bottom:calc(env(safe-area-inset-bottom) + 292px)}
+@media(max-height:480px){
+  .touch.driving #boostBtn{width:72px;height:72px;right:calc(env(safe-area-inset-right) + 126px);bottom:calc(env(safe-area-inset-bottom) + 72px)}
+  .touch.driving #exitBtn{width:56px;height:56px;right:calc(env(safe-area-inset-right) + 134px);bottom:calc(env(safe-area-inset-bottom) + 152px)}
+  .touch.driving #zoomBtns{right:calc(env(safe-area-inset-right) + 212px);bottom:calc(env(safe-area-inset-bottom) + 70px)}
+}
 
 /* the character creator: the choices below on a phone, beside the preview on a wide screen */
 #creator{position:fixed;inset:0;display:none;z-index:6;touch-action:none;cursor:grab}

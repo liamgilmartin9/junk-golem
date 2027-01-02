@@ -13,6 +13,8 @@ const items=[
   {id:'wheels',desc:l=>next('wheels',l,(a,b)=>'Walk '+Math.round(100*b/a-100)+'% faster',()=>'As fast as they go')},
   {g:'Your Junk Golem (comes along to every planet)'},
   {id:'golem',desc:l=>next('golem',l,(a,b)=>'Hauls '+shortNumber(b)+' junk, not '+shortNumber(a)+', and a bit faster',a=>'Hauls '+shortNumber(a)+' junk')},
+  {g:'Your vehicles'},
+  ...Object.keys(DATA.vehicles.kinds).map(id=>({garage:id})),
   {g:'Rusty only (builds up the planet)'},
   {id:'wind',desc:()=>'Free cubes over time'+(unlocked()?', and '+AUTO.shopWindmillMakes+' power for machines':', and a windmill goes up')},
   {id:'magnet',desc:()=>'Pulls nearby metal junk to you'},
@@ -24,6 +26,7 @@ function renderShop(){
   const {big,every}=UP.steps;
   $('rows').innerHTML=items.map(it=>{
     if(it.g)return'<h3>'+it.g+'</h3>';
+    if(it.garage){const id=it.garage,all=partsFor(DATA,id).length,has=all-missingParts(DATA,G.save,id).length;return'<div class="row"><div class="t"><div class="n">'+DATA.vehicles.kinds[id].name+'</div><div class="d">'+(G.save.vehicles[id]?'Upgrade its '+Object.values(DATA.vehicles.kinds[id].tracks).map(t=>t.name.toLowerCase()).join(', '):has+' of '+all+' parts found. Build it at your Garage')+'</div></div><button type="button" data-garage="'+id+'">Garage</button></div>'}
     if(it.make){const home=nearBase(DATA,G);return'<div class="row"><div class="t"><div class="n">'+it.name+'</div><div class="d">'+(home?(it.make==='golem'?'Body, paint, eyes, and something on top. Free.':'Species, body, suit, helmet and backpack. Free.'):'Go to your base to change this')+'</div></div><button type="button" data-make="'+it.make+'"'+(home?'':' disabled')+'>'+it.button+'</button></div>'}
     const l=upgradeLevel(G.save,it.id),max=topLevel(DATA,it.id),c=upgradeCost(DATA,G.save,it.id),long=max>=every;
     // A long ladder shows the way to its next big jump, and a short one all its levels.
@@ -45,7 +48,8 @@ function buy(id,all=false){
 }
 $('rows').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
-  const {id,make,max}=b.dataset;
+  const {garage,id,make,max}=b.dataset;
+  if(garage){openGarage();return}
   if(make){if(nearBase(DATA,G)){$('shop').classList.remove('on');openCreator(make)}return}
   buy(id??max,Boolean(max));
 });

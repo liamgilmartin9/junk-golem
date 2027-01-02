@@ -6,10 +6,10 @@ import path from 'node:path';
 // The game's code files, in the order they run.
 // The rules in logic/ come first.
 const SCRIPTS = [
-  'logic/random.js', 'logic/numbers.js', 'logic/planet.js', 'logic/ladder.js', 'logic/piles.js', 'logic/earning.js', 'logic/build-grid.js', 'logic/regions.js', 'logic/factory-net.js', 'logic/saving-up.js', 'logic/pads.js', 'logic/layout.js', 'logic/moves.js', 'logic/driving.js', 'logic/belly.js', 'logic/magnet.js', 'logic/patches.js', 'logic/collecting.js', 'logic/sweeping.js', 'logic/chain.js', 'logic/settings.js', 'logic/aiming.js', 'logic/reaching.js', 'logic/looking.js', 'logic/camera.js',
+  'logic/random.js', 'logic/numbers.js', 'logic/planet.js', 'logic/ladder.js', 'logic/vehicle-ladder.js', 'logic/piles.js', 'logic/earning.js', 'logic/build-grid.js', 'logic/finds.js', 'logic/regions.js', 'logic/factory-net.js', 'logic/saving-up.js', 'logic/pads.js', 'logic/layout.js', 'logic/moves.js', 'logic/garage-place.js', 'logic/driving.js', 'logic/riding.js', 'logic/garage.js', 'logic/belly.js', 'logic/magnet.js', 'logic/patches.js', 'logic/collecting.js', 'logic/sweeping.js', 'logic/chain.js', 'logic/settings.js', 'logic/aiming.js', 'logic/reaching.js', 'logic/looking.js', 'logic/nearest-thing.js', 'logic/camera.js',
   'logic/squish.js', 'logic/hauling.js', 'logic/companion.js', 'logic/factory.js', 'logic/income.js', 'logic/building.js', 'logic/looks.js', 'logic/windmills.js', 'logic/upgrades.js', 'logic/old-rusty.js', 'logic/old-numbers.js', 'logic/flat-rusty.js', 'logic/old-helpers.js', 'logic/save-format.js', 'logic/game.js',
-  'config.js', 'state.js', 'input.js', 'map.js', 'settings.js', 'sound.js', 'feedback.js', 'actions.js', 'shop.js', 'production.js', 'creator.js', 'saves.js', 'game.js', 'draw.js',
-  'shapes3d.js', 'scene3d.js', 'figures3d.js', 'player3d.js', 'golem3d.js', 'factory3d.js', 'cleaning3d.js', 'build-mode.js', 'input3d.js', 'draw3d.js', 'main.js',
+  'config.js', 'state.js', 'input.js', 'map.js', 'settings.js', 'sound.js', 'feedback.js', 'garage-screen.js', 'actions.js', 'shop.js', 'production.js', 'creator.js', 'saves.js', 'game.js', 'draw.js',
+  'shapes3d.js', 'scene3d.js', 'figures3d.js', 'player3d.js', 'golem3d.js', 'vehicles3d.js', 'factory3d.js', 'cleaning3d.js', 'build-mode.js', 'input3d.js', 'draw3d.js', 'main.js',
 ];
 
 /** The rule files are modules, so tests can load them. In the page all files share one script, so this takes out `import` lines and the word `export`. */

@@ -103,8 +103,10 @@ function drawGolem(dt){
   stepAlong(golemWalk,golemWas?apart(c.at,golemWas):0,dt);golemWas=c.at;
   const turn=Math.atan2(Math.sin(c.a-golemTurn),Math.cos(c.a-golemTurn));golemTurn+=turn*(1-Math.exp(-dt*14));
   // Climbing over what it was stuck behind looks like a hop.
-  const goal=Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
+  const ride=c.riding&&view.ride,goal=ride?0:Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
   mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
-  mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
+  // Riding along, it stands in the back of the vehicle.
+  if(ride){const {x,y,z}=seatSpot('golem',playerTurn);golemTurn=playerTurn;golemWalk.swing=0;mesh.matrix.copy(spot(x,y,z,-playerTurn,.85).premultiply(frameOnPlanet(G.player)))}
+  else mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
   poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[golemGear(S).fast],loaded:Math.ceil(GOLEM_LOAD*S.golemUnits/golemRoom(DATA,S)),grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
 }

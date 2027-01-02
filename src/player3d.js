@@ -85,9 +85,9 @@ function toolParts(tier,[x,y,z]){
   ][tier]();
 }
 
-/* walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
+/* sits: in a vehicle. walk: see stepAlong. full: how full the backpack is, 0 to 1. dig: 1 right after collecting something, then back to 0. idle: seconds, for breathing in the creator. cubes: how many on its back. pop: 1 right after something went into the backpack, then back to 0. */
 const TOOL_OUT=1.4,TOOL_TURN=.3,TOOL_SIZE=1.45; // a tool is held out to the side, turned a little and a bit too big, so the astronaut's own back never hides it
-function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
+function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0,sits=false}){
   const b=mesh.bones,step=Math.sin(walk.far/8.5)*walk.swing,breath=idle?Math.sin(idle*2)*.5:0;
   b.legL.rotation.z=step*.75;b.legR.rotation.z=-step*.75;
   liftBone(mesh,'body',Math.abs(Math.cos(walk.far/8.5))*1.6*walk.swing+breath);
@@ -95,6 +95,7 @@ function poseAstronaut(mesh,{walk,full,dig=0,armed,idle=0,cubes=0,pop=0}){
   b.armL.rotation.z=.12-step*.7+dig*(armed?.1:1.1);b.armL.rotation.x=.16+breath*.04;b.armR.rotation.x=-(armed?TOOL_OUT:.16)-breath*.04;
   b.armR.rotation.z=armed?.2:.12+step*.7+dig*1.1;
   b.tool.rotation.z=.12-step*.06-dig*.5;b.tool.rotation.y=-TOOL_TURN;b.tool.scale.setScalar(TOOL_SIZE);
+  if(sits){b.legL.rotation.z=b.legR.rotation.z=1.25;b.armL.rotation.z=1.15;b.body.rotation.z=.06}
   b.magnet.rotation.z=-b.armL.rotation.z;
   const bounce=FEEL.pickup.packBounce*Math.sin(pop*Math.PI);b.pack.scale.set((1+.12*full)*(1+bounce),(1+.12*full)*(1-bounce*.4),(1+.12*full)*(1+bounce));
   for(let i=0;b['cube'+i];i++)b['cube'+i].scale.setScalar(i<cubes?1:.001);
@@ -105,13 +106,16 @@ let playerTurn=0,playerWas=null,dressedAs=null,digging=0;const playerWalk={far:0
 /* What is worn and held: it changes with every big jump, and the Boots every two levels. */
 const gearOf=save=>({tool:toolTier(DATA,save),belly:looksLevel(DATA,save.belly,4),wheels:Math.floor(save.wheels/2),magnet:save.magnet}),gearText=save=>Object.values(gearOf(save)).join();
 function makePlayer(){dressedAs=G.save;view.player=makeFigure(view.here,astronautFigure(G.save.look,G.save))}
+/* It turns smoothly, and a vehicle with it. */
+function turnPlayer(dt){
+  const {a}=G.player,turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
+  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
+}
 function drawPlayer(dt){
-  const {save:S}=G,{at:place,a}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
+  const {save:S}=G,{at:place}=G.player,{fadeBodyFrom,hideBodyUnder}=VIEW.camera,{at}=view.cam,mesh=view.player;
   if(dressedAs!==S&&(dressedAs.look!==S.look||gearText(dressedAs)!==gearText(S)))dressFigure(mesh,astronautFigure(S.look,S));
   dressedAs=S;
   stepAlong(playerWalk,playerWas?apart(place,playerWas):0,dt);playerWas=place;
-  const turn=Math.atan2(Math.sin(a-playerTurn),Math.cos(a-playerTurn));
-  playerTurn=Math.abs(turn)<.001?a:playerTurn+turn*(1-Math.exp(-dt*18));
   digging=Math.max(sweeping?.45:0,digging-dt*5);
 
   // Close to the camera it fades away, and in first person it is gone.
@@ -120,6 +124,7 @@ function drawPlayer(dt){
   if(mesh.material.transparent!==seen<1){mesh.material.transparent=seen<1;mesh.material.needsUpdate=true}
   mesh.material.opacity=seen;
   view.playerFill=Math.min(1,looseJunk(DATA,S)/cap());
+  const ride=view.ride;if(ride){mesh.position.copy(seatSpot('player',playerTurn));mesh.rotation.set(0,-playerTurn,0);playerWalk.swing=0}else mesh.position.set(0,0,0);
   mesh.rotation.y=-playerTurn;
-  poseAstronaut(mesh,{walk:playerWalk,full:view.playerFill,dig:digging,armed:toolNow()>0,cubes:cubesOnBack(DATA,S),pop:packPop});
+  poseAstronaut(mesh,{sits:Boolean(ride),walk:playerWalk,full:view.playerFill,dig:digging,armed:toolNow()>0,cubes:cubesOnBack(DATA,S),pop:packPop});
 }

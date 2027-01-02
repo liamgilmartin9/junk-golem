@@ -1,7 +1,9 @@
 import { collectJunk } from './collecting.js';
 import { drivePlayer } from './driving.js';
 import { golemBeside, runGolem } from './companion.js';
+import { newFinds } from './finds.js';
 import { fixLook } from './looks.js';
+import { STANDING, driveVehicle } from './riding.js';
 import { BASE_FRAME, localSpot, moveFrame, readPlace } from './planet.js';
 import { freshSave, migrateSave } from './save-format.js';
 import { measure, newLine, runFactory } from './factory.js';
@@ -22,6 +24,7 @@ import { cleanFraction, regionAt, regionOpen } from './regions.js';
        Each piece of junk says in `patch` which one it is in
      chew: bites that are ready, see collecting.js. gathered: what all junk picked up so far is worth in cubes, see income.js
      region: the region the player is in, or -1 before the first step
+     parked: where the vehicles stand, drive: how the one with the player in it moves, see riding.js
      windmillCubes: part of a cube still being made
      line, earned, marks: the factory at work, see factory.js
      time: seconds played since the page opened */
@@ -44,13 +47,15 @@ function groundWith(data, { junk, patches }, piles, leftOf = (_, full) => full) 
 export function newGame(data, junk, rocks = []) {
   const save = freshSave(data), patches = layoutPatches(data, junk), patchOf = [];
   patches.forEach(({ pieces }, patch) => { for (const i of pieces) patchOf[i] = patch; });
-  const game = { save, ...bothAt(data, save), rocks, patches, region: -1, windmillCubes: 0, time: 0, ...emptyFactory };
+  const game = { save, ...bothAt(data, save), rocks, patches, region: -1, windmillCubes: 0, time: 0, parked: {}, drive: STANDING, ...emptyFactory };
   return { ...game, ...groundWith(data, { junk: junk.map((j, i) => ({ ...j, patch: patchOf[i] })), patches }, patches.map(fullPile)) };
 }
-/** The player where the save says, in the frame it has after walking there from the base in a straight line.
+/** A saved place, with the frame it has after going there from the base in a straight line. */
+const frameFromBase = (data, place) => { const { x, y } = localSpot(data, BASE_FRAME, readPlace(place)); return moveFrame(data, BASE_FRAME, x, y); };
+/** The player where the save says.
     Saved places are rounded, so right at a border it could end up in a closed region. Then it stands a few steps back. */
 function playerAt(data, save) {
-  const { x, y } = localSpot(data, BASE_FRAME, readPlace(save)), frame = moveFrame(data, BASE_FRAME, x, y);
+  const frame = frameFromBase(data, save);
   const open = ({ at }) => regionOpen(data, save, regionAt(data, at));
   const back = open(frame) ? null : [0, 1, 2, 3, 4, 5, 6, 7].map(i => moveFrame(data, frame, 5 * Math.cos(i * Math.PI / 4), 5 * Math.sin(i * Math.PI / 4))).find(open);
   return { ...back ?? frame, a: 0 };
@@ -76,13 +81,20 @@ const pilesFromPieces = ({ patches }, alive) => patches.map(patch => {
   return left ? pileWith(patch, Math.ceil(all * left / patch.pieces.length)) : EMPTY_PILE;
 });
 
+/** Where the vehicles in a save stand. */
+const parkedIn = (data, { vehicles }) => Object.fromEntries(Object.entries(vehicles).map(([id, place]) => [id, { ...frameFromBase(data, place), a: 0 }]));
+/** The same vehicles without their places, which the running game keeps in `parked`. */
+const withoutPlaces = vehicles => Object.fromEntries(Object.entries(vehicles).map(([id, { px, py, pz, ...vehicle }]) => [id, vehicle]));
+
 /** Puts a save into the running game. */
 export function loadSave(data, game, saved) {
   const save = migrateSave(data, saved), hasJunk = save.alive.length === game.junk.length, piles = hasJunk ? savedPiles(game, save) : null, bitten = new Map(save.bitten);
   const ground = piles ? groundWith(data, game, piles, (i, full) => save.alive[i] === '1' ? Math.min(full, Math.max(1, bitten.get(i) ?? full)) : 0)
     : groundWith(data, game, hasJunk ? pilesFromPieces(game, save.alive) : game.patches.map(fullPile));
-  const { milestones } = data.cleaning, next = { ...game, save, ...bothAt(data, save), ...ground, region: -1, ...emptyFactory, line: newLine(save.built, save.carried, save.worths, game.time) };
-  next.save = { ...save, boosts: save.boosts.map((reached, z) => Math.max(reached, milestones.filter(({ percent }) => cleanFraction(next, z) * 100 >= percent).length)) };
+  const { milestones } = data.cleaning, next = { ...game, save, ...bothAt(data, save), ...ground, region: -1, parked: parkedIn(data, save), drive: STANDING, ...emptyFactory, line: newLine(save.built, save.carried, save.worths, game.time) };
+  next.save = { ...save, vehicles: withoutPlaces(save.vehicles), boosts: save.boosts.map((reached, z) => Math.max(reached, milestones.filter(({ percent }) => cleanFraction(next, z) * 100 >= percent).length)) };
+  // Parts from before there were vehicles: whatever was dug up by now is waiting in the Garage.
+  next.save.parts = [...next.save.parts, ...newFinds(data, next)];
   // A save from before the big numbers may be too poor for the next tool. Then it gets what is missing.
   if (hasJunk && !piles) next.save.cubes = Math.min(data.cleaning.mostCubes, next.save.cubes + cubesMissing(data, next));
   return next;
@@ -92,12 +104,12 @@ export function loadSave(data, game, saved) {
 export function startOver(data, game) {
   const fresh = freshSave(data), { look, golemLook } = game.save;
   const save = { ...fresh, seen: 1, look: fixLook(data, fresh, 'astronaut', look), golemLook: fixLook(data, fresh, 'golem', golemLook) };
-  return { ...game, save, ...bothAt(data, save), ...groundWith(data, game, game.patches.map(fullPile)), ...emptyFactory };
+  return { ...game, save, ...bothAt(data, save), ...groundWith(data, game, game.patches.map(fullPile)), parked: {}, drive: STANDING, ...emptyFactory };
 }
 
 const passTime = (data, game, { dt }) => ({ game: { ...game, time: game.time + dt }, events: [] });
 
 /* One frame of play is all of these, in this order. Each takes (data, game,
-   {move, sweep, dt}) and returns {game, events}: the new game, and what just happened,
+   {move, sweep, boost, dt}) and returns {game, events}: the new game, and what just happened,
    for the sparkles, messages and counters to show. */
-export const STEPS = [passTime, drivePlayer, sweepJunk, collectJunk, squishAtPad, runGolem, runWindmills, runFactory, helpOut, measure];
+export const STEPS = [passTime, drivePlayer, driveVehicle, sweepJunk, collectJunk, squishAtPad, runGolem, runWindmills, runFactory, helpOut, measure];

@@ -34,5 +34,10 @@
     "start": { "body": "washer", "paint": "straw", "trim": "slate", "eyes": "cream", "extra": "antenna" },
     "body": { "washer": { "name": "Washing machine" }, "drum": { "name": "Oil drum" }, "telly": { "name": "Old TV" } },
     "extra": { "none": { "name": "Nothing" }, "antenna": { "name": "Antenna" }, "cone": { "name": "Traffic cone" }, "flag": { "name": "Little flag" } }
+  },
+  "rover": {
+    "start": { "paint": "clay", "trim": "bone", "decal": "stripe", "ornament": "golem" },
+    "decal": { "none": { "name": "Nothing" }, "stripe": { "name": "Racing stripe" }, "star": { "name": "Star" }, "bolt": { "name": "Lightning" } },
+    "ornament": { "none": { "name": "Nothing" }, "golem": { "name": "Bobblehead golem" }, "cone": { "name": "Traffic cone" }, "flag": { "name": "Flag" } }
   }
 }

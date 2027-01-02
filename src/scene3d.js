@@ -51,7 +51,7 @@ function start3d(){
   makePlayer();makeGolem();makeShip();
   {const many=MILLS.length+AUTO.limits.machines;view.poles=copies(millPole(),many);view.blades=copies(millBlades(),many)}
   MILLS.forEach((at,i)=>view.poles.setMatrixAt(i,onGround(frameAt(at))));
-  makeFactory(copies);makePads(copies);
+  makeFactory(copies);makePads(copies);makeVehicles(copies);
   view.bits=copies(new THREE.BoxGeometry(1,1,1),180,new THREE.MeshBasicMaterial());view.bits.count=0;
 
   const drops=[],random=seededRandom(3);
@@ -74,7 +74,7 @@ function resize3d(){
   camera.aspect=r.width/r.height;
   // A tall phone screen gets a taller view, so it isn't like looking through a slit.
   const needed=2*Math.atan(Math.tan(VIEW.narrowestSidewaysView*Math.PI/360)/camera.aspect)*180/Math.PI;
-  camera.fov=Math.min(98,Math.max(VIEW.upDownView,needed));
+  camera.fov=view.fov=Math.min(98,Math.max(VIEW.upDownView,needed));
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(VIEW.sharpestPixels,devicePixelRatio||1));renderer.setSize(r.width,r.height,false);
 }
@@ -181,13 +181,13 @@ function drawShip(player){
 function worldShape(){
   const at=(frame,shape)=>shape.applyMatrix4(frameOnPlanet(frame));
   const posts=signSpots.map(({at:place})=>at(frameAt(place),join([[boxShape(12,190,12),'#5f5348',[0,95,0]]])));
-  return joinShapes([at(BASE_FRAME,join(baseShape())),...posts]);
+  return joinShapes([at(BASE_FRAME,join(baseShape())),at(shedPlace(DATA),garageShape()),at(garagePlace(DATA),garageMat()),...posts]);
 }
 
 /* Signs along every border, with the name of the region behind them, and names at the base. One picture holds all the names. */
 const SIGN={width:512,height:128};
 function makeSigns(){
-  const canvas=document.createElement('canvas'),rows=REGIONS.length+1;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
+  const canvas=document.createElement('canvas'),rows=REGIONS.length+2;canvas.width=SIGN.width;canvas.height=SIGN.height*rows;
   const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
   const position=[],uv=[],corner3=new THREE.Vector3();
   // x, y: a little away from the frame, angle: which way you look when you read it
@@ -203,7 +203,8 @@ function makeSigns(){
     for(const side of[0,1]){const towards=angle+(side?1:-1)*Math.PI/2;add(sides[side],frame,-Math.cos(towards)*8,190,-Math.sin(towards)*8,towards,210)} // read while walking into that region
   }
   const post=BASE.squishRadius*.72+9;
-  add(rows-1,BASE_FRAME,post,122,0,Math.PI,112);add(rows-1,BASE_FRAME,-post,122,0,0,112);
+  add(rows-2,BASE_FRAME,post,122,0,Math.PI,112);add(rows-2,BASE_FRAME,-post,122,0,0,112);
+  add(rows-1,shedPlace(DATA),Math.cos(GARAGE_FACES)*32,58,Math.sin(GARAGE_FACES)*32,GARAGE_FACES+Math.PI,62);
   const shape=new THREE.BufferGeometry();
   shape.setAttribute('position',new THREE.Float32BufferAttribute(position,3));shape.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   const paint=new THREE.MeshBasicMaterial({map:texture});
@@ -214,7 +215,7 @@ function makeSigns(){
 }
 function drawSigns(again){
   const {canvas,texture}=view.signs,c=canvas.getContext('2d'),{width:w,height:h}=SIGN;
-  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs the '+TOOLS[toolFor(region.needsScoop)].name]),['SQUISH','']];
+  const rows=[...REGIONS.map((region,z)=>[region.name,G.cleared[z]?'Clean!':regionOpen(DATA,G.save,z)?'':'Needs the '+TOOLS[toolFor(region.needsScoop)].name]),['SQUISH',''],['GARAGE','']];
   if(!again&&view.signs.shown===rows.join())return;view.signs.shown=rows.join();
   rows.forEach(([name,more],i)=>{
     c.fillStyle='#4a4038';c.fillRect(0,i*h,w,h);c.strokeStyle='#8a7a68';c.lineWidth=8;c.strokeRect(4,i*h+4,w-8,h-8);

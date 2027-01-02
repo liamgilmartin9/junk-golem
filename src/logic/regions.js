@@ -1,3 +1,4 @@
+import { newFinds } from './finds.js';
 import { pileWith, topPieces } from './piles.js';
 import { BASE_FRAME, RADIANS, frameTowards, fromBase, localSpot } from './planet.js';
 
@@ -52,7 +53,8 @@ export function landmarkSpot(data, frame) {
 
 /** Takes bites out of pieces of junk, all in one go. bites: [{i: the piece, most: how much junk at most}]. It counts as cleaned right away.
     A bite that is bigger than the piece goes on into the layers below it. Returns {game, events, got: [{i, units, gone: is that piece gone?}]}.
-    The events say which layers, patches, milestones and regions that finished. The last patch of a region is not announced, because then the region is. */
+    The events say which layers, patches, milestones and regions that finished. The last patch of a region is not announced, because then the region is.
+    Everyone who takes junk does it here, so parts are found whoever digs them up. */
 export function takeBites(data, game, bites) {
   const junk = game.junk.slice(), regionLeft = game.regionLeft.slice(), patchLeft = game.patchLeft.slice(), piles = game.piles.slice(), touched = new Set(), got = [];
   for (const { i, most } of bites) {
@@ -73,7 +75,13 @@ export function takeBites(data, game, bites) {
     if (patchLeft[patch] > 0) continue;
     const { below, layers } = piles[patch];
     piles[patch] = pileWith(game.patches[patch], below, layers - 1);
-    if (!below) { if (regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) }); continue; }
+    if (!below) {
+      if (regionLeft[region] > 0) events.push({ type: 'patchCleared', patch, region, at, percent: Math.floor(cleanFraction(next, region) * 100) });
+      const found = newFinds(data, next);
+      if (found.length) next.save = { ...next.save, parts: [...next.save.parts, ...found] };
+      for (const part of found) events.push({ type: 'partFound', part, region, at });
+      continue;
+    }
     const rising = topPieces(game.patches[patch], piles[patch]);
     for (const [i, left] of rising) { const { home, ...piece } = junk[i]; junk[i] = { ...piece, at: home ?? piece.at, alive: 1, left }; }
     patchLeft[patch] = rising.length;

@@ -27,6 +27,7 @@ export function junkInFront(data, game, yaw) {
 export function collectInFront(data, game, yaw) {
   const i = junkInFront(data, game, yaw);
   if (i === null || whyNot(data, game.save, game.junk[i].type)) return collectPiece(data, game, i);
+  if (game.save.driving) return collectPiece(data, game, i); // a vehicle doesn't turn for it
   const { x, y } = localSpot(data, game.player, game.junk[i].at);
   return collectPiece(data, { ...game, player: { ...game.player, a: Math.atan2(y, x) } }, i);
 }
