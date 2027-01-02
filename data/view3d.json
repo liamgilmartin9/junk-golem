@@ -42,6 +42,23 @@
     "buttonZoom": 10,
     "buttonZoomPerSecond": 50
   },
+  "follow": {
+    "turnDegrees": 80,
+    "mostDegrees": 130,
+    "sideCurve": 2,
+    "straightDegrees": 10,
+    "backDegrees": 25,
+    "deadZone": 0.2,
+    "startSmoothing": 5,
+    "stopSmoothing": 14,
+    "resumeSeconds": 1.5,
+    "easeInSeconds": 1,
+    "bump": { "touch": 6, "mouse": 12, "seconds": 0.25 },
+    "sweep": { "touch": 0.25, "mouse": 0 },
+    "calmShare": 0.6,
+    "homeSeconds": 0.5,
+    "slider": { "least": 0.5, "most": 1.5 }
+  },
   "frontDegrees": 60,
   "buildMode": { "zoom": 60, "nearestZoom": 30, "pitch": -0.75, "noteSeconds": 2.6 }
 }

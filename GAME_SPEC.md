@@ -196,7 +196,8 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | PC action | Input |
 | --- | --- |
 | Move | WASD (arrow keys also work) |
-| Turn the camera | Mouse (click the game to capture the mouse) |
+| Turn the camera | It follows by itself. Or the mouse (click the game to capture the mouse) |
+| Face home | H |
 | Zoom | Mouse wheel, or the on-screen + and - buttons |
 | Use tool | Click takes one piece. Hold the left button or Space to sweep |
 | Swap tools | Number keys 1–9 |
@@ -215,7 +216,8 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Phone action | Touch |
 | --- | --- |
 | Move | Left-side joystick |
-| Turn the camera | Drag on the right side of the screen |
+| Turn the camera | It follows by itself. Or drag on the right side of the screen |
+| Face home | Tap the Home arrow |
 | Zoom | Pinch with two fingers, or the on-screen + and - buttons |
 | Use tool | Sweep button: tap takes one piece, hold sweeps |
 | Swap tools | Tool buttons or a previous/next tool button |
@@ -228,6 +230,13 @@ Every feature works with both PC and touch before it counts as done. Show the pr
 | Call the last vehicle | Call button, when it is not close |
 
 - **Camera:** it orbits behind and slightly above the astronaut, who turns to face where they move. Zoom goes from close over the shoulder to far enough to see the area around them and the planet's curve. Regions are now much bigger than the picture, so the small round map shows the whole planet. "Up" is always away from the planet's center, so the camera tilts smoothly as the astronaut walks around and never flips. All the way in switches smoothly to first person and hides the astronaut's body. Zoom and follow are smooth. When junk or terrain comes between the camera and the astronaut, the camera moves in, and tips up over high junk, so they stay visible. The save remembers the zoom. Numbers are in `data/view3d.json`.
+- **Auto-follow:** while the player moves, the camera turns by itself, only to the left and right.
+  - Movement stays relative to the camera. So how fast it turns depends on how far to the side the player pushes: not at all straight ahead or straight back, gently on diagonals, most sideways, where the player walks in a wide, steady circle. Tiny pushes don't count, and the speed has a limit.
+  - Moving the camera by hand takes over at once. 1.5 seconds after the last real movement it eases back in. A resting finger, holding Sweep, or a bump of the mouse doesn't count.
+  - While sweeping it turns at a quarter of the speed on a phone, and not at all with a mouse.
+  - It is off in first person, build mode and menus. Settings has a switch and a speed, 50% to 150%. With reduced motion it turns more gently.
+  - Vehicles use the same rules with their own numbers in `data/vehicles.json`: the rover swings wider, and the camera turns faster at high speed.
+- **Home arrow:** always there away from a pad, smaller with an empty Backpack. It points to the nearest pad, or the spot for a new one, and shows how long it takes to get there, walking or at the speed of the vehicle. Tapping it or H swings the camera to face that way in half a second, or at once with reduced motion. Then pushing forward goes there. Moving the camera stops the swing.
 - **In a vehicle** the camera goes 1.7 times as far back, with the same zoom, and never into first person. The picture gets a little wider with speed, but not with reduced motion.
 - **Aiming:** zoomed out, using a tool takes the junk in front of the astronaut within reach, and the crosshair shows which piece. In first person the player aims the crosshair.
 - **Sweeping:** holding pulls in the junk inside a fan in front of the astronaut. With a mouse the fan points where the camera looks. On a phone, walking steers it. Standing still it also follows the camera, or turns to the nearest junk if there is none that way (proposed).
@@ -541,7 +550,7 @@ Avoid:
 - **Regions and restoration:** a cleared region bursts into green sprouts. Full restoration plays the rain and regreening sequence.
 - **Upgrades:** the new tool or part snaps onto the astronaut or golem, with a cheerful eye reaction from the golem.
 - **Sound:** synthesized metallic clinks for cans, heavier thuds for big junk, a crunch and thump for SQUISH, rising ticks for the counter, a whir and warning for vacuum heat. Vary pitch slightly. Layer a sharp hit over a low body. Ambience changes from wind and dust to rain and then creatures.
-- **Settings:** reduce-motion option removes camera shake, head bob, hit-stop, and strong flashes, and replaces big pops with gentle fades. Also include mute and volume, and look sensitivity. Start audio after the first click or tap. Today Settings, opened from the Shop, has a Feel part with screen shake, sound volume (0 is mute) and reduced motion, which starts as the device asks. They belong to the device, not the save. Look sensitivity is still to come.
+- **Settings:** reduce-motion option removes camera shake, head bob, hit-stop, and strong flashes, and replaces big pops with gentle fades. Also include mute and volume, and look sensitivity. Start audio after the first click or tap. Today Settings, opened from the Shop, has a Camera part with auto-follow and its speed, and a Feel part with screen shake, sound volume (0 is mute) and reduced motion, which starts as the device asks. They belong to the device, not the save. Look sensitivity is still to come.
 
 ## Saves
 
@@ -627,6 +636,7 @@ Avoid:
   - Boots change at levels 2, 4, 6 and 8, instead of 4 and 8. The rover's tracks have five looks instead of four. Windmills the player builds look like the ones from the Shop.
   - A new look of the golem or rover waits until the player sees it.
   - The astronaut puts the tool down in the character creator, because the bigger ones hid it.
+- 2027-01-02: The camera follows by itself, after the owner's playtest: walking to Tire Swamp and back meant turning it by hand all the time. On foot and in the rover, with a switch and a speed in Settings. The Home arrow is always there, shows the time to get there, and turns the camera home with a tap or H.
 
 ## Known bugs
 

@@ -34,7 +34,7 @@
     <div id="hud3">
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
-      <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
+      <button id="home" type="button" aria-label="Turn to face home"><svg viewBox="-12 -12 24 24" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span><span id="homeText">Home</span><b id="homeTime"></b></span><kbd>H</kbd></button>
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
       <div id="acts"><div id="useText"></div><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
@@ -81,6 +81,9 @@
 <div class="over" id="settings">
   <div class="sheet" role="dialog" aria-label="Settings">
     <div class="top"><h2>Settings</h2><button class="ghost" id="closeSettings" type="button">Close</button></div>
+    <h3>Camera</h3>
+    <label class="row"><span class="t"><span class="n">Follow me</span><span class="d">Turns the camera by itself while you move</span></span><input id="followBox" type="checkbox"></label>
+    <label class="row"><span class="t n">Follow speed</span><input id="followSlider" type="range" min="50" max="150" step="10"><span class="much" id="followText"></span></label>
     <h3>Feel</h3>
     <label class="row"><span class="t n">Screen shake</span><input id="shakeSlider" type="range" min="0" max="100" step="5"><span class="much" id="shakeText"></span></label>
     <label class="row"><span class="t n">Sound volume</span><input id="volumeSlider" type="range" min="0" max="100" step="5"><span class="much" id="volumeText"></span></label>

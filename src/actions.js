@@ -21,7 +21,7 @@ function buildPadHere(){
   G=next;const {at}=padSpot(DATA,z);toast('Sell pad built! Step on it to sell');padSound();burst(at,'#f2b632',24);nudge(FEEL.shake.crunch);hud();save();return true;
 }
 /* These work for a second finger too, while the first one sweeps. */
-for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide]]){
+for(const [id,act] of[['buyBtn',buyOffered],['golemBtn',giveToGolem],['padBtn',buildPadHere],['useBtn',useNearest],['exitBtn',useNearest],['callBtn',callLast],['resetBtn',resetRide],['home',swingHome]]){
   let finger=null;const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault?.();finger=e.pointerId;b.setPointerCapture?.(e.pointerId)});
   b.addEventListener('pointerup',e=>{

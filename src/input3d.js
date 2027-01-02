@@ -2,6 +2,7 @@
    where the player looks, one move, how far the camera zooms, and whether to collect or sweep. */
 let look={yaw:0,pitch:VIEW.startPitch};
 let stick=null,lookFinger=null,pinch=null; // touch: fingers from newFinger; the stick also has a move, and pinch is two fingers
+let camFollow=newFollow(); // the camera turning by itself, see src/logic/camera-follow.js
 let zoomExact=0,zoomHeld=null; // zoomHeld: {by: -1 or 1, wait: seconds}
 let boostHeld=false; // the Boost button. On a PC it is Shift
 const readBoost=()=>!menuOpen()&&!building&&(boostHeld||Boolean(keys.shift));
@@ -12,9 +13,19 @@ const MENUS=['creator','intro','shop','garage','settings','production','saves','
 const menuOpen=()=>MENUS.some(id=>$(id).classList.contains('on'));
 
 /* Look towards the crashed ship on the far side. The player faces that way, with the camera right behind it. */
-function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null}
-function lookBy(dx,dy,perPixel){look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
-const readMove3d=()=>menuOpen()?{x:0,y:0}:moveWhereLooking(stick?stick.move:moveFromKeys(keys),look.yaw);
+function lookAhead(){const ship=landmarkSpot(DATA,G.player);look={yaw:Math.atan2(ship.y,ship.x),pitch:VIEW.startPitch};G={...G,player:{...G.player,a:look.yaw}};view.cam=null;camFollow=newFollow()}
+function lookBy(dx,dy,perPixel,mouse=false){camFollow=handMoved(DATA,camFollow,{dx,dy,mouse});look=turnLook(DATA,look,dx*perPixel,-dy*perPixel)}
+const screenMove=()=>menuOpen()?{x:0,y:0}:stick?stick.move:moveFromKeys(keys);
+const readMove3d=()=>moveWhereLooking(screenMove(),look.yaw);
+/* Turns the camera by itself: behind the player while it moves, and towards home after a tap on the arrow. */
+function followPlayer(dt){
+  const{driving}=G.save,free=!menuOpen()&&!building;
+  const next=stepFollow(DATA,camFollow,{yaw:look.yaw,move:screenMove(),dt,on:feel.follow&&free&&!firstPerson(),speed:feel.followSpeed,calm:feel.calm,
+    sweep:sweeping&&(sweeping.free?'touch':'mouse'),vehicle:driving?G.drive.speed/topSpeed(DATA,G.save,driving):null,home:camFollow.swing!==null&&free?turnToHome(DATA,G,look.yaw):null});
+  camFollow=next.follow;if(next.yaw!==look.yaw)look={...look,yaw:next.yaw};
+}
+/* The Home arrow, or H. In a menu or without an arrow, followPlayer stops it right away. */
+function swingHome(){camFollow=startSwing(camFollow)}
 
 /* The save keeps whole zoom steps. zoomExact adds up smaller ones. */
 function zoomBy(change){
@@ -59,8 +70,8 @@ const dragToLook=()=>captureFailed&&!everCaptured;
 function showControls(){
   const touch=document.body.classList.contains('touch'),driving=Boolean(G?.save.driving);
   $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
-  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
-    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
+  $('hint').textContent=driving?(touch?'Push the stick where you want to go. Hold Boost to race, hold Sweep to clean.':'W A S D: drive. Shift: boost. Hold left click or Space: sweep. E: get out. H: turn home. R: reset.'):touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: use what is near. H: turn home. C: call your vehicle. G: load to golem. Q: quick buy. Esc: free the mouse.'
     :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: use what is near.'
     :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
@@ -107,7 +118,7 @@ function startInput3d(){
       stick.x=e.clientX;stick.y=e.clientY;
       stick.move=moveFromDrag(stick.x-stick.ox,stick.y-stick.oy,FEEL.joystickRadius);maybePinch();
     }else if(lookFinger&&e.pointerId===lookFinger.id&&!captured){
-      lookBy(e.clientX-lookFinger.x,e.clientY-lookFinger.y,e.pointerType==='mouse'?VIEW.mouseRadiansPerPixel*1.6:VIEW.touchRadiansPerPixel);
+      lookBy(e.clientX-lookFinger.x,e.clientY-lookFinger.y,e.pointerType==='mouse'?VIEW.mouseRadiansPerPixel*1.6:VIEW.touchRadiansPerPixel,e.pointerType==='mouse');
       lookFinger.x=e.clientX;lookFinger.y=e.clientY;maybePinch();
     }
   };
@@ -146,7 +157,7 @@ function startInput3d(){
   document.addEventListener('mousemove',e=>{
     if(!captured)return;
     const limit=n=>Math.max(-200,Math.min(200,n)); // some browsers now and then report a wild jump
-    lookBy(limit(e.movementX),limit(e.movementY),VIEW.mouseRadiansPerPixel);
+    lookBy(limit(e.movementX),limit(e.movementY),VIEW.mouseRadiansPerPixel,true);
   });
   document.addEventListener('pointerlockchange',()=>{
     captured=document.pointerLockElement===cv3;
@@ -170,6 +181,7 @@ function startInput3d(){
     if(key==='enter'||key==='escape')skipNewLook();
     if(key==='e')interact();
     if(key==='q')buyOffered();
+    if(key==='h')swingHome();
     if(key==='g')giveToGolem();
     if(key==='c')callLast();
     if(key==='r')resetRide();

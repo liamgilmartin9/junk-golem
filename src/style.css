@@ -94,8 +94,16 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 #aimText{position:absolute;left:50%;top:calc(50% - 54px);transform:translateX(-50%);white-space:nowrap;padding:3px 12px;border-radius:10px;background:#16231dee}
 #aimText:empty{display:none}
 #aimAt.away #aim{opacity:0}
-#home{position:absolute;left:50%;top:var(--hud);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;color:var(--acc);text-shadow:0 1px 3px #000}
+#home{position:absolute;left:50%;top:var(--hud);transform:translateX(-50%);display:none;align-items:center;gap:6px;min-width:44px;min-height:44px;padding:0 10px 0 6px;border-radius:13px;background:#16231dd9;font-size:13px;line-height:1.15;text-align:left;white-space:nowrap;color:var(--acc);pointer-events:auto;touch-action:manipulation}
 #home.on{display:flex}
+#home svg{flex:none;width:34px;height:34px}
+#home span>span,#home b{display:block}
+#home b{font-size:15px;color:var(--ink)}
+#home.small{font-size:12px;background:#16231da6}#home.small svg{width:24px;height:24px}#home.small b{font-size:13px}
+.touch #home kbd{display:none}
+/* on a phone it stands between the small map and the tool */
+@media(max-width:599px){#home{left:calc(50% - 25px)}}
+@media(max-width:374px){#home{flex-direction:column;gap:0;padding:2px 5px;text-align:center}#home svg,#home.small svg{width:22px;height:22px}#home b{font-size:13px}}
 #homeArrow{fill:var(--acc);stroke:#16231d;stroke-width:1.5}
 #useText{align-self:center;white-space:nowrap;display:none;padding:4px 12px;border-radius:10px;background:#16231dcc}
 #useText.on{display:block}

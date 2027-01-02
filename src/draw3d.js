@@ -108,6 +108,7 @@ function placeAim(i,dt){
 }
 
 const PROBLEM={scoopTooSmall:'Too big for this tool',bellyFull:'Backpack full'};
+const HOME_WORDS={home:'Home',pad:'Sell pad',spot:'Build pad'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aimAt','away',sweeping&&!problem);setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
@@ -115,11 +116,12 @@ function drawHud3d(dt){
   blockedFor=Math.max(0,blockedFor-dt);
   setText('aimText',problem?PROBLEM[problem]:blockedFor&&i===null?PROBLEM.scoopTooSmall:'');
 
-  // The arrow shows the way to the nearest pad, or to the spot for a new one when there are cubes for it.
-  const z=padToBuild(DATA,G),spotFor=z!==null&&canCarry(DATA,G.save)&&G.save.cubes>=REGIONS[z].pad.cost&&!atPadSpot(DATA,G,z),turn=spotFor?turnTowards(DATA,G,padSpot(DATA,z).at,look.yaw):turnToHome(DATA,G,look.yaw);
-  if(turn!==null)setText('homeText',spotFor?'Build pad':nearestPad(DATA,G.save,G.player.at).region<0?'Home':'Sell pad');
-  setClass('home','on',turn!==null);
-  if(turn!==null)$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
+  // The arrow shows the way to the nearest pad, or to the spot for a new one when there are cubes for it. Small while there is nothing to sell.
+  const target=homeTarget(DATA,G);setClass('home','on',target);
+  if(target){
+    setText('homeText',HOME_WORDS[target.kind]);setText('homeTime',walkText(secondsTo(DATA,G,target)));setClass('home','small',!G.save.slots&&target.kind!=='spot');
+    const turn=turnTowards(DATA,G,target.at,look.yaw);$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
+  }
   showRideButtons();
 
   const s=$('stick').style,m=stick?stick.move:{x:0,y:0};

@@ -3,10 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { aimedJunk, collectAimed, whyNot } from '../src/logic/aiming.js';
 import { loadSave, newGame } from '../src/logic/game.js';
-import { moveWhereLooking, nearBase, turnLook, turnToHome } from '../src/logic/looking.js';
+import { homeTarget, moveWhereLooking, nearBase, secondsTo, turnLook, turnToHome } from '../src/logic/looking.js';
 import { BASE_FRAME, frameTowards, placeFrom } from '../src/logic/planet.js';
 import { takeBites } from '../src/logic/regions.js';
 import { freeze } from './helpers/freeze.js';
+import { walkText } from '../src/logic/numbers.js';
 import { carryLimit } from '../src/logic/belly.js';
 import { toolPower } from '../src/logic/ladder.js';
 import { DATA, JUNK, RUSTY, VIEW, top } from './helpers/data.js';
@@ -44,15 +45,24 @@ test('rule: forward goes where the player looks, and right goes to its right', (
   near(Math.hypot(slow.x, slow.y), 0.5);
 });
 
-test('rule: the arrow points home only with junk in the Belly and away from the pad', () => {
+test('rule: the arrow points home whenever the player is away from the pad, also with an empty Backpack', () => {
   const beside = d => ({ ...BASE_FRAME, at: placeFrom(DATA, BASE_FRAME, 0, d) }); // to the right of the base, so home is to the left
   const at = { frame: beside(500), cargo: 5, slots: 5 };
   near(Math.abs(turnToHome(DATA, game([], at), Math.PI / 2)), Math.PI); // behind
   near(turnToHome(DATA, game([], at), -Math.PI / 2), 0); // ahead
   near(turnToHome(DATA, game([], at), Math.PI), Math.PI / 2); // to the right
   near(turnToHome(DATA, game([], at), Math.PI + 8 * Math.PI), Math.PI / 2); // after many turns
-  assert.equal(turnToHome(DATA, game([], { ...at, cargo: 0, slots: 0 }), 0), null);
+  near(turnToHome(DATA, game([], { ...at, cargo: 0, slots: 0 }), -Math.PI / 2), 0);
   assert.equal(turnToHome(DATA, game([], { ...at, frame: beside(base.squishRadius - 1) }), 0), null);
+});
+
+test('rule: the way home is shown as the time it takes to get there, on foot or in the rover', () => {
+  const at = d => game([], { frame: { ...BASE_FRAME, at: placeFrom(DATA, BASE_FRAME, 0, d) } }), speed = DATA.upgrades.wheels.start, far = at(base.squishRadius + 40 * speed);
+  assert.equal(homeTarget(DATA, far).kind, 'home');
+  assert.ok(Math.abs(secondsTo(DATA, far, homeTarget(DATA, far)) - 40) < 1e-6);
+  const driving = { ...far, save: { ...far.save, driving: 'rover', vehicles: { rover: { speed: 0, cargo: 0, power: 0 } } } };
+  assert.ok(Math.abs(secondsTo(DATA, driving, homeTarget(DATA, driving)) - 40 * speed / DATA.vehicles.kinds.rover.tracks.speed.start) < 1e-6);
+  assert.deepEqual([0.2, 39.6, 59.4, 61, 80, 117, 125].map(walkText), ['1 s', '40 s', '59 s', '1 min', '1 min 20 s', '2 min', '2 min 10 s']);
 });
 
 test('rule: the base can be used from close by', () => {

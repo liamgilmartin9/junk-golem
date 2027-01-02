@@ -79,7 +79,7 @@ test('loading a save shows its junk, golem and windmills in 3D', () => {
 
 test('PC: W A S D move where the player looks, at the Wheels speed', () => {
   const walk = (key, turn = 0) => {
-    const game = empty();
+    const game = empty(); game.tick('followBox', false); // so a walk to the side is a straight line
     game.pointer('pointerdown', 400, 300, { mouse: true }); game.pointer('pointerup', 400, 300, { mouse: true });
     for (let left = Math.round(turn / VIEW.mouseRadiansPerPixel); left > 0; left -= 100) game.mouse(Math.min(100, left), 0);
     game.key(key, true); game.run(1);
@@ -217,13 +217,16 @@ test('junk that is too big says so, when aimed at and when walked into', () => {
   assert.equal(past.text('aimText'), 'Too big for this tool');
 });
 
-test('the home arrow shows only with junk in the Belly, and turns with the view', () => {
+test('the home arrow shows away from a pad, smaller with an empty pack, with the time to get there, and turns with the view', () => {
   const none = empty(); none.run(0.05);
-  assert.equal(none.has('home', 'on'), false);
+  assert.deepEqual([none.has('home', 'on'), none.has('home', 'small')], [true, true]);
+  const onPad = empty({ save: makeSave({ left: [], ...on(BASE_FRAME.at) }) }); onPad.run(0.05);
+  assert.equal(onPad.has('home', 'on'), false);
   const beyond = savedPlace(frameTowards(DATA, BASE_FRAME, { away: 10, bearing: 0 }).at); // between the base and the ship
   const game = empty({ save: makeSave({ left: [], cargo: 3, slots: 3, ...beyond }), touch: true });
   game.run(0.05);
-  assert.equal(game.has('home', 'on'), true);
+  assert.deepEqual([game.has('home', 'on'), game.has('home', 'small')], [true, false]);
+  assert.match(game.text('homeTime'), /^\d+ s$/);
   assert.equal(Math.abs(parseFloat(game.style('homeArrow').transform.slice(7))).toFixed(2), '3.14', 'home is behind');
   game.pointer('pointerdown', 500, 300); game.pointer('pointermove', 500 + Math.PI / VIEW.touchRadiansPerPixel, 300);
   game.run(0.05);

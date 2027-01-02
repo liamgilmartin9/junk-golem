@@ -15,3 +15,10 @@ export function percentText(share) {
   const digits = Math.min(6, 1 - Math.floor(Math.log10(percent)));
   return Number((Math.floor(percent * 10 ** digits + 1e-9) / 10 ** digits).toFixed(digits)).toFixed(digits).replace(/0+$/, '').replace(/\.$/, '') + '%';
 }
+
+/** A time in words: 40 s, 2 min, or 1 min 20 s. */
+export function walkText(seconds) {
+  if (seconds < 59.5) return Math.max(1, Math.round(seconds)) + ' s';
+  const tens = Math.round(seconds / 10), rest = tens % 6 * 10;
+  return Math.floor(tens / 6) + ' min' + (rest ? ' ' + rest + ' s' : '');
+}

@@ -1,5 +1,8 @@
-import { nearestPad } from './pads.js';
+import { canCarry } from './belly.js';
+import { bootSpeed } from './ladder.js';
+import { atPadSpot, nearestPad, padSpot, padToBuild } from './pads.js';
 import { BASE_FRAME, distanceBetween, localSpot } from './planet.js';
+import { topSpeed } from './vehicle-ladder.js';
 
 /* First person: which way things are from where the player looks. Angles are in
    radians. yaw 0 looks along `east` of the player's frame (see planet.js) and grows to the right; pitch
@@ -23,10 +26,22 @@ export function turnTowards(data, { player }, at, yaw) {
   return Math.atan2(Math.sin(turn), Math.cos(turn));
 }
 
-/** How far to turn right to face the nearest SQUISH pad, from -π to π. null when no arrow is needed: the player carries nothing, or is on the pad. */
+/** What the Home arrow points to: {kind, at, radius: how close counts as there}, or null on a pad. kind is 'home' or 'pad' for the nearest SQUISH pad,
+    or 'spot' for the place of a new one, when there are cubes for it and room in the Backpack. */
+export function homeTarget(data, game) {
+  const { player, save } = game, region = padToBuild(data, game);
+  if (region !== null && canCarry(data, save) && save.cubes >= data.rusty.regions[region].pad.cost && !atPadSpot(data, game, region)) return { kind: 'spot', at: padSpot(data, region).at, radius: data.cleaning.pads.buildWithin };
+  const pad = nearestPad(data, save, player.at);
+  return pad.away > pad.radius ? { kind: pad.region < 0 ? 'home' : 'pad', at: pad.at, radius: pad.radius } : null;
+}
+/** How far to turn right to face it, from -π to π, or null without an arrow. */
 export function turnToHome(data, game, yaw) {
-  const pad = nearestPad(data, game.save, game.player.at);
-  return game.save.slots > 0 && pad.away > pad.radius ? turnTowards(data, game, pad.at, yaw) : null;
+  const target = homeTarget(data, game);
+  return target && turnTowards(data, game, target.at, yaw);
+}
+/** How many seconds it takes to get there, walking, or in the vehicle the player drives. */
+export function secondsTo(data, { player, save }, { at, radius }) {
+  return Math.max(0, distanceBetween(data, player.at, at) - radius) / (save.driving ? topSpeed(data, save, save.driving) : bootSpeed(data, save));
 }
 
 /** Is the player close enough to its base to use it? */
