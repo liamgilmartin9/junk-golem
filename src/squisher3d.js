@@ -130,7 +130,7 @@ function slamPress(){pressAge??=0}
 const squisherAt=new THREE.Matrix4();
 function drawPads(dt){
   const near=at=>apart(at,G.player.at)<VIEW.farthestThings,{padGhost,pads,squishPaint:{now},squisher}=view,{time}=G;
-  const closest=nearestPad(DATA,G.save,G.player.at),look=keepLook('squish',dt,closest.away<LOOKS_LADDER.tierUp.within&&!menuOpen()&&!unlocking&&(closest.away<closest.radius*1.5||inPicture(closest.at))),{tier}=look,built=lookProgress(DATA,look);
+  const closest=nearestPad(DATA,G.save,G.player.at),look=keepLook('squish',dt,closest.away<LOOKS_LADDER.tierUp.within&&(closest.away<closest.radius*1.5||inPicture(closest.at))),{tier}=look,built=lookProgress(DATA,look);
   keepLookCard(dt);
   const big=squisherModel(tier),small=squisherModel(tier,'pad'),looks=LOOKS_LADDER.tiers[tier];
   squisher.geometry=big.shape;pads.geometry=padGhost.geometry=small.shape;
@@ -143,7 +143,7 @@ function drawPads(dt){
   now.uBuild.value=built;now.uPress.value=-SQUISHER.slam*down*(feel.calm?.4:1);now.uTurn.value=squishTurn;now.uBob.value=feel.calm?0:Math.sin(time*1.7)*3;
   now.uGlow.value.set(glow).multiplyScalar(1.25*beat);now.uUp.value.set(...G.player.at);
 
-  view.haze.count=0;squisher.count=pads.count=padGhost.count=0;
+  squisher.count=pads.count=padGhost.count=0;
   const closeBy=away=>away<=closest.away+1,add=(mesh,frame,emit,k)=>{
     squisherAt.copy(onGround(frame));mesh.setMatrixAt(mesh.count++,squisherAt);mesh.instanceMatrix.needsUpdate=true;
     if(emit.halo&&looks.halo){const [x,y,z,size]=emit.halo;addHaze(squisherAt,[x,y,z],size*beat,glow,looks.halo*built)}
@@ -154,7 +154,6 @@ function drawPads(dt){
   if(near(BASE_FRAME.at))add(squisher,BASE_FRAME,big.emit,1);
   REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z);if(at&&G.save.pads[z]&&near(at.at))add(pads,at,small.emit,.72)});
   const z=padToBuild(DATA,G);if(z!==null&&near(padSpot(DATA,z).at)){padGhost.setMatrixAt(padGhost.count++,onGround(padSpot(DATA,z)));padGhost.instanceMatrix.needsUpdate=true}
-  view.haze.visible=view.haze.count>0;if(view.haze.count){view.haze.instanceMatrix.needsUpdate=true;view.haze.instanceColor.needsUpdate=true}
   humSound(looks.hum,menuOpen()?0:Math.max(0,1-closest.away/420));
 }
 /* Is the middle of something that stands here on the screen? */

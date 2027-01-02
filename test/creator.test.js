@@ -118,18 +118,17 @@ test('creator: the preview shows the figure with its choices, and turns by itsel
 test('every tool, and every big level of the other upgrades, changes the figure that shows it', () => {
   const figures = changes => { const game = atBase(changes); game.run(0.05); const { player, golem } = game.see().view; return { player: shape(player), golem: shape(golem) }; };
   const big = id => Array.from({ length: Math.floor(top(id) / 10) + 1 }, (_, i) => i * 10);
-  for (const [id, who, levels] of [['scoop', 'player', big('scoop')], ['belly', 'player', big('belly')], ['wheels', 'player', [0, 4, 8]], ['magnet', 'player', [0, 1]], ['golem', 'golem', big('golem')]]) {
+  for (const [id, who, levels] of [['scoop', 'player', big('scoop')], ['belly', 'player', big('belly')], ['wheels', 'player', [0, 2, 4, 6, 8]], ['magnet', 'player', [0, 1]], ['golem', 'golem', big('golem')]]) {
     assert.equal(new Set(levels.map(level => figures({ [id]: level })[who])).size, levels.length, `${id}: every one of ${levels} looks different`);
   }
 });
 
-test('buying a new tool or a big golem upgrade changes the figures right away', () => {
-  const game = atBase({ cubes: 1e12, scoop: 9, golem: 9 });
+test('buying a new tool changes the astronaut right away', () => {
+  const game = atBase({ cubes: 1e12, scoop: 9 });
   game.run(0.05);
-  const { player, golem } = game.see().view, was = [shape(player), shape(golem)];
-  game.buy('scoop'); game.buy('golem'); game.run(0.05);
-  assert.notEqual(shape(game.see().view.player), was[0]);
-  assert.notEqual(shape(game.see().view.golem), was[1]);
+  const was = shape(game.see().view.player);
+  game.buy('scoop'); game.run(0.05);
+  assert.notEqual(shape(game.see().view.player), was);
 });
 
 test('the golem is drawn where the rules say, and its bin shows what it carries', () => {

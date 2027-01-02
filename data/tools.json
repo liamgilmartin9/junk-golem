@@ -1,5 +1,6 @@
 {
   "levelsEach": 10,
+  "newPartAfter": 5,
   "tiers": [
     { "name": "Your hands", "short": "Hands", "color": "#e8dcc0", "degrees": 60, "range": 85, "speed": 150, "atOnce": 3, "bites": 4, "bits": "dust", "hum": { "pitch": 420, "shape": "none", "note": 0 } },
     { "name": "Scoop", "short": "Scoop", "color": "#d98a4b", "degrees": 75, "range": 115, "speed": 220, "atOnce": 5, "bites": 4.5, "bits": "grit", "hum": { "pitch": 620, "shape": "triangle", "note": 82 } },

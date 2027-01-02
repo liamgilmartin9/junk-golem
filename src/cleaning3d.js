@@ -149,15 +149,18 @@ function drawUnlock(){
   if(view.trophyFor!==unlocking?.tier){
     view.trophyFor=unlocking?.tier;
     if(unlocking){
-      const shape=join(toolParts(unlocking.tier,[0,0,0]).map(([,...part])=>part));shape.center();shape.computeBoundingSphere();
+      const shape=ladderShape(toolParts(unlocking.tier,[0,0,0]).map(([,...part])=>part),()=>false);
+      // in the middle, and so are the places its pieces turn around
+      shape.computeBoundingBox();const middle=shape.boundingBox.getCenter(new THREE.Vector3());shape.translate(-middle.x,-middle.y,-middle.z);const {pivot}=shape.attributes;for(let i=0;i<pivot.count;i++)pivot.setXYZ(i,pivot.getX(i)-middle.x,pivot.getY(i)-middle.y,pivot.getZ(i)-middle.z);shape.computeBoundingSphere();
       view.trophy??=new THREE.Mesh(shape,new THREE.MeshBasicMaterial());view.trophy.geometry.dispose();view.trophy.geometry=shape;
-      if(!view.trophy.parent){view.trophy.material=new THREE.MeshLambertMaterial({vertexColors:true,fog:false,depthTest:true});view.camera.add(view.trophy)}
+      if(!view.trophy.parent){view.trophy.material=ladderPaint();view.trophy.material.fog=false;view.camera.add(view.trophy)}
       view.trophy.size=1/shape.boundingSphere.radius;
     }
   }
   if(!view.trophy)return;
   view.trophy.visible=Boolean(unlocking);if(!unlocking)return;
   // It hangs just in front of the camera, in the gap between its name and its numbers.
+  view.trophy.material.now.uTurn.value=feel.calm?.5:unlocking.age*3;view.trophy.material.now.uGlow.value.set(glowOfPlayer());
   const {age}=unlocking,{growSeconds,seconds,turnsPerSecond}=FEEL.unlock,{camera,height,width}=view,gap=$('unlockGap').getBoundingClientRect(),away=12,high=2*away*Math.tan(camera.fov*Math.PI/360);
   const size=Math.min(1,gap.height/height*.62)*high*springy(age/growSeconds)*Math.min(1,(seconds-age)*5);
   view.trophy.position.set(((gap.left+gap.width/2)/width-.5)*high*camera.aspect,(.5-(gap.top+gap.height/2)/height)*high,-away);

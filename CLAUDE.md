@@ -37,6 +37,7 @@ Every upgrade must be seen, not only felt in numbers. This rule is permanent, an
 - Use the shared look ladder: Scrap, Salvaged, Refined, Advanced, Legendary. Its looks, and which level has which look, are in `data/lookladder.json`. The rules are in `src/logic/look-ladder.js`, and the shared paint, glow, moment and Shop line in `src/ladder3d.js`. Don't make a second system.
 - Every new upgrade gets its levels in `data/lookladder.json`. A test fails if one is missing. Something with few levels may skip looks.
 - Each look changes the shape, not only the color. Check it as a black outline at phone size: open the game with `?looks` and press Sheet.
+- Things with moving limbs (astronaut, golem, vehicles) tag the parts of an upgrade with its name, see `wears()` in `src/figures3d.js`. Only those parts fly in.
 - Each model stays one merged piece, moved by the shared paint. Glow uses no real lights, and particles stay under the limit in the data.
 - The PR shows a screenshot of every look of each new item, and its level table.
 

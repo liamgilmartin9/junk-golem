@@ -50,6 +50,6 @@ export const bootSpeed = (data, save, level) => powerOfUpgrade(data, save, 'whee
 
 /** Which tool is held, from 0 for bare hands. */
 export const toolTier = (data, save, level = save.scoop) => Math.min(data.tools.tiers.length - 1, Math.floor(level / data.tools.levelsEach));
+/** A tool gets one more part halfway to the next one. Does it have that now? The last tool has no next one. */
+export const toolHasPart = (data, { scoop }) => scoop < (data.tools.tiers.length - 1) * data.tools.levelsEach && scoop % data.tools.levelsEach >= data.tools.newPartAfter;
 export const toolOf = (data, save, level) => data.tools.tiers[toolTier(data, save, level)];
-/** How far a ladder is as looks go, from 0 to `most`: one step for every big jump. */
-export const looksLevel = (data, level, most) => Math.min(most, Math.floor(level / data.upgrades.steps.every));

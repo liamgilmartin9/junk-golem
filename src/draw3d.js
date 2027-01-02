@@ -48,10 +48,10 @@ function draw3d(dt){
   camera.rotation.set(cam.pitch,-cam.yaw-Math.PI/2,0);shakeCamera(camera,dt);widenView(dt);
   scene.updateMatrixWorld();
   drawAir(dt,cam.distance);
-  turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
+  startHaze();turnPlayer(dt);drawVehicles(dt);drawPlayer(dt);drawGolem(dt);drawShip(p);drawGlints();
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  drawBlades();drawFactory(dt);drawPads(dt);drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
+  drawBlades();drawFactory(dt);drawPads(dt);drawMills(dt);showHaze();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
 
   // sparkles hop up and fall back down
   const bits=view.bits;bits.count=Math.min(parts.length,120);

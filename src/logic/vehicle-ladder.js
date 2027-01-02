@@ -16,8 +16,8 @@ export function trackPower(data, save, id, track, level = save.vehicles[id][trac
   const { each, start, times } = vehicleKind(data, id).tracks[track];
   return times ? start * times ** level : start + each * level;
 }
-/** How much a track changes the way the vehicle looks, from 0 to 3. */
-export const trackLooks = (data, save, id, track) => Math.floor(3 * save.vehicles[id][track] / vehicleKind(data, id).tracks[track].levels);
+/** Every track has its own looks on the look ladder (data/lookladder.json), under this name. */
+export const trackItem = (id, track) => id + '.' + track;
 
 /** Its speed in map units a second, without the boost. */
 export const topSpeed = (data, save, id) => trackPower(data, save, id, 'speed');

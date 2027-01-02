@@ -2,23 +2,24 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { calmLook, lookProgress, lookTier, looksOf, nextLook, stepLook, turnSpeed } from '../src/logic/look-ladder.js';
-import { DATA, IDS, LADDER, TOOLS, UPGRADES, levels, top } from './helpers/data.js';
+import { toolHasPart } from '../src/logic/ladder.js';
+import { DATA, LADDER, LADDER_LEVELS, TOOLS } from './helpers/data.js';
 import { freeze } from './helpers/freeze.js';
 
 const { items, tiers, tierUp } = LADDER;
 
 test('look ladder: five looks, from Scrap to Legendary, and every upgrade has its place on it', () => {
   assert.deepEqual(tiers.map(t => t.name), ['Scrap', 'Salvaged', 'Refined', 'Advanced', 'Legendary']);
-  assert.deepEqual(Object.keys(items).sort(), [...IDS].sort(), 'everything new that can be upgraded needs its looks in data/lookladder.json');
-  for (const id of IDS) {
+  assert.deepEqual(Object.keys(items).sort(), Object.keys(LADDER_LEVELS).sort(), 'everything new that can be upgraded needs its looks in data/lookladder.json');
+  for (const id in LADDER_LEVELS) {
     const looks = looksOf(DATA, id);
     assert.equal(looks.length, Object.keys(items[id]).length, `${id} has a look that doesn't exist`);
-    looks.forEach(({ level }, i) => assert.ok(Number.isInteger(level) && level <= UPGRADES[id].levels && (i === 0 || level > looks[i - 1].level), `${id}: look ${i} at level ${level}`));
+    looks.forEach(({ level }, i) => assert.ok(Number.isInteger(level) && level <= LADDER_LEVELS[id] && (i === 0 || level > looks[i - 1].level), `${id}: look ${i} at level ${level}`));
   }
 });
 
 test('look ladder: each look starts at its level and stays until the next one', () => {
-  for (const id of IDS) for (const level of levels(id)) {
+  for (const id in LADDER_LEVELS) for (let level = 0; level <= LADDER_LEVELS[id]; level++) {
     const right = tiers.findLastIndex(t => items[id][t.id] <= level);
     assert.equal(lookTier(DATA, id, level), right < 0 ? null : right, `${id} level ${level}`);
   }
@@ -29,11 +30,16 @@ test('look ladder: each look starts at its level and stays until the next one', 
 test('look ladder: the next look, and how many levels are left', () => {
   assert.deepEqual(nextLook(DATA, 'squish', 0), { tier: 1, level: 4, levelsLeft: 4 });
   assert.deepEqual(nextLook(DATA, 'squish', 4), { tier: 2, level: 10, levelsLeft: 6 });
-  for (const id of IDS) assert.equal(nextLook(DATA, id, top(id)), null, id);
+  for (const id in LADDER_LEVELS) assert.equal(nextLook(DATA, id, LADDER_LEVELS[id]), null, id);
 });
 
 test('look ladder: every tool is one look', () => {
   TOOLS.tiers.forEach((_, tier) => assert.equal(lookTier(DATA, 'scoop', tier * TOOLS.levelsEach), tier));
+});
+
+test('look ladder: a tool gets one more part halfway to the next tool, and the last tool none', () => {
+  const has = [...Array(45).keys()].filter(scoop => toolHasPart(DATA, { scoop }));
+  assert.deepEqual(has, [0, 10, 20, 30].flatMap(from => [5, 6, 7, 8, 9].map(n => from + n)));
 });
 
 const step = (state, more) => stepLook(DATA, freeze(state), { dt: 0.1, goal: state.tier, near: true, ...more });

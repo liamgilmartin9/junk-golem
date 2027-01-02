@@ -22,7 +22,8 @@ import { callVehicle, driveVehicle, enterVehicle, exitVehicle, resetVehicle } fr
 import { exportSave, hasProgress, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
 import { sweepJunk } from '../src/logic/sweeping.js';
 import { nextUnlock } from '../src/logic/saving-up.js';
-import { trackLooks, trackPower, trackCost, topSpeed } from '../src/logic/vehicle-ladder.js';
+import { lookTier } from '../src/logic/look-ladder.js';
+import { trackItem, trackPower, trackCost, topSpeed } from '../src/logic/vehicle-ladder.js';
 import { squareAt } from '../src/logic/build-grid.js';
 import { squareProblem } from '../src/logic/building.js';
 import { freeze } from './helpers/freeze.js';
@@ -142,7 +143,7 @@ test('garage: three upgrades for each vehicle, each paid for and each level bett
       }
       assert.equal(trackCost(DATA, game.save, id, track), null);
       assert.equal(buyTrack(DATA, game, id, track), null);
-      assert.deepEqual([0, levels].map(level => trackLooks(DATA, { vehicles: { [id]: { [track]: level } } }, id, track)), [0, 3]);
+      assert.deepEqual([0, levels].map(level => lookTier(DATA, trackItem(id, track), level)), [0, 4]);
     }
   }
   assert.equal(trackProblem(DATA, ready({}, { cubes: 1 }), 'rover', 'speed'), 'cubes');

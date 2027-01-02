@@ -68,11 +68,12 @@ test('the simulator uses everything a player has: sweeping, layers, crunched cub
 
 test('looks: whoever buys an upgrade sees its last look in a normal game', () => {
   const { items, tiers } = readData().lookladder, last = tiers.at(-1).id, full = Object.keys(items).filter(id => tiers.every(t => t.id in items[id]));
-  assert.ok(full.length >= 5);
+  assert.ok(full.length >= 8);
   for (const id of full) {
-    const buyers = everyone.filter(([, run]) => run.bought.some(one => one.id === id));
+    const [vehicle, track] = id.split('.'), ends = run => track ? run.save.vehicles[vehicle][track] : run.save[id];
+    const buyers = everyone.filter(([, run]) => track ? ends(run) > 0 : run.bought.some(one => one.id === id));
     assert.ok(buyers.length, `nobody buys ${id}`);
-    for (const [kind, run] of buyers) assert.ok(run.save[id] >= items[id][last], `${kind}: ${id} ends at level ${run.save[id]}, and ${last} starts at ${items[id][last]}`);
+    for (const [kind, run] of buyers) assert.ok(ends(run) >= items[id][last], `${kind}: ${id} ends at level ${ends(run)}, and ${last} starts at ${items[id][last]}`);
   }
 });
 

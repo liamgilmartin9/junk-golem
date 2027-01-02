@@ -1,9 +1,9 @@
-/* The Junk Golem: a boxy robot built from junk. Its choices are in data/looks.json, and every big jump of Golem power changes how it looks. */
+/* The Junk Golem: a boxy robot built from junk. Its choices are in data/looks.json, and every look of Golem power (the look ladder) changes its bin, wheels and arms, and adds parts. */
 const WHEEL_SIZE=[4.5,7,6],GOLEM_LOAD=4; // GOLEM_LOAD: how many pieces show in a full bin
-/* its bin, wheels and arms after this many big jumps */
-const golemGear=save=>{const n=looksLevel(DATA,save.golem,4);return{carry:[0,1,1,2,2][n],fast:[0,0,1,1,2][n],grab:[0,0,1,2,2][n]}};
-function golemFigure(look,save){
-  const {carry,fast,grab}=golemGear(save);
+/* its bin, wheels and arms for each look */
+const golemGear=n=>({carry:[0,1,1,2,2][n],fast:[0,0,1,1,2][n],grab:[0,0,1,2,2][n]});
+function golemFigure(look,tier){
+  const {carry,fast,grab}=golemGear(tier);
   const {colors,glows}=DATA.looks,paint=colors[look.paint].color,trim=colors[look.trim].color,glow=glowing(glows[look.eyes].color,2.6);
   const wheel=WHEEL_SIZE[fast]??6,low=wheel+1.5,parts=[],top=low+(look.body==='telly'?25:20);
   const bones={body:[0,low,0],front:[7.5,wheel,0],back:[-7.5,wheel,0],extra:[-2,top,0,'body']};
@@ -67,12 +67,44 @@ function golemFigure(look,save){
     }
   }
 
+  const emits=[];golemLook(tier,bone=>wears(parts,bone,'golem'),emits,{armY,armZ,binTop:y(3+high),binWide:wide,binX,binY,body:look.body,end,long,paint,top,trim,y});
+
   // One cosmetic thing on top
   const on=(...p)=>parts.push(['extra',...p]);
   if(look.extra==='antenna'){on(tube(.7,.9,13,5),METAL,[-2,top+6.5,0]);on(ball(8,6),glow,[-2,top+14,0],[0,0,0],[2,2,2])}
   if(look.extra==='cone'){on(boxShape(13,1.6,13),'#b5694a',[-1,top+.8,0]);on(tube(.9,5,15,10),'#b5694a',[-1,top+9,0]);on(tube(2.6,3.7,4,10),'#eee4cf',[-1,top+8.6,0])}
   if(look.extra==='flag'){on(tube(.7,.7,19,5),METAL,[-2,top+9.5,0]);on(boxShape(11,6.5,.9),trim,[-8,top+15.5,0]);on(boxShape(11.2,1.7,1.1),paint,[-8,top+15.5,0])}
-  return{bones,parts};
+  return{bones,emits,parts};
+}
+/* What each look adds. end: the back of the body, top: its roof. Its face and the thing on top stay free. */
+function golemLook(tier,on,emits,{armY,armZ,binTop,binWide,binX,binY,body,end,long,paint,top,trim,y}){
+  const {bar,put}=on('body'),[deep,wide,mid]={washer:[19.9,20.9,0],drum:[20.6,20.6,0],telly:[17.7,23.7,0]}[body],sides=make=>[-1,1].forEach(make),half=wide/2;
+  [()=>{ // Scrap: tape, a rusty patch, one odd shoulder, and a bent stovepipe
+    if(body==='drum')put(tube(11.5,11.5,2.6,12),TAPE,[0,y(7),0],[.1,0,.06]);else put(boxShape(deep+.4,2.6,wide+.4),TAPE,[0,y(body==='telly'?12:5),0],[.07,0,.04]);
+    put(boxShape(7,6,1),RUST[0],[3,y(13),-half-.2],[0,0,.25]);bar([end+2,top-4,-6],[end-1,top+7,-9],RUST[1],3.4,3.4,7);bar([end-1,top+6,-9],[end-7,top+12,-9],RUST[2],3.2,3.2,7);
+    on('armL').put(boxShape(7,1.6,6),WOOD,[3,armY+3.4,-armZ-1.6],[-.3,0,.12]);emits.push({of:'golem',bone:'body',sparks:[[end-7,top+12,-9]]});
+  },()=>{ // Salvaged: shoulder plates, a bumper of straight pipe, and a rolled tarp on its back
+    sides(s=>{on(s<0?'armL':'armR').put(boxShape(9,2.2,7.5),s<0?BRASS:trim,[3,armY+4,s*(armZ+2)],[s*.35,0,0]);bar([6,y(1),s*half*.7],[14,y(1.4),s*half*.7],STEEL[0],2,2,6);bar([end+2,top-6,s*half*.7],[end-3,top+5,s*half*.7],STEEL[0],2,2,6)});
+    bar([14,y(1.4),-half-2],[14,y(1.4),half+2],STEEL[0],3,3,8);put(boxShape(1,3,5),RUST[1],[15.6,y(1.4),5]);
+    bar([end-3,top+4,-half-5],[end-3,top+4,half+5],trim,8.5,8.5,9);for(const z of[-half*.6,half*.6])bar([end-3,top+4,z-1],[end-3,top+4,z+1],RUST[0],9.3,9.3,9);
+  },()=>{ // Refined: two chimneys with a little steam, lamps on the shoulders, and clean pipes
+    sides(s=>{const z=s*(binWide/2+2.6);bar([binX,y(3),z],[binX,top+13,z],STEEL[0],4.4,4.4,8);put(tube(4,2.8,4,8),BRASS,[binX,top+14,z]);put(tube(2.9,2.9,2,8),s<0?RUST[1]:BRASS,[binX,y(12),z]);bar([binX,y(4),z],[end+3,y(4),s*half*.8],STEEL[0],3,3,7);
+      put(tube(2.8,2.8,4,9),BRASS,[6.5,top-1.5,s*(half+2)],[0,0,FLAT]);put(ball(8,6),CREAM,[8.6,top-1.5,s*(half+2)],[0,0,0],[1.5,2.3,2.3],{glow:1})});
+    put(boxShape(1.4,4.6,wide*.8),CREAM,[10.4,y(1),0]);emits.push({of:'golem',bone:'body',steam:[-1,1].map(s=>[binX,top+17,s*(binWide/2+2.6)])});
+  },()=>{ // Advanced: a polished ring with pods that floats around its top, rams on the arms, and lines of light
+    const ringAt=[0,top+7,0],wideRing=half+10;put(ring(wideRing,1.3,24,5),CHROME,ringAt,[FLAT,0,0],[1,1,1],{shine:.9,move:'hover'});
+    for(const a of[.5,2.1,3.7,5.3])put(boxShape(5,6,4),a<1?RUST[1]:CREAM,[Math.cos(a)*wideRing,top+7,Math.sin(a)*wideRing],[0,-a,0],[1,1,1],{move:'hover',pivot:ringAt});for(const a of[1.3,2.9,4.5,6.1])put(ball(7,5),CREAM,[Math.cos(a)*wideRing,top+7,Math.sin(a)*wideRing],[0,0,0],[1.8,1.8,1.8],{glow:1,move:'hover',pivot:ringAt});
+    if(body==='drum')put(tube(11.4,11.4,1.4,14),CREAM,[0,y(1.6),0],[0,0,0],[1,1,1],{glow:1});else put(boxShape(22,1.4,wide+1.6),CREAM,[0,y(1.8),0],[0,0,0],[1,1,1],{glow:1});
+    sides(s=>{const arm=on(s<0?'armL':'armR');arm.bar([6.2,armY-1,s*(armZ+1.5)],[6.2,armY-long+1,s*(armZ+1.5)],CHROME,2,2,8,{shine:.9});put(boxShape(2,binTop-y(3),2),CREAM,[binX-7,binY,s*(binWide/2+1)],[0,0,0],[1,1,1],{glow:1})});
+    emits.push({of:'golem',bone:'body',halo:[0,top+7,0,64]});
+  },()=>{ // Legendary: an energy core over its bin, held by four claws, with cubes that circle it. A tire and some tape are still there
+    const core=[binX-1,binTop+17,0];put(new THREE.IcosahedronGeometry(5.6,0),CREAM,core,[0,0,0],[1,1.25,1],{glow:1,move:'turn'});put(ring(10,1.2,18,5),CHROME,core,[0,0,0],[1,1,1],{shine:.9,move:'tumble'});
+    sides(s=>{for(const way of[-1,1]){const from=[binX+way*5,binTop-3,s*binWide*.42],knee=[binX-1+way*10,binTop+13,s*16],tip=[binX-1+way*5,binTop+29,s*9];bar(from,knee,s>0&&way>0?RUST[1]:CREAM,4,3.4,6);bar(knee,tip,CHROME,2.8,2.6,6,{shine:.85});put(ball(7,5),STEEL[1],knee,[0,0,0],[2.7,2.7,2.7]);put(ball(7,5),CREAM,tip,[0,0,0],[1.9,1.9,1.9],{glow:1})}
+      const arm=on(s<0?'armL':'armR');arm.put(boxShape(9,3,8),s<0?paint:CREAM,[3,armY+4.4,s*(armZ+2.4)],[s*.35,0,0]);arm.put(boxShape(9.4,1,8.4),CREAM,[3,armY+3,s*(armZ+2.2)],[s*.35,0,0],[1,1,1],{glow:1})});
+    for(const a of[.4,2.5,4.6])put(boxShape(4.4,4.4,4.4),GOLD,[core[0]+Math.cos(a)*16,core[1],Math.sin(a)*16],[0,-a,0],[1,1,1],{shine:.5,move:'hover',pivot:core});
+    put(ring(4.6,2.1,10,5),TIRE,[binX,binY+1,binWide/2+2.4]);if(body==='drum')put(tube(11.5,11.5,2,12),TAPE,[0,y(6),0],[.06,0,0]);else put(boxShape(deep+.3,2,wide+.3),TAPE,[0,y(4),0],[.05,0,0]);
+    emits.push({of:'golem',bone:'body',halo:[...core,76],motes:[core[0],core[1],0,24]});
+  }][tier]();
 }
 
 /* walk: see stepAlong. loaded: pieces in the bin. grab: 1 while it picks something up, then back to 0. blink: 0 to 1. */
@@ -87,8 +119,8 @@ function poseGolem(mesh,{walk,wheel,loaded,grab=0,blink=0,time=0}){
 }
 const blinkAt=time=>{const t=time%3.7;return t>3.5?Math.sin((t-3.5)/.2*Math.PI):0};
 
-let golemTurn=0,golemWas=null,golemLift=0,golemDressedAs=null;const golemWalk={far:0,swing:0};
-function makeGolem(){golemDressedAs=G.save;view.golem=makeFigure(view.scene,golemFigure(G.save.golemLook,G.save));view.golem.matrixAutoUpdate=false}
+let golemTurn=0,golemWas=null,golemLift=0;const golemWalk={far:0,swing:0};
+function makeGolem(){view.golem=makeFigure(view.scene,golemFigure(G.save.golemLook,lookGoal('golem')));view.golem.shows=null;view.golem.matrixAutoUpdate=false}
 
 /* It climbs over junk in its way instead of driving through it. How high: a smooth bump over every piece under it. */
 function bumpUnder(at){
@@ -98,15 +130,16 @@ function bumpUnder(at){
 }
 function drawGolem(dt){
   const {companion:c,save:S,time}=G,mesh=view.golem;
-  if(golemDressedAs!==S&&(golemDressedAs.golemLook!==S.golemLook||looksLevel(DATA,golemDressedAs.golem,4)!==looksLevel(DATA,S.golem,4)))dressFigure(mesh,golemFigure(S.golemLook,S));
-  golemDressedAs=S;
+  const gone=apart(c.at,G.player.at),moment=keepLook('golem',dt,gone<LOOKS_LADDER.tierUp.within&&inPicture(c.at)),{tier}=moment;
+  if(mesh.look!==S.golemLook||mesh.shows!==tier){dressFigure(mesh,golemFigure(S.golemLook,tier),'golem');Object.assign(mesh,{look:S.golemLook,shows:tier})}
   stepAlong(golemWalk,golemWas?apart(c.at,golemWas):0,dt);golemWas=c.at;
   const turn=Math.atan2(Math.sin(c.a-golemTurn),Math.cos(c.a-golemTurn));golemTurn+=turn*(1-Math.exp(-dt*14));
   // Climbing over what it was stuck behind looks like a hop.
   const ride=c.riding&&view.ride,goal=ride?0:Math.max(bumpUnder(c.at),c.climb>0?22:0);golemLift+=(goal-golemLift)*(1-Math.exp(-dt*12));
-  mesh.visible=apart(c.at,G.player.at)<VIEW.farthestThings;if(!mesh.visible)return;
+  mesh.visible=gone<VIEW.farthestThings;if(!mesh.visible)return;
   // Riding along, it stands in the back of the vehicle.
   if(ride){const {x,y,z}=seatSpot('golem',playerTurn);golemTurn=playerTurn;golemWalk.swing=0;mesh.matrix.copy(spot(x,y,z,-playerTurn,.85).premultiply(frameOnPlanet(G.player)))}
   else mesh.matrix.copy(onGround(c,golemLift,-golemTurn));mesh.matrixWorldNeedsUpdate=true;
-  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[golemGear(S).fast],loaded:Math.ceil(GOLEM_LOAD*S.golemUnits/golemRoom(DATA,S)),grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
+  poseGolem(mesh,{walk:golemWalk,wheel:WHEEL_SIZE[golemGear(tier).fast],loaded:Math.ceil(GOLEM_LOAD*S.golemUnits/golemRoom(DATA,S)),grab:Math.max(golemCrunch,Math.min(1,c.busy/BOTS.companion.grabSeconds*1.5)),blink:blinkAt(time),time});
+  const glow=DATA.looks.glows[S.golemLook.eyes].color;paintFigure(mesh,dt,{glow,look:moment,tier,time,up:c.at});if(gone<LOOKS_LADDER.particles.within)figureHaze(mesh,{golem:tier},glow,time,moment,[0,22,0]);
 }

@@ -36,7 +36,7 @@ function makeFactory(copies){
   const kinds={belt:belts,extractor:machines,compactor:machines},shapes=Object.fromEntries(Object.keys(kinds).map(kind=>[kind,MACHINE_SHAPES[kind]()]));
   const meshes=Object.fromEntries(Object.entries(kinds).map(([kind,n])=>[kind,copies(shapes[kind],n)]));
   const ghostPaint=see(.62),ghosts=Object.fromEntries(Object.entries({...kinds,extractor:1,compactor:1}).map(([kind,n])=>[kind,copies(shapes[kind],n,ghostPaint)]));
-  ghosts.windmill=copies(millPole(),1,ghostPaint);
+  ghosts.windmill=copies(millModel(0).pole,1,ghostPaint);
   const way=copies(join([[boxShape(30,2,9),'#ffffff',[44,4,0]],...[-1,1].map(side=>[boxShape(30,2,9),'#ffffff',[57,4,side*7.5],[0,side*Math.PI/4,0]])]),1,see(.9));
   const plate=copies(boxShape(NEAT_SQUARE-3,1.5,NEAT_SQUARE-3),belts,see(.4)),dots=copies(boxShape(5,1.5,5),81,see(.55)),reach=copies(reachRing(AUTO.pieces.extractor.reach),1,see(.7));
   view.factory={
