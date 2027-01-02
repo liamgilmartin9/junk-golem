@@ -4,18 +4,21 @@
 // shops about like a person, a bit slower and less exactly than a perfect one.
 // The same seed always plays the same run.
 import fs from 'node:fs';
-import { collectInFront } from '../src/logic/reaching.js';
 import { canCarry } from '../src/logic/belly.js';
 import { canScoop } from '../src/logic/collecting.js';
 import { STEPS, newGame } from '../src/logic/game.js';
+import { handOver, handOverProblem } from '../src/logic/hauling.js';
+import { bootSpeed, golemRoom, toolOf } from '../src/logic/ladder.js';
 import { layoutJunk, layoutRocks } from '../src/logic/layout.js';
-import { BASE_FRAME, distanceBetween, localSpot } from '../src/logic/planet.js';
+import { buildPad, nearestPad, padSpot, padToBuild } from '../src/logic/pads.js';
+import { junkNear } from '../src/logic/patches.js';
+import { distanceBetween, localSpot } from '../src/logic/planet.js';
+import { collectInFront } from '../src/logic/reaching.js';
 import { seededRandom } from '../src/logic/random.js';
-import { nextUnlock } from '../src/logic/saving-up.js';
-import { regionOpen } from '../src/logic/regions.js';
+import { cubesMissing } from '../src/logic/saving-up.js';
+import { planetFraction, regionOpen } from '../src/logic/regions.js';
 import { factoryPlayer } from './factory-player.js';
 import { buyUpgrade, canBuy, saveUpFor, upgradeCost, upgradeLevel } from '../src/logic/upgrades.js';
-
 
 export function readData() {
   const dir = new URL('../data/', import.meta.url);
@@ -25,20 +28,22 @@ export function readData() {
 /* The kinds of player.
      machines: buys golem upgrades and windmills. "By hand" means without them, with only the golem everyone starts with.
      factory: builds extractors, belts, compactors and windmills once it can (see factory-player.js)
-     sweeps: false picks up one piece at a time, as before sweeping was there
+     sweeps: false taps for one piece at a time, pads: false never builds a sell pad, hauls: false never hands the load to the golem
      walks: the share of full speed, pauses: how many times as long it stops, when not as in PERSON
-     shops: 'plan' puts the Scoop first and saves up for it when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
+     shops: 'plan' likes tools best and saves up for a new one when it is close, 'cheapest' always buys the cheapest thing. Or a function that gets the game and returns an upgrade or null */
 export const PLAYERS = {
-  hand: { name: 'By hand only', machines: false, shops: 'plan' },
+  hand: { name: 'By hand, brisk', machines: false, shops: 'plan' },
   relaxed: { name: 'By hand, in no hurry', machines: false, shops: 'plan', walks: 0.8, pauses: 2 },
   careless: { name: 'By hand, careless shopper', machines: false, shops: 'cheapest' },
-  machines: { name: "With golem upgrades and windmills", machines: true, shops: 'plan' },
+  machines: { name: 'With golem upgrades and windmills', machines: true, shops: 'plan' },
   automation: { name: 'With automation: a sensible factory at the piles', machines: true, factory: true, shops: 'plan' },
 };
-const MACHINES = ['golemTier', 'golemCarry', 'golemSpeed', 'wind'];
+const MACHINES = ['golem', 'wind'];
 
 /* How a person differs from a perfect player, in seconds and shares. */
-const PERSON = { dt: 0.1, walks: 0.93, looksAround: [0.3, 1.2], atThePad: [0.6, 1.8], shopping: [5, 12], picksAnother: 0.25 };
+const PERSON = { dt: 0.1, walks: 0.93, looksAround: [0.3, 1.2], looksEvery: 6, atThePad: [0.4, 1.2], shopping: [0.8, 2], picksAnother: 0.25 };
+/* Seconds of play that count as "just before" and "just after" moving to a new region. */
+export const MOVING = { before: 600, after: 600 };
 
 /** What is on a new Rusty. Kept, because every run starts with the same. */
 const layouts = new WeakMap();
@@ -50,36 +55,49 @@ function startingPlanet(data) {
   return layouts.get(data);
 }
 
-/** Plays one game to the end. Returns what happened and when, in seconds. stopAfter: give up after this many seconds. */
+/** Plays one game to the end. Returns what happened and when, in seconds. stopAfter: give up after this many seconds.
+    run.spent: seconds spent walking home with a load, walking to junk, picking it up, and standing still.
+    run.worked: for each region, the seconds spent there and the cubes' worth of junk picked up. run.minutes: what was picked up so far, every 10 seconds. */
 export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 * 3600, until = () => false } = {}) {
   const random = seededRandom(seed), between = ([low, high]) => (low + random() * (high - low)) * (player.pauses ?? 1), walks = player.walks ?? PERSON.walks;
   const { junk, rocks } = startingPlanet(data);
   let game = newGame(data, junk, rocks);
-  const total = game.junk.length, { squishRadius } = data.rusty.base, base = BASE_FRAME;
-  const run = { bought: [], regions: [], trips: 0, loads: [], collected: 0, seconds: 0, finished: false, stuck: false, factory: { from: null, outposts: 0, pieces: 0, cubes: 0 } };
-  let collectWait = 0, inBelly = 0;
+  const run = {
+    bought: [], regions: [], patches: 0, milestones: 0, pads: [], trips: 0, hauls: 0, bites: 0, pieces: 0, mostCubes: 0, seconds: 0, finished: false, stuck: false,
+    spent: { home: 0, walking: 0, sweeping: 0, standing: 0 }, sweepBites: 0, first: {}, arrived: [], marks: [], worked: data.rusty.regions.map(() => ({ seconds: 0, worth: 0, bites: 0, sweeping: 0 })),
+    factory: { from: null, outposts: 0, pieces: 0, cubes: 0 },
+  };
+  let collectWait = 0, doing = 'standing', working = 0, looked = 0;
 
   /** aim: the way to what it wants to pick up, or null. */
   function step(move, aim) {
-    const sweeps = player.sweeps ?? true, collect = aim !== null, input = { move, dt: PERSON.dt, sweep: sweeps && collect ? { yaw: aim, free: false } : null };
+    const sweeps = player.sweeps ?? true, collect = aim !== null, input = { move, dt: PERSON.dt, sweep: sweeps && collect ? { yaw: aim, free: false } : null }, before = game.gathered, bites = run.bites;
     const show = result => {
       game = result.game;
       for (const e of result.events) {
         if (e.type === 'regionCleaned') run.regions.push({ region: e.region, at: game.time });
+        if (e.type === 'milestone') run.milestones++;
+        if (e.type === 'patchCleared') run.patches++;
         if (e.type === 'extracted') run.factory.pieces++;
         if (e.type === 'compacted') run.factory.cubes += e.cubes;
-        if (e.type === 'collected') { run.collected++; inBelly++; }
-        if (e.type === 'squished') { run.trips++; run.loads.push({ at: game.time, pieces: inBelly }); inBelly = 0; }
+        if (e.type === 'collected') { run.bites++; if (e.gone) run.pieces++; }
       }
     };
     collectWait -= PERSON.dt;
     if (collect && !sweeps && collectWait <= 0) { show(collectInFront(data, game, game.player.a)); collectWait = data.view3d.collectEverySeconds; }
     for (const rule of STEPS) show(rule(data, game, input));
+    const now = doing === 'sweeping' && run.bites === bites && !junkNear(data, game, game.player.at, 1.3 * toolOf(data, game.save).range).length ? 'walking' : doing, here = run.worked[working];
+    run.spent[now] += PERSON.dt;
+    if (now === 'sweeping') { run.sweepBites += run.bites - bites; here.sweeping += PERSON.dt; }
+    here.seconds += PERSON.dt; here.worth += game.gathered - before; here.bites += run.bites - bites;
+    run.mostCubes = Math.max(run.mostCubes, game.save.cubes);
+    if (!(run.marks.at(-1)?.at > game.time - 10)) run.marks.push({ at: game.time, worth: game.gathered, region: working });
   }
-  const wait = seconds => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, null); };
+  const as = (what, act) => { const was = doing; doing = what; const result = act(); doing = was; return result; };
+  const wait = seconds => as('standing', () => { for (let t = 0; t < seconds; t += PERSON.dt) step({ x: 0, y: 0 }, null); });
   const gap = to => distanceBetween(data, game.player.at, to.at);
   const towards = to => { const { x, y } = localSpot(data, game.player, to.at), d = Math.hypot(x, y) || 1; return { x: x / d * walks, y: y / d * walks }; };
-  const speed = () => data.upgrades.wheels.speed[game.save.wheels];
+  const speed = () => bootSpeed(data, game.save);
 
   /** Walks there, collecting on the way if asked. Goes around a little when something is in the way. */
   function walkTo(to, near, collect, enough = () => false) {
@@ -95,19 +113,20 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
     }
     return true;
   }
-  const wanted = j => j.alive && regionOpen(data, game.save, j.region) && canScoop(data, game.save, j.type) && canCarry(data, game.save, j.type);
+  const wanted = j => j.alive && regionOpen(data, game.save, j.region) && canScoop(data, game.save, j.type);
+  const full = () => !canCarry(data, game.save);
 
   /** What to buy next, or null to keep saving. */
   function choose() {
     if (typeof player.shops === 'function') return player.shops(game);
-    const cost = id => upgradeCost(data, game.save, id);
-    const canHave = Object.keys(data.upgrades).filter(id => (player.machines || !MACHINES.includes(id)) && canBuy(data, game.save, id) && !saveUpFor(data, game, id));
-    const cheapest = canHave.sort((a, b) => cost(a) - cost(b))[0] ?? null;
-    if (player.shops === 'cheapest') return cheapest;
-    const unlock = nextUnlock(data, game.save, game.junk), opens = unlock.ids.find(id => canHave.includes(id));
-    if (opens) return opens;
-    // Close to opening new junk, it saves up, except for small things.
-    return cheapest && (!unlock.cost || game.save.cubes < unlock.cost * .6 || cost(cheapest) < unlock.cost * .15) ? cheapest : null;
+    const cost = id => upgradeCost(data, game.save, id), { levelsEach } = data.tools;
+    const canHave = Object.keys(data.upgrades).filter(id => id !== 'steps' && (player.machines || !MACHINES.includes(id)) && canBuy(data, game.save, id) && !saveUpFor(data, game, id));
+    if (player.shops === 'cheapest') return canHave.sort((a, b) => cost(a) - cost(b))[0] ?? null;
+    const feels = id => cost(id) * (id === 'scoop' ? 0.6 : id === 'magnet' ? 3 : 1), best = canHave.sort((a, b) => feels(a) - feels(b))[0] ?? null;
+    // Close to a new tool, it saves up, except for small things.
+    const newTool = (game.save.scoop + 1) % levelsEach === 0 && cost('scoop');
+    if (newTool && best !== 'scoop' && game.save.cubes > newTool * 0.4 && best && cost(best) > newTool * 0.1) return canHave.includes('scoop') ? 'scoop' : null;
+    return best;
   }
   function shop() {
     for (let id = choose(); id; id = choose()) {
@@ -117,68 +136,101 @@ export function playRun(data, { seed = 1, player = PLAYERS.hand, stopAfter = 20 
       run.bought.push({ id, level: upgradeLevel(game.save, id), paid, at: game.time });
     }
   }
-
-  const factory = player.factory && factoryPlayer(data, {
-    run, wait, between, distance: gap, get: () => game, set: next => { game = next; },
+  function toPad() {
+    run.trips++;
+    const pad = nearestPad(data, game.save, game.player.at), there = as('home', () => walkTo(pad, pad.radius * 0.8, false));
     // The straight way can touch a closed region, and then it goes by the base.
-    walk: (to, near) => walkTo(to, near, false) || (walkTo(base, squishRadius * .8, false), walkTo(to, near, false)),
-  });
-
-  while (game.time < stopAfter && !until(run, game)) {
-    // Junk that is gone is left out, so long runs stay fast. The golem then finds its junk under a new number.
-    const keep = new Map(); let kept = 0;
-    game.junk.forEach((j, i) => { if (j.alive) keep.set(i, kept++); });
-    game = { ...game, junk: game.junk.filter(j => j.alive), companion: { ...game.companion, target: keep.get(game.companion.target) ?? null }, line: game.line.map(one => ({ ...one, target: keep.get(one.target) ?? null })) };
-    if (factory?.()) continue;
-    if (!game.junk.length && !(game.save.cargo > 0) && !game.save.golemPieces) { run.finished = true; break; }
-
-    let target = null, best = Infinity;
-    const left = factory ? factory.leaves() : () => false; // what the extractors can do
-    for (const j of game.junk) {
-      if (!wanted(j) || left(j)) continue;
-      // Mostly the nearest, but people don't measure. Bigger junk is more tempting.
-      const pull = gap(j) * (1 + random() * PERSON.picksAnother) * (1 - .05 * data.junk.types[j.type].tier);
-      if (pull < best) { best = pull; target = j; }
-    }
-    if (!target) {
-      const before = run.bought.length;
-      shop();
-      if (run.bought.length > before) continue;
-      // A full Backpack after building far away.
-      if (factory && game.save.cargo > 0 && walkTo(base, squishRadius * .8, false)) { wait(between(PERSON.atThePad)); continue; }
-      // Nothing to collect and nothing to buy. Machines may still be earning.
-      if (factory?.works() || game.save.wind || game.save.golemPieces || game.companion.target !== null) { wait(5); continue; }
-      run.stuck = true; break;
-    }
-
-    // Regions bulge outwards from the base, so the straight way there stays in open ones.
-    const reach = target.r + data.view3d.aimReach * .6, full = () => !game.junk.some(wanted);
-    walkTo(target, reach, true, full);
-    // Fills the Belly with what is close, then goes home.
-    for (let tries = 0; tries < 400; tries++) {
-      let next = null, nearest = speed() * 2.2;
-      for (const j of game.junk) { if (wanted(j) && gap(j) - j.r < nearest) { nearest = gap(j) - j.r; next = j; } }
-      if (!next) break;
-      const at = game.junk.indexOf(next), had = run.collected;
-      wait(between(PERSON.looksAround) * (run.collected % 3 ? .15 : 1));
-      if (!walkTo(next, next.r + data.view3d.aimReach * .6, true, () => run.collected > had) && run.collected === had) break;
-      for (let t = 0; t < 1.5 && game.junk[at].alive; t += PERSON.dt) { const way = towards(next); step(way, Math.atan2(way.y, way.x)); }
-      if (game.time > stopAfter) break;
-    }
-    walkTo(base, squishRadius * .8, false);
+    if (!there) as('home', () => walkTo({ at: [0, 1, 0] }, data.rusty.base.squishRadius * 0.8, false));
     wait(between(PERSON.atThePad));
     shop();
   }
+  /** The load goes to the golem when it can take a good part of it, or else to the nearest pad. */
+  function unload() {
+    if ((player.hauls ?? true) && golemRoom(data, game.save) >= game.save.slots / 4) {
+      for (let t = 0; t < 2 && handOverProblem(data, game) === 'far'; t += PERSON.dt) wait(PERSON.dt);
+      const given = handOver(data, game);
+      if (given.events.length) { game = given.game; run.hauls++; wait(0.4); shop(); return; } // the buy button works anywhere
+    }
+    toPad();
+  }
+  /** A new region's own pad, as soon as it can be built. */
+  function padWork() {
+    const region = player.pads === false ? null : padToBuild(data, game);
+    if (region === null || region !== working || game.save.cubes < data.rusty.regions[region].pad.cost) return;
+    as('walking', () => walkTo(padSpot(data, region), 80, false));
+    const built = buildPad(data, game, region);
+    if (built) { game = built; run.pads.push({ region, at: game.time, paid: data.rusty.regions[region].pad.cost }); }
+  }
+
+  const factory = player.factory && factoryPlayer(data, {
+    run, wait, between, distance: gap, get: () => game, set: next => { game = next; },
+    walk: (to, near) => as('walking', () => walkTo(to, near, false) || (walkTo({ at: [0, 1, 0] }, data.rusty.base.squishRadius * 0.8, false), walkTo(to, near, false))),
+  });
+
+  while (game.time < stopAfter && !until(run, game)) {
+    if (factory?.()) continue;
+    padWork();
+    if (!game.regionLeft.some(Boolean) && !(game.save.slots > 0) && !game.save.golemUnits) { run.finished = true; break; }
+
+    let target = null, best = Infinity;
+    const left = factory ? factory.leaves() : () => false; // what the extractors can do
+    game.junk.forEach((j, i) => {
+      if (!wanted(j)) return;
+      // Mostly the nearest, but people don't measure. They finish a region before they go on.
+      const pull = gap(j) * (1 + random() * PERSON.picksAnother) + (j.region === working ? 0 : 4000) + (left(j) ? 20000 : 0);
+      if (pull < best) { best = pull; target = i; }
+    });
+    if (target === null) {
+      const before = run.bought.length;
+      if (game.save.slots > 0) { toPad(); continue; }
+      shop();
+      if (run.bought.length > before) continue;
+      // Nothing to collect and nothing to buy. Machines may still be earning, and the golem may be on its way.
+      if (factory?.works() || game.save.wind || game.save.golemUnits || game.companion.target !== null) { wait(5); continue; }
+      run.stuck = true; break;
+    }
+
+    if (game.junk[target].region !== working || !run.arrived.length) { working = game.junk[target].region; if (!run.arrived.some(one => one.region === working)) run.arrived.push({ region: working, at: game.time }); }
+    const shares = left(game.junk[target]); // nothing else to do, so it helps the extractors
+    as(gap(game.junk[target]) > 400 ? 'walking' : 'sweeping', () => walkTo(game.junk[target], 300, true, full));
+    // Sweeps up what is close, until the Backpack is full.
+    as('sweeping', () => {
+      let next = null, since = 0, stubborn = null; // stubborn: a piece that doesn't come, so the player walks up to it
+      while (!full() && game.time < stopAfter) {
+        if (next === null || !game.junk[next].alive || since > 1.5) {
+          stubborn = since > 1.5 ? next : null; next = null; since = 0; let nearest = Infinity;
+          for (const i of junkNear(data, game, game.player.at, 420)) { const j = game.junk[i]; if (wanted(j) && (shares || !left(j)) && gap(j) - j.r < nearest) { nearest = gap(j) - j.r; next = i; } }
+          if (next === null) return;
+          if (++looked % PERSON.looksEvery === 0) wait(between(PERSON.looksAround));
+        }
+        const to = game.junk[next], { range } = toolOf(data, game.save), way = towards(to), close = next !== stubborn && gap(to) - to.r < range * 0.45;
+        since += PERSON.dt;
+        step(close ? { x: 0, y: 0 } : way, Math.atan2(way.y, way.x));
+      }
+    });
+    if (full()) unload();
+  }
   run.seconds = game.time;
-  run.cleaned = total - game.junk.filter(j => j.alive).length;
-  run.total = total;
+  run.cleaned = planetFraction(game);
   run.cubes = game.save.cubes;
   run.save = game.save;
+  delete run.save.look;
   return run;
 }
 
-/** When something good happened: an upgrade or a clean region. In seconds, in order. */
-export const rewards = run => [...run.bought, ...run.regions].map(r => r.at).sort((a, b) => a - b);
+/** What junk picked up between two times was worth, in cubes a minute. */
+export function incomeBetween(run, from, to) {
+  const at = time => run.marks.reduce((a, b) => Math.abs(b.at - time) < Math.abs(a.at - time) ? b : a);
+  const a = at(from), b = at(to);
+  return b.at > a.at ? (b.worth - a.worth) * 60 / (b.at - a.at) : 0;
+}
+/** Cubes a minute just before and just after each move to a new region: [{region, before, after}]. The walk there counts as after. */
+export const incomeAtMoves = run => run.arrived.slice(1).map(({ at, region }, i) => ({ region, before: incomeBetween(run, Math.max(run.arrived[i].at, at - MOVING.before), at), after: incomeBetween(run, at, at + MOVING.after) }));
+/** Cubes a minute over the whole time in each region. */
+export const incomeByRegion = run => run.worked.map(({ seconds, worth }) => seconds ? worth * 60 / seconds : 0);
+
+/** When something good happened: an upgrade, a sell pad or a clean region. In seconds, in order. */
+export const rewards = run => [...run.bought, ...run.pads, ...run.regions].map(r => r.at).sort((a, b) => a - b);
 
 /** The longest time between two rewards that started from `from` up to `to` seconds. */
 export function longestWait(run, from, to) {

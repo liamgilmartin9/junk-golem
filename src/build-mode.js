@@ -11,7 +11,7 @@ let building=null;
 const BUILD_KEYS=['extractor','belt','compactor','windmill','remove'];
 const PROBLEMS={
   locked:'Building is not open yet',taken:'Something already stands here',closed:'This region is still closed',base:'Keep the base and its windmills clear',rock:'Something big is in the way',
-  far:'Too far away. Build near your base, or near something you built',noPile:'Needs a big pile of junk your Scoop can lift',junk:'Junk is in the way. Clear this spot first',
+  far:'Too far away. Build near your base, or near something you built',noPile:'Needs a big pile of junk your tool can lift',junk:'Junk is in the way. Clear this spot first',
   tooMany:'That is the most you can build',cubes:'Not enough cubes',headOn:'Two belts can\'t run into each other',noRoom:'No room for a belt here',
 };
 const TOOL_ICONS={
@@ -62,17 +62,17 @@ function planFor(kind,from,square,way){
   const{built}=G.save,{bySquare}=factoryNet(DATA,built),here=bySquare.get(square);
   if(kind===null)return here===undefined?null:{pieces:[],plates:[square],ok:true,text:aboutPiece(here)};
   if(kind==='remove'){
-    const gone=squarePath(DATA,from,square).filter(s=>bySquare.has(s)),back=gone.reduce((sum,s)=>sum+AUTO.pieces[built[bySquare.get(s)].kind].cost,0);
-    return{pieces:[],plates:gone.length?gone:[square],gone,ok:!gone.length,text:gone.length?'Remove '+(gone.length>1?gone.length+' pieces':AUTO.pieces[built[bySquare.get(square)]?.kind]?.name??'1 piece')+' and get '+back+' cubes back':'Tap what you want to take away. Drag to take away more'};
+    const gone=squarePath(DATA,from,square).filter(s=>bySquare.has(s)),back=gone.reduce((sum,s)=>sum+costHere(DATA,built[bySquare.get(s)].kind,s),0);
+    return{pieces:[],plates:gone.length?gone:[square],gone,ok:!gone.length,text:gone.length?'Remove '+(gone.length>1?gone.length+' pieces':AUTO.pieces[built[bySquare.get(square)]?.kind]?.name??'1 piece')+' and get '+shortNumber(back)+' cubes back':'Tap what you want to take away. Drag to take away more'};
   }
   if(kind==='belt'){
     const{pieces,cost,problem}=planBelt(DATA,G,from,square,way);
-    return{pieces,plates:pieces.map(p=>p.square),ok:!problem,problem,text:problem?PROBLEMS[problem]:pieces.length+(pieces.length===1?' belt: ':' belts: ')+cost+' cubes'};
+    return{pieces,plates:pieces.map(p=>p.square),ok:!problem,problem,text:problem?PROBLEMS[problem]:pieces.length+(pieces.length===1?' belt: ':' belts: ')+shortNumber(cost)+' cubes'};
   }
-  const problem=buildProblem(DATA,G,kind,square),{cost,uses=0}=AUTO.pieces[kind],{makes,uses:used}=powerOf(DATA,G.save);
+  const problem=buildProblem(DATA,G,kind,square),{uses=0}=AUTO.pieces[kind],{makes,uses:used}=powerOf(DATA,G.save);
   const pile=kind==='extractor'?pileAround(DATA,G,squarePlace(DATA,square)).length:0;
   return{pieces:[{kind,square,dir:way.dir}],plates:[square],reach:kind==='extractor'?square:undefined,ok:!problem,problem,
-    text:problem?PROBLEMS[problem]:used+uses>makes?'Careful: this needs '+(used+uses-makes)+' more power than you make, and trips it':cost+' cubes'+(pile?', with '+pile+' pieces in reach':uses?', uses '+uses+' power':', makes '+AUTO.pieces[kind].makes+' power')};
+    text:problem?PROBLEMS[problem]:used+uses>makes?'Careful: this needs '+(used+uses-makes)+' more power than you make, and trips it':shortNumber(costHere(DATA,kind,square))+' cubes'+(pile?', with '+pile+' pieces in reach':uses?', uses '+uses+' power':', makes '+AUTO.pieces[kind].makes+' power')};
 }
 function aboutPiece(i){
   const{kind}=G.save.built[i],{in:came,out}=itemsPerMinute(DATA,G,i),{makes}=AUTO.pieces[kind];
@@ -95,7 +95,7 @@ function buildHere(){
     G=made;
   }
   const change=G.save.cubes-before;
-  pop(at,(change>0?'+':'')+change,change>0?'#f2b632':'#f6f0e1');burst(at,'#c9b79a',8);hud();showFactoryButtons();renderTools();save();
+  pop(at,(change>0?'+':'-')+shortNumber(Math.abs(change)),change>0?'#f2b632':'#f6f0e1');burst(at,'#c9b79a',8);hud();showFactoryButtons();renderTools();save();
 }
 
 /* fingers and mouse, from src/input3d.js */
@@ -137,11 +137,11 @@ function buildUp(e){
 /* the bar at the bottom */
 let toolsShown='';
 function renderTools(){
-  const{kind}=building,{cubes}=G.save,shown=BUILD_KEYS.map(id=>(kind===id)+','+(id==='remove'||cubes>=AUTO.pieces[id].cost)).join();
+  const{kind}=building,{cubes}=G.save,here=squareAt(DATA,G.player.at),cost=id=>costHere(DATA,id,here),shown=BUILD_KEYS.map(id=>(kind===id)+','+(id==='remove'||cubes>=cost(id)+','+cost(id))).join();
   if(shown===toolsShown)return;toolsShown=shown; // a button that is replaced under a finger would miss the tap
   $('tools').innerHTML=BUILD_KEYS.map(id=>{
     const piece=AUTO.pieces[id];
-    return'<button type="button" data-tool="'+id+'" aria-pressed="'+(kind===id)+'" class="tool'+(kind===id?' on':'')+(piece&&cubes<piece.cost?' poor':'')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TOOL_ICONS[id]+'</svg>'+(piece?.name??'Remove')+'<small>'+(piece?piece.cost:'full refund')+'</small></button>';
+    return'<button type="button" data-tool="'+id+'" aria-pressed="'+(kind===id)+'" class="tool'+(kind===id?' on':'')+(piece&&cubes<cost(id)?' poor':'')+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+TOOL_ICONS[id]+'</svg>'+(piece?.name??'Remove')+'<small>'+(piece?shortNumber(cost(id)):'full refund')+'</small></button>';
   }).join('');
 }
 $('tools').addEventListener('click',e=>{const tool=e.target.closest('button')?.dataset.tool;if(tool)pickTool(tool)});

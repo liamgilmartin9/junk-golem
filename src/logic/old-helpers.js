@@ -8,11 +8,11 @@ const ORDER = ['golemTier', 'golemCarry', 'golemSpeed'];
 
 /** Turns helper bots into golem upgrades. Leaves any other save, and an impossible number of helpers, as it is. */
 export function helpersToGolem(data, d) {
-  const count = ORDER.reduce((sum, id) => sum + data.upgrades[id].costs.length, 0);
+  const count = ORDER.reduce((sum, id) => sum + data.oldrusty.format7.topLevels[id], 0);
   if (!d || typeof d !== 'object' || !Number.isInteger(d.helpers) || d.helpers < 0 || d.helpers > count) return d;
   const { helpers, ...save } = d;
   let left = helpers;
-  for (const id of ORDER) { save[id] = Math.min(left, data.upgrades[id].costs.length); left -= save[id]; }
+  for (const id of ORDER) { save[id] = Math.min(left, data.oldrusty.format7.topLevels[id]); left -= save[id]; }
   return save;
 }
 

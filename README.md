@@ -6,7 +6,7 @@ This is planet 1, **Rusty**, in 3D. The camera follows your astronaut, and Rusty
 
 ## How to play
 
-First you make your astronaut. Rusty's own people join the choices once you have restored the planet. Your Junk Golem follows you, picks up small junk by itself, and brings it home.
+First you make your astronaut. Rusty's own people join the choices once you have restored the planet. Your Junk Golem follows you, picks up junk by itself, and brings it to the nearest sell pad.
 
 | | PC | Phone |
 | --- | --- | --- |
@@ -16,50 +16,53 @@ First you make your astronaut. Rusty's own people join the choices once you have
 | Sweep up junk | Hold the left button or Space | Hold the Sweep button |
 | Take one piece | Click | Tap the Sweep button |
 | Shop | E at your base, or the Shop button | Shop button |
+| Buy the best thing on offer | Q, or the gold button | Gold button |
+| Hand a full load to your golem | G, or the button | Button that appears |
+| Build a sell pad | E on its spot, or the button | Button that appears |
 | Build | B, or the Build button | Build button |
 | Production | P, or the Production button | Production button |
 | Free the mouse, close a menu | Esc | |
 
-- Hold to sweep: junk in front of you slides in and flies into your backpack. Better Scoops sweep wider, farther and faster.
+- Hold to sweep: junk in front of you slides in and flies into your backpack. A new tool sweeps wider, farther and faster.
 - When your backpack is full, your golem crunches the load into a cube on your back. You can carry 3 cubes and one more full load.
-- Each region is made of small patches. Clear one and grass grows back. The last pieces of a patch glow.
+- Each region is made of small patches, and the junk there lies in layers. Clear the last layer and grass grows back. The last pieces of a patch glow.
 - You can also just walk into junk, or face a piece and click. The crosshair jumps to the junk you would take, and a gold ring means you can pick it up. Zoomed all the way in, you look through the astronaut's eyes and aim the crosshair yourself.
-- Walk back onto the SQUISH pad to turn junk into cubes. The Home arrow shows the way.
+- Walk onto a SQUISH pad to turn junk into cubes. Clear the first patch of a region, and you can build a sell pad there. The Home arrow shows the way to the nearest one.
+- With a full pack your golem comes over. Hand it the load, and it does the walk for you.
+- Under your cubes you see how many you make a minute. Junk in every next region is worth more.
 - Spend cubes in the Shop on upgrades. At your base, the Shop also lets you change your astronaut and restyle your golem, for free.
 - Settings, at the bottom of the Shop, has screen shake, sound volume and reduced motion. On an iPhone, switch silent mode off to hear the sounds.
 - From the third region on you can build machines that do the digging (see below).
-- Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each Scoop level opens the next one.
+- Clean all 5 regions to turn Rusty green again: Rust Flats around your base, then Tire Swamp, Scrap Canyon, Car Graveyard, and Junk Mountain on the far side. Each new tool opens the next one.
 - The small round map shows the whole planet with your base in the middle. The far side is its edge, and the small diamond is the crashed colony ship. You can see the ship over the horizon from almost everywhere.
 
 ## Upgrades
 
+Most levels make something 1.3 times as good. Every 10th level is a big jump: 3 times, with a new look. When you can afford something, a gold button offers it. In the Shop, "Buy max" buys as many levels as you can pay.
+
 Your gear (you keep it on every planet):
 
-- Scoop: 400, 3400, 9000, 42000 cubes. Sweeps wider and faster, and opens bigger junk and the next region.
-- Backpack: 11 levels, from 40 to 110000. Carry more.
-- Boots: 5 levels, from 80 to 80000. Walk faster.
-- Squisher: 11 levels, from 160 to 130000. More cubes per load.
+- Tool power, 44 levels: more junk in every bite. At level 10, 20, 30 and 40 you get a new tool (Scoop, Compactor arm, Junk blaster, Vacuum) and the next region opens.
+- Backpack, 40 levels: carry more.
+- Sell value, 31 levels: more cubes for the same junk.
+- Boots, 8 levels: walk faster.
 
 Your Junk Golem (comes along to every planet):
 
-- Golem grabber: 9000, 16000. Fetches boxes, then tires and bikes.
-- Golem belly bin: 28000, 45000. Carries 3, then 4 pieces.
-- Golem wheels: 70000, 100000. Hauls faster.
-
-Older saves had helper bots. They turn into golem upgrades worth the same cubes.
+- Golem power, 40 levels: it carries more and moves faster.
 
 Rusty only:
 
-- Windmill: 4000, 15000, 30000. Free cubes over time, and a little power for your machines.
-- Magnet Arm: 11000. Pulls nearby metal junk.
+- Windmill, 3 levels: free cubes over time, and a little power for your machines.
+- Magnet Arm: pulls nearby metal junk.
 
-Cleaning all of Rusty by hand takes about 4 to 5 hours for now, because prices are not balanced yet for the cubes your golem crunches. The goal is 6 to 8. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next Scoop.
+Cleaning a region also gives 7 small boosts on the way. Older saves are moved over: clean regions stay clean, and machines stay where they are.
 
-With a well-built factory it takes about 1.5 hours.
+Cleaning all of Rusty by hand takes about 6 to 7 hours. Junk doesn't come back, so the Shop won't sell you something that leaves too few cubes for the next tool. With a well-built factory it takes about 3.5 hours.
 
 ## Machines
 
-Scoop level 2 opens the third region, and with it the Build button. A first line that works:
+The Compactor arm opens the third region, and with it the Build button. Prices depend on the region: what is written here is times 1,000 in Tire Swamp, times 10,000 in Scrap Canyon, and more after that. A first line that works:
 
 1. **Windmill** (500 cubes) on clear ground. It makes 10 power, just enough for the two machines below.
 2. **Extractor** (1200) on a big pile. The arrow in the preview shows where the junk comes out. Rotate turns it.
@@ -67,7 +70,7 @@ Scoop level 2 opens the third region, and with it the Build button. A first line
 4. **Belt** (20 a square): drag from the extractor to the compactor.
 
 - **Placing:** on PC click, press R to turn, and right click or press Esc to go back a step. On a phone, slide your finger to see where it goes, and lift to place it. Two fingers look around and zoom. Removing anything gives all its cubes back.
-- **Numbers:** an extractor digs 8 pieces a minute, a compactor squishes 24, and a belt carries 40. So three extractors fill one compactor.
+- **Numbers:** an extractor digs 8 times a minute, a compactor squishes 24 of those loads, and a belt carries 40. So three extractors fill one compactor. In later regions every dig takes more junk.
 - **Power:** use more than you make, and everything stops. Remove a machine or add a windmill, then switch it back on with the button at the top or on the Production screen.
 - **Signs:** "Backed up" means the way ahead is full, and "Starved" means no junk comes in. The Production screen says why for every machine and belt.
 - You can build near your base, and near anything you built. Windmills make good stepping stones to far piles. Machines stand still while the game is closed.
@@ -126,9 +129,11 @@ Good to know:
 
 `index.html` is made from the files in `src/`, `data/` and `vendor/`, so don't edit it directly. Change those, then run `npm run build`. It needs only Node, nothing to install.
 
-- `data/upgrades.json`: upgrade names, costs, and what each level gives. The number of costs is the number of levels.
-- `data/junk.json`: junk types: Scoop tier, cube value, Backpack space, size, metal.
-- `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
+- `data/upgrades.json`: for each upgrade its levels, what it starts at, and its first price and how fast that grows (`grows`, one number for every 10 levels). `steps` says how much a level gives.
+- `data/tools.json`: the five tools: color, width and reach of the fan, pieces at once, bites a second, and the sound.
+- `data/cleaning.json`: patches, layers, sell pads, milestone boosts, hauling by the golem, and how many cubes you can carry.
+- `data/junk.json`: junk types: which tool they need, size, metal.
+- `data/rusty.json`: the planet: its size (`radius`), regions with their borders, colors, junk, layers, what their junk is worth, sell pads, piles and rocks, the crashed ship, and windmill spots. Places are in degrees: `away` from the base (180 is the far side) and `bearing` around it. Old saves list junk by position, so changing the map, counts, junk sizes or `layout` breaks old saves unless they are converted. A test fails if that happens. `closeness` is how tightly junk is heaped: 1 means just touching, lower means overlapping.
 - `data/oldrusty.json`: what Rusty had before it got more junk, to move old saves over. Don't change it.
 - `data/automation.json`: machines and belts: costs, rates, power, when building opens, how far you can build, and the limits.
 - `data/bots.json`: how the astronaut and the golem move, reach and work.

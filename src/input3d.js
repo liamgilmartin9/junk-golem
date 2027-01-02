@@ -57,15 +57,16 @@ function showControls(){
   const touch=document.body.classList.contains('touch');
   $('introControls').textContent=touch?'Left side of the screen: move. Right side: look around. Pinch to zoom. Hold Sweep to pull in junk.':'Move with W A S D look around with the mouse, and zoom with the wheel. Hold the left button or Space to sweep up junk.';
   $('hint').textContent=touch?'Hold Sweep to pull in junk, or tap it for one piece. Pinch: zoom.'
-    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: Shop, at your base. Esc: free the mouse.'
+    :captured?'W A S D: move. Hold left click or Space: sweep. Click: one piece. Wheel: zoom. E: Shop, at your base. G: load to golem. Q: quick buy. Esc: free the mouse.'
     :dragToLook()?'Drag to look. W A S D: move. Hold left click or Space: sweep. Wheel: zoom. E: Shop, at your base.'
     :'Click the game to look around with the mouse. W A S D: move. Hold Space: sweep. Wheel: zoom.';
 }
 function usingTouch(on){if(document.body.classList.contains('touch')!==on){document.body.classList.toggle('touch',on);showControls()}}
 
-/* E: use what is nearby. For now that is the Shop, at the base. */
+/* E: use what is nearby. That is the spot for a new sell pad, or the Shop at the base. */
 function interact(){
   if($('shop').classList.contains('on'))$('closeShop').onclick();
+  else if(buildPadHere());
   else if(!menuOpen()&&nearBase(DATA,G))$('shopBtn').onclick();
 }
 
@@ -159,6 +160,8 @@ function startInput3d(){
     if(e.target.tagName==='TEXTAREA'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     const key=e.key.toLowerCase();
     if(key==='e')interact();
+    if(key==='q')buyOffered();
+    if(key==='g')giveToGolem();
     if(key==='b'){if(building)closeBuild();else openBuild()}
     if(key==='p'&&unlocked()){if($('production').classList.contains('on'))closeProduction();else if(!menuOpen())openProduction()}
     if(building&&!menuOpen()){

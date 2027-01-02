@@ -1,4 +1,5 @@
 import { factoryNet } from './factory-net.js';
+import { bootSpeed } from './ladder.js';
 import { RADIANS, distanceBetween, isNear, localSpot, moveFrame, nearnessOf } from './planet.js';
 import { regionAt, regionOpen } from './regions.js';
 
@@ -41,7 +42,7 @@ function aroundMachines(data, { save: { built } }, frame, bodyRadius) {
 
 /** Step: moves and turns the player, and notices a new or a closed region. */
 export function drivePlayer(data, game, { move, dt }) {
-  const { bodyRadius, turnSpeed } = data.bots.player, speed = data.upgrades.wheels.speed[game.save.wheels];
+  const { bodyRadius, turnSpeed } = data.bots.player, speed = bootSpeed(data, game.save);
   const events = [];
   let { player, region } = game;
   if (move.x || move.y) {

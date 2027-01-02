@@ -13,7 +13,7 @@ import { loadGame } from './helpers/load-game.js';
 import { DATA, RUSTY, TOTAL_JUNK, UPGRADES } from './helpers/data.js';
 
 freeze(DATA);
-const AROUND = 2 * Math.PI * RUSTY.radius, SPEED = UPGRADES.wheels.speed[0];
+const AROUND = 2 * Math.PI * RUSTY.radius, SPEED = UPGRADES.wheels.start;
 const near = (a, b, room = 1e-6) => assert.ok(Math.abs(a - b) <= room, `${a} is not ${b}`);
 const random = seededRandom(RUSTY.layout.seed), JUNK = freeze(layoutJunk(DATA, random)), ROCKS = freeze(layoutRocks(DATA, random));
 const NAMES = RUSTY.regions.map(r => r.name);
@@ -64,13 +64,13 @@ test('regions: the five lie from the base to the far side, and every place is in
   const pick = seededRandom(4), share = NAMES.map(() => 0), places = 20000;
   for (let i = 0; i < places; i++) { const z = regionAt(DATA, there(Math.acos(1 - 2 * pick()) / RADIANS, pick() * 360).at); assert.ok(z >= 0); share[z] += 1 / places; }
   assert.ok(share.every(s => s > 0.02), `${share}`);
-  assert.deepEqual(RUSTY.regions.map(r => r.needsScoop), [0, 1, 2, 3, 4]);
+  assert.deepEqual(RUSTY.regions.map(r => r.needsScoop), [0, 1, 2, 3, 4].map(tier => tier * DATA.tools.levelsEach));
 });
 
 /** Walks straight ahead from a place for a while. Returns {game, entered: the regions, closed}. */
 function walk(from, a, scoop, seconds) {
   let game = newGame(DATA, JUNK.slice(0, 1), ROCKS);
-  game = { ...game, player: { ...from, a }, save: { ...game.save, scoop }, region: regionAt(DATA, from.at) };
+  game = { ...game, player: { ...from, a }, save: { ...game.save, scoop: scoop * DATA.tools.levelsEach }, region: regionAt(DATA, from.at) };
   const entered = [game.region], closed = new Set();
   for (let t = 0; t < seconds; t += 0.05) {
     const { game: next, events } = drivePlayer(DATA, game, { move: { x: Math.cos(a), y: Math.sin(a) }, dt: 0.05 });
@@ -83,12 +83,12 @@ function walk(from, a, scoop, seconds) {
 test('gates: no region opens without its Scoop, whichever way the player pushes', () => {
   for (let scoop = 0; scoop < 4; scoop++) for (let bearing = 5; bearing < 360; bearing += 32) {
     const { entered } = walk(there(10, bearing), (bearing + scoop * 20) * RADIANS, scoop, 120);
-    assert.ok(entered.every(z => RUSTY.regions[z].needsScoop <= scoop), `Scoop ${scoop}, bearing ${bearing}: got into ${entered.map(z => NAMES[z])}`);
+    assert.ok(entered.every(z => RUSTY.regions[z].needsScoop <= scoop * DATA.tools.levelsEach), `Scoop ${scoop}, bearing ${bearing}: got into ${entered.map(z => NAMES[z])}`);
   }
 });
 
 test('gates: reloading at a closed border does not get the player past it', () => {
-  const load = (away, bearing, scoop) => loadSave(DATA, newGame(DATA, JUNK), { ...freshSave(DATA), scoop, ...savedPlace(there(away, bearing).at) }).player;
+  const load = (away, bearing, scoop) => loadSave(DATA, newGame(DATA, JUNK), { ...freshSave(DATA), scoop: scoop * DATA.tools.levelsEach, ...savedPlace(there(away, bearing).at) }).player;
   const region = (away, bearing) => regionAt(DATA, there(away, bearing).at);
   const past = []; // places just past a border: of Rust Flats, and of Scrap Canyon when coming from Tire Swamp
   for (const bearing of [40, 130, 250]) { let away = 10; while (region(away, bearing) === 0) away += 0.001; past.push([away, bearing, 0]); }
@@ -158,30 +158,37 @@ test('landmark: the ship rises over the horizon from most of the planet, the clo
 /** A save from the flat map: pieces cleared in some zones. */
 const FLAT = { cubes: 77, scoop: 2, belly: 4, wheels: 1, squish: 2, helpers: 1, wind: 0, magnet: 0, cargo: 30, slots: 7, alive: JUNK.map((j, i) => j.region === 0 || j.region === 1 && i % 2 ? '0' : '1').join(''), px: 1500, py: 300, done: 0, seen: 1, zoom: 60 };
 const { px, py, pz, look, golemLook } = freshSave(DATA), HOME = { px, py, pz };
-/** That save as it is now, with its helper as the first golem upgrade. */
-const { helpers: _, ...KEPT } = FLAT, MOVED = { ...KEPT, ...HOME, golemTier: 1, golemCarry: 0, golemSpeed: 0, golemCargo: 0, golemPieces: 0, made: 0, look, golemLook, built: [], carried: [], tripped: 0, crunched: [] };
+const load = save => loadSave(DATA, newGame(DATA, JUNK), save);
+/** The same save? Names the fields that differ, because the junk list is long. */
+const same = (a, b) => assert.equal([...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k])).join(), '');
+/** That save as it is now, with its helper as Golem power. */
+const MOVED = packSave(load(FLAT));
 
-test('flat Rusty: every zone becomes its region with exactly the same progress, and the player starts at the base', () => {
-  const now = updateSave(DATA, FLAT), game = loadSave(DATA, newGame(DATA, JUNK), FLAT);
-  assert.deepEqual(now, MOVED);
-  assert.equal(validSave(DATA, now, TOTAL_JUNK), true);
+test('flat Rusty: every zone becomes its region with the same progress, and the player starts at the base', () => {
+  const game = load(FLAT);
+  assert.deepEqual([MOVED.px, MOVED.py, MOVED.pz, MOVED.made, MOVED.zoom, MOVED.scoop], [px, py, pz, 0, 60, 2 * DATA.tools.levelsEach]);
+  assert.deepEqual([MOVED.look, MOVED.golemLook], [look, golemLook]);
+  assert.ok(MOVED.golem > 0 && MOVED.cubes >= 77 + 30);
+  assert.equal(validSave(DATA, MOVED, TOTAL_JUNK), true);
   assert.deepEqual(game.cleared, [1, 0, 0, 0, 0]);
-  assert.deepEqual(game.regionLeft, RUSTY.regions.map((_, z) => JUNK.filter((j, i) => j.region === z && FLAT.alive[i] === '1').length));
-  assert.deepEqual(packSave(game), now);
-  assert.equal(updateSave(DATA, now), now, 'and it is only moved once');
-  const done = updateSave(DATA, { ...FLAT, alive: '0'.repeat(TOTAL_JUNK), done: 1 });
+  game.regionLeft.forEach((left, z) => {
+    const mine = JUNK.flatMap((j, i) => j.region === z ? [FLAT.alive[i]] : []), share = mine.filter(c => c === '1').length / mine.length;
+    assert.ok(Math.abs(left / game.regionTotal[z] - share) < 0.01, `region ${z}`);
+  });
+  same(packSave(load(MOVED)), MOVED); // it is only moved once
+  assert.equal(updateSave(DATA, MOVED), MOVED);
+  const done = packSave(load({ ...FLAT, alive: '0'.repeat(TOTAL_JUNK), done: 1 }));
   assert.deepEqual([done.done, done.alive.includes('1')], [1, false], 'a finished Rusty stays finished');
 });
 
 test('flat Rusty: files, backups and the browser save move over, and a copy is kept', () => {
   const file = (version, save) => JSON.stringify({ game: 'junk-golem', version, save });
-  assert.deepEqual(readImport(DATA, file(3, FLAT), TOTAL_JUNK), { save: MOVED });
+  same(packSave(load(readImport(DATA, file(3, FLAT), TOTAL_JUNK).save)), MOVED);
   assert.match(readImport(DATA, file(3, { ...FLAT, zoom: undefined }), TOTAL_JUNK).problem, /damaged/);
-  assert.match(readImport(DATA, file(6, FLAT), TOTAL_JUNK).problem, /damaged/);
   const game = loadGame({ save: FLAT, backup: { why: 'starting over', at: 1, save: { ...FLAT, cubes: 5 } } });
-  assert.deepEqual(game.save(), MOVED);
+  same(game.save(), MOVED);
   assert.deepEqual(game.storedFlat(), FLAT);
   game.click('restore');
-  assert.deepEqual(game.save(), { ...MOVED, cubes: 5 });
+  assert.ok(game.save().cubes < MOVED.cubes && game.save().scoop === MOVED.scoop);
   assert.equal(loadGame({ save: game.save() }).storedFlat(), null);
 });

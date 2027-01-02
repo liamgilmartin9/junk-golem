@@ -10,7 +10,8 @@ function setClass(id,name,on){if($(id).classList.contains(name)!==Boolean(on))$(
 function inTheWay(player,distance){
   const nearness=nearnessOf(DATA,distance+120),round=[];
   const add=(at,r,height)=>{const {x,y}=localSpot(DATA,player,at);round.push({x,y,r,height:height-(x*x+y*y)/(2*RUSTY.radius)})};
-  for(const j of G.junk)if(j.alive&&isNear(j.at,player.at,nearness))add(j.at,j.r,VIEW.junkHeight[j.type]);
+  for(const i of junkNear(DATA,G,player.at,distance+120)){const j=G.junk[i];add(j.at,j.r,VIEW.junkHeight[j.type])}
+  for(const pad of workingPads(DATA,G.save))if(pad.region>=0&&isNear(pad.at,player.at,nearness)){const {x,y}=localSpot(DATA,player,placeFrom(DATA,padSpot(DATA,pad.region),4-pad.radius,0));round.push({x,y,r:9,height:120})}
   const{places}=factoryNet(DATA,G.save.built);G.save.built.forEach(({kind},i)=>{if(kind!=='belt'&&isNear(places[i],player.at,nearness))add(places[i],24,80)});
   for(const r of rocks)if(isNear(r.at,player.at,nearnessOf(DATA,distance+r.r)))add(r.at,r.r,r.height);
   for(const r of ridges)if(isNear(r.at,player.at,nearness)&&ridgeStands(r))add(r.at,50*r.size,r.height*.8);
@@ -49,11 +50,12 @@ function draw3d(dt){
   drawPlayer(dt);drawGolem(dt);drawShip(p);
 
   junk.forEach((j,i)=>{if(j!==view.shownJunk[i])placeJunk(j,i)});
-  drawBlades();drawFactory(dt);drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
+  drawBlades();drawFactory(dt);drawPads();drawCleaning(dt);fillAllNear(p,cam.at.y);drawFlying(dt);drawBuild(dt);
 
   // sparkles hop up and fall back down
-  const bits=view.bits;bits.count=Math.min(parts.length,bits.instanceMatrix.count);
+  const bits=view.bits;bits.count=Math.min(parts.length,120);
   for(let i=0;i<bits.count;i++){const q=parts[i];bits.setMatrixAt(i,onGround(frameAt(placeFrom(DATA,q.frame,q.x,q.y)),4+110*Math.max(0,q.life)*Math.max(0,1.1-q.life),q.life*9,q.s*.7));bits.setColorAt(i,bitColor.set(q.c))}
+  bits.count=drawSuction(bits,bits.count);drawUnlock();
   if(bits.count){bits.instanceMatrix.needsUpdate=true;bits.instanceColor.needsUpdate=true}
 
   view.rain.visible=rain>0;
@@ -104,7 +106,7 @@ function placeAim(i,dt){
   $('aimAt').style.transform='translate('+across.toFixed(1)+'px,'+(-side(aimShown.y)*view.height).toFixed(1)+'px)';
 }
 
-const PROBLEM={scoopTooSmall:'Too big, upgrade Scoop',bellyFull:'Backpack full'};
+const PROBLEM={scoopTooSmall:'Too big for this tool',bellyFull:'Backpack full'};
 function drawHud3d(dt){
   const i=collectTarget(),problem=i===null?null:whyNot(DATA,G.save,G.junk[i].type);
   setClass('aimAt','away',sweeping&&!problem);setClass('aim','ok',i!==null&&!problem);setClass('aim','no',problem);
@@ -112,10 +114,12 @@ function drawHud3d(dt){
   blockedFor=Math.max(0,blockedFor-dt);
   setText('aimText',problem?PROBLEM[problem]:blockedFor&&i===null?PROBLEM.scoopTooSmall:'');
 
-  const turn=turnToHome(DATA,G,look.yaw);
+  // The arrow shows the way to the nearest pad, or to the spot for a new one when there are cubes for it.
+  const z=padToBuild(DATA,G),spotFor=z!==null&&canCarry(DATA,G.save)&&G.save.cubes>=REGIONS[z].pad.cost&&!atPadSpot(DATA,G,z),turn=spotFor?turnTowards(DATA,G,padSpot(DATA,z).at,look.yaw):turnToHome(DATA,G,look.yaw);
+  if(turn!==null)setText('homeText',spotFor?'Build pad':nearestPad(DATA,G.save,G.player.at).region<0?'Home':'Sell pad');
   setClass('home','on',turn!==null);
   if(turn!==null)$('homeArrow').style.transform='rotate('+turn.toFixed(3)+'rad)';
-  setClass('useText','on',nearBase(DATA,G)&&!menuOpen()&&!document.body.classList.contains('touch'));
+  setClass('useText','on',nearBase(DATA,G)&&padHere()===null&&!menuOpen()&&!document.body.classList.contains('touch'));
 
   const s=$('stick').style,m=stick?stick.move:{x:0,y:0};
   s.left=stick?stick.ox+'px':'';s.top=stick?stick.oy+'px':'';

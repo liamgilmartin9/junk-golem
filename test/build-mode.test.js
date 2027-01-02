@@ -6,13 +6,13 @@ import { frameTowards, localSpot, placeFrom, savedPlace, BASE_FRAME } from '../s
 import { AUTOMATION, DATA, RUSTY, VIEW } from './helpers/data.js';
 import { loadGame, makeSave } from './helpers/load-game.js';
 
-const { pieces } = AUTOMATION;
+const { pieces } = AUTOMATION, NEED = RUSTY.regions[AUTOMATION.unlockRegion].needsScoop;
 const PILE = frameTowards(DATA, BASE_FRAME, RUSTY.regions[0].piles[4]), M = squareAt(DATA, PILE.at);
 const step = (square, dir, times = 1) => { for (let i = 0; i < times; i++) square = nextSquare(DATA, square, dir); return square; };
 /** A player next to a big pile, with enough for a factory. The junk right where the machines go is gone. */
 function atPile({ touch = false, run = 1.5, ...changes } = {}) {
   const back = localSpot(DATA, PILE, BASE_FRAME.at), d = Math.hypot(back.x, back.y);
-  const game = loadGame({ touch, save: makeSave({ scoop: AUTOMATION.unlockRegion, belly: 11, cubes: 50000, ...savedPlace(placeFrom(DATA, PILE, back.x / d * 170, back.y / d * 170)), ...changes }) });
+  const game = loadGame({ touch, save: makeSave({ scoop: NEED, belly: 11, cubes: 50000, ...savedPlace(placeFrom(DATA, PILE, back.x / d * 170, back.y / d * 170)), ...changes }) });
   game.run(0.5);
   if (run) { game.click('buildBtn'); game.run(run); }
   return game;
@@ -46,14 +46,14 @@ function buildLine(game, mouse) {
 }
 
 test('Build and Production appear when the third region opens, and the Shop says so', () => {
-  const game = loadGame({ save: makeSave({ scoop: AUTOMATION.unlockRegion - 1, cubes: 1e5 }) });
+  const game = loadGame({ save: makeSave({ scoop: NEED - 1, cubes: 1e9 }) });
   game.run(1);
   assert.deepEqual([game.has('buildBtn', 'hidden'), game.has('productionBtn', 'hidden')], [true, true]);
   game.click('buildBtn'); game.key('b', true); game.key('p', true);
   assert.deepEqual([game.see().building, game.isOpen('production')], [null, false], 'the keys do nothing yet');
   game.buy('scoop');
   assert.deepEqual([game.has('buildBtn', 'hidden'), game.has('productionBtn', 'hidden')], [false, false]);
-  assert.match(game.text('toast'), /build machines now/);
+  assert.match(game.text('unlockOpens'), /Scrap Canyon is open now! And you can build machines/);
 });
 
 test('with the mouse: a whole line is placed by pointing, and cubes come in', () => {

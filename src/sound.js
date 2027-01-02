@@ -48,13 +48,30 @@ function crunchSound(){for(let i=0;i<4;i++)puff(1400-i*260,{wait:i*.055,lasts:.0
 function patchSound(loud=1){[0,4,7,12].forEach((step,i)=>note(587*2**(step/12),{wait:i*.07,lasts:.5,loud:.16*loud,shape:'sine'}));puff(5200,{wait:.1,lasts:.5,loud:.05*loud})}
 function regionSound(){[0,4,7,12,16,19,24].forEach((step,i)=>note(392*2**(step/12),{wait:i*.11,lasts:.8,loud:.18}))}
 function sellSound(){puff(500,{lasts:.18,loud:.5});note(120,{to:60,lasts:.2,loud:.4});[0,5,9].forEach((step,i)=>note(988*2**(step/12),{wait:.12+i*.06,lasts:.22,loud:.11}))}
-/* a soft rush of air while sweeping */
+/* a new tool: a rush of air up, a fanfare, and the tool's own hum */
+function toolSound(tier){
+  const {note:hum,shape}=TOOLS[tier].hum;
+  puff(400,{lasts:.4,loud:.3});note(180,{to:720,lasts:.35,loud:.16,shape:'sawtooth'});
+  [0,4,7,12,16].forEach((step,i)=>note(523*2**(step/12),{wait:.32+i*.09,lasts:.7,loud:.17}));
+  if(hum)note(hum,{to:hum*1.5,wait:.3,lasts:1.1,loud:.14,shape});
+}
+function buySound(){note(660,{to:990,lasts:.12,loud:.14});note(1320,{wait:.07,lasts:.14,loud:.07,shape:'sine'})}
+function bigSound(){[0,7,12].forEach((step,i)=>note(523*2**(step/12),{wait:i*.08,lasts:.4,loud:.16}))}
+function milestoneSound(){[0,5,9,12].forEach((step,i)=>note(659*2**(step/12),{wait:i*.06,lasts:.35,loud:.13,shape:'sine'}))}
+function padSound(){for(let i=0;i<3;i++)puff(700-i*120,{wait:i*.12,lasts:.1,loud:.5,sharp:2});note(140,{to:280,wait:.36,lasts:.3,loud:.35});note(988,{wait:.5,lasts:.3,loud:.1})}
+function handOverSound(){note(330,{to:220,lasts:.14,loud:.25,shape:'square'});note(440,{to:660,wait:.14,lasts:.14,loud:.12,shape:'square'});puff(600,{lasts:.12,loud:.4})}
+function layerSound(){note(196,{to:262,lasts:.22,loud:.16});puff(380,{lasts:.28,loud:.25})}
+/* the hum of the tool in hand, with a soft rush of air, while sweeping */
 function sweepSound(on){
   if(on&&!canSound()||!speaker)return;
   const {context,out,hiss}=speaker;
   if(on&&!speaker.sweep){
     const s=context.createBufferSource(),f=context.createBiquadFilter(),g=context.createGain();
-    s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=480+130*G.save.scoop;f.Q.value=.8;g.gain.value=0;g.gain.setTargetAtTime(.13,context.currentTime,.06);
-    s.connect(f);f.connect(g);g.connect(out);s.start();speaker.sweep={s,g};
-  }else if(!on&&speaker.sweep){const {s,g}=speaker.sweep;speaker.sweep=null;g.gain.setTargetAtTime(0,context.currentTime,.05);s.stop(context.currentTime+.4)}
+    const {note:hum,pitch,shape}=TOOLS[toolNow()].hum;
+    s.buffer=hiss;s.loop=true;f.type='bandpass';f.frequency.value=pitch;f.Q.value=.8;g.gain.value=0;g.gain.setTargetAtTime(.13,context.currentTime,.06);
+    s.connect(f);f.connect(g);g.connect(out);s.start();
+    // Every tool but bare hands hums at its own pitch.
+    let o=null;if(hum){const low=context.createGain();o=context.createOscillator();o.type=shape;o.frequency.value=hum;low.gain.value=.16;o.connect(low);low.connect(g);o.start()}
+    speaker.sweep={s,g,o};
+  }else if(!on&&speaker.sweep){const {s,g,o}=speaker.sweep;speaker.sweep=null;o?.stop(context.currentTime+.4);g.gain.setTargetAtTime(0,context.currentTime,.05);s.stop(context.currentTime+.4)}
 }

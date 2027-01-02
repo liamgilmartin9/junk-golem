@@ -1,4 +1,5 @@
 import { nextSquare, squarePlace } from './build-grid.js';
+import { regionAt } from './regions.js';
 
 /* What the player has built, and how it hangs together. `save.built` is a list of {kind, square, dir}:
      kind: 'extractor', 'belt', 'compactor' or 'windmill', as in data/automation.json
@@ -46,8 +47,15 @@ export function beltRuns(data, built) {
   return runs;
 }
 
-/** What everything that was built cost. Removing it gives exactly that back. */
-export const builtWorth = (data, built = []) => built.reduce((sum, { kind }) => sum + data.automation.pieces[kind].cost, 0);
+/** What a piece costs on this square. Machines for later regions are bigger and dearer. It depends only on the place, so removing one always gives back just what it cost. */
+export const costHere = (data, kind, square) => data.automation.pieces[kind].cost * data.automation.priceByRegion[regionAt(data, squarePlace(data, square))];
+
+const worths = new WeakMap();
+/** What everything that was built cost. */
+export function builtWorth(data, built = []) {
+  if (!worths.has(built)) worths.set(built, built.reduce((sum, { kind, square }) => sum + costHere(data, kind, square), 0));
+  return worths.get(built);
+}
 
 /** The power grid: {makes, uses}. Every windmill makes power, also those from the Shop, and every machine uses it, whether it has work or not. */
 export function powerOf(data, save) {

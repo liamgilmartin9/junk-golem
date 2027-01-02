@@ -6,6 +6,8 @@
   "rainSeconds": 7,
   "winMessageDelaySeconds": 2.5,
   "autosaveSeconds": 2,
+  "unlock": { "seconds": 4.2, "turnsPerSecond": 0.45, "growSeconds": 0.45 },
+  "rise": { "seconds": 0.5, "lowest": 0.5, "smallest": 0.6 },
   "settings": { "shake": 1, "volume": 0.7 },
   "shake": { "pickup": 14, "crunch": 75, "patch": 95, "most": 130, "stiffness": 420, "damping": 24 },
   "pickup": { "flySeconds": 0.32, "stretch": 0.45, "packBounce": 0.28, "dust": 4 },

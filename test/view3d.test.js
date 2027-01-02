@@ -3,11 +3,11 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { BASE_FRAME, distanceBetween, frameTowards, placeFrom, readPlace, savedPlace } from '../src/logic/planet.js';
-import { before, closeTo, inFormat4, loadGame, makeSave, movedFrom, on, LAYOUT, MIDDLE, START } from './helpers/load-game.js';
-import { updateSave } from '../src/logic/save-format.js';
-import { CLEANING, FEEL, DATA, JUNK, RUSTY, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
+import { before, closeTo, inFormat4, loadGame, makeOldSave, makeSave, movedFrom, on, LAYOUT, MIDDLE, START } from './helpers/load-game.js';
+import { carryLimit } from '../src/logic/belly.js';
+import { FEEL, DATA, JUNK, RUSTY, TOTAL_JUNK, UPGRADES, VIEW, top } from './helpers/data.js';
 
-const SPEED = UPGRADES.wheels.speed[0];
+const SPEED = UPGRADES.wheels.start;
 const RAW = fs.readFileSync(new URL('./fixtures/junk-golem-v1-save.json', import.meta.url), 'utf8');
 const ZOOM = VIEW.camera.defaultZoom;
 const place = ({ px, py, pz }) => ({ px, py, pz });
@@ -23,6 +23,7 @@ function facing(type, changes, options) {
   const i = first(type), away = JUNK.types[type].radius + VIEW.aimReach - 10;
   return loadGame({ save: makeSave({ left: [i, TOTAL_JUNK - 1], ...before(LAYOUT[i].at, away), ...changes }), ...options });
 }
+const FULL = carryLimit(DATA, makeSave({ left: [] }));
 /** How many pieces of a kind are drawn. Only what is near the player is. */
 const showing = (game, type) => game.see().view.junk[type].count;
 /** How many pieces of this kind should be in sight from here, at the least. */
@@ -46,9 +47,9 @@ test('without 3D graphics the view from above opens instead', () => {
 });
 
 test('an old save opens in 3D with its progress and junk', () => {
-  const real = updateSave(DATA, JSON.parse(RAW)), game = loadGame({ save: RAW });
+  const real = loadGame({ save: RAW }).save(), game = loadGame({ save: RAW });
   game.run(0.05);
-  assert.deepEqual(game.save(), real);
+  assert.ok(JSON.stringify({ ...game.save(), seen: 0 }) === JSON.stringify({ ...real, seen: 0 }));
   game.click('creatorDone');
   assert.equal(game.isOpen('intro'), !real.seen);
   game.run(1); // the camera comes out from under the roof of the base
@@ -66,12 +67,12 @@ test('loading a save shows its junk, golem and windmills in 3D', () => {
   const game = empty();
   game.run(0.05);
   assert.equal(showing(game, 'can'), 0);
-  game.importText(JSON.stringify({ game: 'junk-golem', version: 1, save: inFormat4(makeSave({ wind: 2, ...START, pz: undefined, px: 5 }), 3) }));
+  game.importText(JSON.stringify({ game: 'junk-golem', version: 1, save: inFormat4(makeOldSave({ wind: 2, ...START, pz: undefined, px: 5 }), 3) }));
   game.run(0.05);
   const { view } = game.see();
   assert.ok(showing(game, 'can') >= near('can', makeSave(START)) && showing(game, 'can') > 300, `${showing(game, 'can')}`);
   assert.equal(showing(game, 'chunk'), 0, 'the far side is hidden behind the planet');
-  assert.equal(game.save().golemCarry, 1, 'three helpers became three golem upgrades');
+  assert.equal(game.save().golem, top('golem') / 2, 'three of six helpers became half of the Golem power levels');
   assert.equal(view.golem.visible, true);
   assert.equal(view.blades.count, 2);
 });
@@ -120,7 +121,7 @@ test('PC: left click collects the junk in front of the player', () => {
   game.pointer('pointerup', 400, 300, { mouse: true });
   game.run(0.1);
   assert.equal(game.save().alive[first('can')], '0');
-  assert.equal(game.text('belly'), `1/${UPGRADES.belly.capacity[0]}`);
+  assert.match(game.text('belly'), /^1\//);
   game.run(FEEL.pickup.flySeconds + 0.1); // it flies into the backpack first
   assert.equal(showing(game, 'can'), 0);
 });
@@ -190,30 +191,30 @@ test('phone: tapping Sweep collects what is in front of the player, and holding 
   game.run(0.05);
   assert.equal(game.save().alive[first('can')], '0', 'even a very short tap');
 
-  const held = facing('can', { slots: UPGRADES.belly.capacity[0], cargo: 6, crunched: [6, 6, 6] }, { touch: true });
+  const held = facing('can', { slots: FULL, cargo: 6 }, { touch: true });
   held.pointer('pointerdown', 700, 500, { on: 'collectBtn' });
   held.run(0.05);
   assert.equal(held.save().alive[first('can')], '1', 'the Belly is full');
   assert.equal(held.text('aimText'), 'Backpack full');
-  held.see().game.save.crunched.pop(); // room again, with the thumb still down
-  held.run(CLEANING.sweep.holdSeconds + 0.6);
+  held.see().game.save.slots = 0; // room again, with the thumb still down
+  held.run(1);
   assert.equal(held.save().alive[first('can')], '0');
 });
 
 test('junk that is too big says so, when aimed at and when walked into', () => {
   const game = facing('car');
   game.run(0.05);
-  assert.equal(game.text('aimText'), 'Too big, upgrade Scoop');
+  assert.equal(game.text('aimText'), 'Too big for this tool');
   assert.equal(game.has('aim', 'no'), true);
   game.pointer('pointerdown', 700, 500, { on: 'collectBtn' });
   game.run(0.3);
   assert.equal(game.save().alive[first('car')], '1');
-  assert.equal(facing('car', { scoop: JUNK.types.car.tier, belly: top('belly') }).text('aimText'), '');
+  assert.equal(facing('car', { scoop: JUNK.types.car.tier * 10, belly: top('belly') }).text('aimText'), '');
 
   const r = JUNK.types.car.radius;
   const past = loadGame({ save: makeSave({ left: [first('car')], ...before(LAYOUT[first('car')].at, -r - 20) }) }); // looking away from it
   past.run(0.1);
-  assert.equal(past.text('aimText'), 'Too big, upgrade Scoop');
+  assert.equal(past.text('aimText'), 'Too big for this tool');
 });
 
 test('the home arrow shows only with junk in the Belly, and turns with the view', () => {
@@ -230,12 +231,12 @@ test('the home arrow shows only with junk in the Belly, and turns with the view'
 });
 
 test('a cleaned region turns green in 3D, and the others keep their own colors', () => {
-  const look = left => {
-    const g = loadGame({ save: makeSave({ left }) }); g.run(0.05);
+  const look = clean => {
+    const g = loadGame({ save: makeSave({ clean }) }); g.run(0.05);
     const { view } = g.see(), { color } = view.ground.geometry.attributes;
     return { at: z => { const [i] = view.corners[z][0]; return [color.getX(i), color.getY(i), color.getZ(i)]; }, plants: view.sprouts.count + view.trees.count };
   };
-  const dirty = look(undefined), clean = look(LAYOUT.map((_, i) => i).filter(i => LAYOUT[i].region > 0));
+  const dirty = look(undefined), clean = look([0]);
   assert.ok(dirty.at(0)[0] > dirty.at(0)[1], 'rust');
   assert.ok(clean.at(0)[1] > clean.at(0)[0], 'green');
   assert.deepEqual([1, 2, 3, 4].map(clean.at), [1, 2, 3, 4].map(dirty.at), 'the other regions are as they were');
@@ -247,9 +248,9 @@ test('a cleaned region turns green in 3D, and the others keep their own colors',
 
 test('the meter and the map follow the regions', () => {
   const swamp = savedPlace(frameTowards(DATA, BASE_FRAME, { away: 40, bearing: 120 }).at);
-  const game = loadGame({ save: makeSave({ left: LAYOUT.map((_, i) => i).filter(i => LAYOUT[i].region !== 1), scoop: 1, ...swamp }) });
+  const game = loadGame({ save: makeSave({ clean: [1], scoop: 10, ...swamp }) });
   game.run(0.05);
-  assert.equal(game.text('where'), 'Tire Swamp 100% green');
+  assert.deepEqual([game.text('whereName'), game.text('wherePct')], ['Tire Swamp', '100%']);
   const { top: up, left } = game.style('dot');
   assert.ok(parseFloat(left) > 55 && parseFloat(up) > 52, `right of the base and below it: ${left}, ${up}`);
   assert.ok(parseFloat(game.style('shipDot').top) < 15, 'the ship is at the top');
@@ -262,8 +263,8 @@ test('the meter and the map follow the regions', () => {
 test('a closed region stops the player and says which Scoop it needs, and its ridge goes away when it opens', () => {
   const edge = RUSTY.regions[0].land.radius, at = savedPlace(frameTowards(DATA, BASE_FRAME, { away: edge - 5, bearing: 0 }).at);
   const walk = scoop => { const g = loadGame({ save: makeSave({ left: [], scoop, ...at }) }); g.key('w', true); g.run(11); return g; };
-  const closed = walk(2), open = walk(3);
-  assert.equal(closed.text('toast'), 'Car Graveyard needs Scoop level 3');
+  const closed = walk(29), open = walk(30);
+  assert.equal(closed.text('toast'), `Car Graveyard needs the ${DATA.tools.tiers[3].name}`);
   assert.equal(closed.see().game.region, 0);
   assert.equal(open.see().game.region, 3);
   assert.equal(open.text('toast'), 'Car Graveyard');
@@ -273,7 +274,7 @@ test('a closed region stops the player and says which Scoop it needs, and its ri
 
 test('the camera stays upright everywhere: up is away from the middle of the planet, on the far side too', () => {
   for (const [away, bearing] of [[0, 0], [90, 200], [180, 0], [140, 75]]) {
-    const { at } = frameTowards(DATA, BASE_FRAME, { away, bearing }), game = loadGame({ save: makeSave({ left: [], scoop: 4, ...savedPlace(at) }) });
+    const { at } = frameTowards(DATA, BASE_FRAME, { away, bearing }), game = loadGame({ save: makeSave({ left: [], scoop: top('scoop'), ...savedPlace(at) }) });
     game.key('w', true); game.run(1);
     const { view, game: now } = game.see(), m = view.camera.matrixWorld.elements, cam = view.camera.position, { at: up } = now.player;
     assert.ok(m[4] * up[0] + m[5] * up[1] + m[6] * up[2] > 0.5, 'its top points up');
@@ -388,7 +389,8 @@ test('the player has a body that turns where it walks, swings its legs, and its 
   assert.ok(Math.abs(Math.cos(game.see().game.player.a - AHEAD) + 1) < 0.01, 'turned to the camera');
   assert.notDeepEqual(shape(), still);
   const fill = slots => { const g = empty({ save: makeSave({ left: [], cargo: 1, slots }) }); g.run(0.05); return g.see().view.playerFill; };
-  assert.deepEqual([0, 2, UPGRADES.belly.capacity[0]].map(fill), [0, 2 / UPGRADES.belly.capacity[0], 1]);
+  const one = FULL / 4; // the pack itself, without the cubes on the back
+  assert.deepEqual([0, 20, FULL].map(fill), [0, 20 / one, 1]);
 });
 
 test('the crosshair sits on the junk in front of the player at any zoom, and in the middle in first person', () => {

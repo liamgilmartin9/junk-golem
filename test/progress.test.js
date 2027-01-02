@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { loadGame, makeSave, on, LAYOUT } from './helpers/load-game.js';
+import { loadGame, makeSave, on, LAYOUT, REGION_JUNK } from './helpers/load-game.js';
 import { FEEL, RUSTY, TOTAL_JUNK } from './helpers/data.js';
 
 const numbers = LAYOUT.map((_, i) => i);
@@ -16,24 +16,31 @@ test(`Rusty starts with all ${TOTAL_JUNK} pieces, each type in its own region`, 
   assert.equal(LAYOUT.length, TOTAL_JUNK);
 });
 
-test('cleaned percent rounds down and shows 100% only when nothing is left', () => {
-  const half = Math.ceil(TOTAL_JUNK / 2);
-  for (const cleaned of [0, 1, 2, half - 1, half, last, TOTAL_JUNK]) {
-    const percent = Math.floor(100 * cleaned / TOTAL_JUNK);
-    const game = loadGame({ save: makeSave({ left: numbers.slice(cleaned) }) });
-    assert.equal(game.text('pct'), `${percent}%`, `${cleaned} of ${TOTAL_JUNK} cleaned`);
-  }
+test('the percents count junk, not pieces, and show 100% only when nothing is left', () => {
+  const show = save => { const game = loadGame({ save: makeSave(save) }); game.run(0.05); return [game.text('whereName'), game.text('wherePct'), game.text('pct')]; };
+  assert.deepEqual(show({}), ['Rust Flats', '0%', '0%']);
+  const flats = numbers.filter(i => LAYOUT[i].region === 0), others = numbers.filter(i => LAYOUT[i].region !== 0), many = 50, planet = REGION_JUNK.reduce((a, b) => a + b);
+  // 100 pieces with 50 junk each. On the planet Junk Mountain counts most, because it has most junk.
+  const [name, region] = show({ left: [...flats.slice(0, 100), last], each: many });
+  assert.equal(name, 'Rust Flats');
+  const sure = Math.floor(100 * (1 - 100 * many / REGION_JUNK[0]));
+  assert.equal(region, `${sure}%`);
+  assert.deepEqual(show({ left: others }), ['Rust Flats', '100%', '99%']);
+  assert.deepEqual(show({ left: [last] })[2], '99%');
+  assert.deepEqual(show({ left: [] }), ['Rust Flats', '100%', '100%']);
+  assert.ok(planet > 1e11 * .9);
 });
 
-test('junk counts as cleaned when picked up, before it is squished', () => {
-  const [a] = numbers;
-  // Picking one up moves the planet from just under half clean to half clean.
-  const left = [a, ...numbers.slice(-Math.floor(TOTAL_JUNK / 2))]; // one more than half
-  const game = loadGame({ save: makeSave({ left, ...on(LAYOUT[a].at) }) });
-  assert.equal(game.text('pct'), '49%');
+test('region sizes: from tens of thousands in Rust Flats to tens of billions in Junk Mountain', () => {
+  assert.ok(REGION_JUNK[0] >= 1e4 && REGION_JUNK[0] < 1e5 && REGION_JUNK[4] >= 1e10 && REGION_JUNK[4] < 1e11, `${REGION_JUNK}`);
+  REGION_JUNK.slice(1).forEach((n, i) => assert.ok(n > 2 * REGION_JUNK[i]));
+});
+
+test('junk counts as cleaned when picked up, before it is sold', () => {
+  const [a] = numbers, game = loadGame({ save: makeSave({ left: [a, last], ...on(LAYOUT[a].at) }) });
   game.run(0.05);
-  assert.equal(game.text('pct'), '50%');
-  assert.equal(game.save().cubes, 0);
+  assert.equal(game.text('wherePct'), '100%');
+  assert.deepEqual([game.save().cubes, game.save().slots], [0, 1]);
 });
 
 test('a region is announced clean only when its last piece is gone', () => {

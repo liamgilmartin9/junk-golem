@@ -7,11 +7,12 @@ function mapSpot(at){const {away,bearing}=fromBase(DATA,at);return{x:away/180*Ma
 function regionMeter(){
   const segs=$('map').children,open=REGIONS.map((_,z)=>regionOpen(DATA,G.save,z));
   for(let z=0;z<REGIONS.length;z++){
-    const share=Math.floor(frac(z)*100);
+    const share=Math.floor(frac(z)*100+1e-9);
     segs[z].style.background='linear-gradient(to right,#74c650 '+share+'%,'+REGIONS[z].ground+' '+share+'%)';
     segs[z].className=(open[z]?'':'closed')+(z===G.region?' here':'');
   }
-  if(G.region>=0)$('where').textContent=REGIONS[G.region].name+' '+Math.floor(frac(G.region)*100)+'% green';
+  if(G.region>=0){$('whereName').textContent=REGIONS[G.region].name;$('wherePct').textContent=percentText(frac(G.region))}
+  REGIONS.forEach((_,z)=>{const at=padSpot(DATA,z),s=$('padDots').children[z].style,one=at&&G.save.pads[z]?mapSpot(at.at):null;s.display=one?'':'none';if(one){s.left=50+50*one.x+'%';s.top=50+50*one.y+'%'}});
   drawMap(open);
 }
 function drawMap(open){

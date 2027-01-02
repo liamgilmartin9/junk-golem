@@ -1,11 +1,10 @@
 {
-  "scoop": { "name": "Scoop", "costs": [400, 3400, 9000, 42000] },
-  "belly": { "name": "Backpack", "costs": [40, 110, 260, 1400, 4200, 5000, 6500, 32000, 40000, 54000, 110000], "capacity": [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30] },
-  "wheels": { "name": "Boots", "costs": [80, 2200, 6000, 20000, 80000], "speed": [130, 144, 158, 174, 191, 210] },
-  "squish": { "name": "Squisher", "costs": [160, 1100, 2500, 4400, 6000, 9000, 36000, 44000, 90000, 120000, 130000], "multiplier": [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 7] },
-  "golemTier": { "name": "Golem grabber", "costs": [9000, 16000], "tier": [0, 1, 2] },
-  "golemCarry": { "name": "Golem belly bin", "costs": [28000, 45000], "pieces": [2, 3, 4] },
-  "golemSpeed": { "name": "Golem wheels", "costs": [70000, 100000], "speed": [110, 140, 165] },
-  "wind": { "name": "Windmill", "costs": [4000, 15000, 30000], "cubesPerSecond": 0.5 },
-  "magnet": { "name": "Magnet Arm", "costs": [11000], "range": 130, "pullSpeed": 180, "extraReach": 6 }
+  "steps": { "most": 1.3, "every": 10, "big": 3 },
+  "scoop": { "name": "Tool power", "levels": 44, "start": 3, "costs": { "first": 2, "grows": [1.6, 2.04, 2.4, 2.4, 3.3] } },
+  "belly": { "name": "Backpack", "levels": 40, "start": 50, "costs": { "first": 1, "grows": [2, 2.3, 1.9, 2.3] } },
+  "squish": { "name": "Sell value", "levels": 31, "start": 1, "costs": { "first": 19, "grows": [1.84, 3.3, 3.2, 3.8] } },
+  "golem": { "name": "Golem power", "levels": 40, "start": 150, "speed": { "start": 110, "each": 2.5 }, "costs": { "first": 10, "grows": [2, 2.3, 1.9, 2.3] } },
+  "wheels": { "name": "Boots", "levels": 8, "start": 130, "each": 10, "costs": { "first": 60, "grows": [9] } },
+  "wind": { "name": "Windmill", "levels": 3, "cubesPerSecond": [0, 2, 200, 20000], "costs": { "first": 2000, "grows": [300] } },
+  "magnet": { "name": "Magnet Arm", "levels": 1, "range": 130, "pullSpeed": 180, "extraReach": 6, "costs": { "first": 50000, "grows": [1] } }
 }

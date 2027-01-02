@@ -12,13 +12,13 @@ function keepBackup(why){
 function saveMsg(msg){$('saveMsg').textContent=msg}
 function renderBackup(){
   $('restore').disabled=!backup;
-  $('backupInfo').textContent=backup?describeSave(backup.save)+'. Kept before '+backup.why+', '+new Date(backup.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+'.'
+  $('backupInfo').textContent=backup?describeSave(DATA,backup.save)+'. Kept before '+backup.why+', '+new Date(backup.at).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+'.'
     :'No backup yet. One is kept for you whenever you load a save or start over.';
 }
 function replaceGame(d,why,done){
   const warning=keepBackup(why);
   applySave(d);save();renderBackup();
-  saveMsg(done+' '+describeSave(d)+'.'+warning);
+  saveMsg(done+' '+describeSave(DATA,d)+'.'+warning);
 }
 function importSave(text){
   const r=readImport(DATA,text,G.junk.length);
@@ -51,7 +51,7 @@ $('importText').onclick=()=>importSave($('saveText').value);
 $('pickFile').onclick=()=>$('saveFile').click();
 $('saveFile').onchange=async()=>{
   const f=$('saveFile').files[0];if(!f)return;
-  if(f.size>100000){saveMsg('That file is too big to be a Junk Golem save. Your current game hasn\'t changed.');$('saveFile').value='';return}
+  if(f.size>1000000){saveMsg('That file is too big to be a Junk Golem save. Your current game hasn\'t changed.');$('saveFile').value='';return}
   let text;
   try{text=await f.text()}catch(e){saveMsg('That file couldn\'t be opened. Your current game hasn\'t changed.');return}
   finally{$('saveFile').value=''}

@@ -4,7 +4,7 @@
 import { nextSquare, squareAt, squarePlace, turnRight } from '../src/logic/build-grid.js';
 import { buildPiece, canBuild, removePiece, squareProblem } from '../src/logic/building.js';
 import { pileAround, statusOf } from '../src/logic/factory.js';
-import { powerOf } from '../src/logic/factory-net.js';
+import { costHere, powerOf } from '../src/logic/factory-net.js';
 import { BASE_FRAME, distanceBetween, frameTowards, localSpot, moveFrame } from '../src/logic/planet.js';
 import { regionOpen } from '../src/logic/regions.js';
 
@@ -46,9 +46,11 @@ export function factoryPlayer(data, { run, wait, between, distance, get, set, wa
     }
     return plans.filter(({ digs }) => digs.length).sort((a, b) => a.belt.length - b.belt.length)[0] ?? null;
   }
-  const costOf = ({ belt }, extractors) => {
+  /** What a piece costs in a region. Prices go by region. */
+  const price = (kind, region) => pieces[kind].cost * data.automation.priceByRegion[region];
+  const costOf = ({ belt }, extractors, region) => {
     const { makes, uses } = powerOf(data, get().save), short = uses + pieces.compactor.uses + extractors * pieces.extractor.uses - makes;
-    return belt.length * pieces.belt.cost + pieces.compactor.cost + extractors * pieces.extractor.cost + Math.max(0, Math.ceil(short / pieces.windmill.makes)) * pieces.windmill.cost;
+    return belt.length * price('belt', region) + price('compactor', region) + extractors * price('extractor', region) + Math.max(0, Math.ceil(short / pieces.windmill.makes)) * price('windmill', region);
   };
   /** Puts up windmills until there is this much power to spare. */
   function power(more, at, outpost, keep = []) {
@@ -90,22 +92,22 @@ export function factoryPlayer(data, { run, wait, between, distance, get, set, wa
     }
     for (const outpost of outposts) {
       const spare = outpost.spare[0];
-      if (!spare || game.save.cubes < pieces.extractor.cost + pieces.windmill.cost) continue;
+      if (!spare || game.save.cubes < costHere(data, 'extractor', spare[0]) + price('windmill', outpost.pile.region)) continue;
       outpost.spare.shift();
       walk(outpost.pile.frame, 400);
       if (power(pieces.extractor.uses, squarePlace(data, outpost.compactor), outpost)) put('extractor', ...spare, outpost);
       return true;
     }
-    const worth = pile => pileAround(data, game, pile.frame.at).reduce((sum, { j }) => sum + data.junk.types[j.type].value, 0);
+    const worth = pile => pileAround(data, game, pile.frame.at).reduce((sum, { j }) => sum + j.left * data.rusty.regions[j.region].worth, 0);
     const open = piles.filter(pile => regionOpen(data, game.save, pile.region) && !busy(pile) && !pile.skip && pileAround(data, game, pile.frame.at).length >= BUILDER.worthIt)
       .map(pile => ({ pile, worth: worth(pile) })).sort((a, b) => b.worth - a.worth);
     for (const { pile } of open) {
-      const stones = reachable(pile.frame.at) ? 0 : Math.ceil(distanceBetween(data, pile.frame.at, BASE_FRAME.at) / (range.pieces - 300)) * pieces.windmill.cost;
-      if (game.save.cubes < stones + costOf({ belt: Array(7) }, 1)) continue;
+      const stones = reachable(pile.frame.at) ? 0 : Math.ceil(distanceBetween(data, pile.frame.at, BASE_FRAME.at) / (range.pieces - 300)) * price('windmill', pile.region);
+      if (game.save.cubes < stones + costOf({ belt: Array(7) }, 1, pile.region)) continue;
       if (!bridge(pile.frame)) { pile.skip = true; return true; }
       const layout = plan(pile);
       if (!layout) { pile.skip = true; continue; }
-      if (get().save.cubes < costOf(layout, 1)) continue;
+      if (get().save.cubes < costOf(layout, 1, pile.region)) continue;
       walk(pile.frame, 400);
       const outpost = { pile, squares: [], compactor: layout.compactor, spare: layout.digs.slice(1, BUILDER.extractors) };
       outposts.push(outpost);

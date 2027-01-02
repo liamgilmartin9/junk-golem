@@ -1,4 +1,4 @@
-import { localSpot, placeFrom } from './planet.js';
+import { distanceBetween, localSpot, placeFrom } from './planet.js';
 
 /* The Magnet Arm: a slightly longer reach, and it pulls metal junk closer. */
 
@@ -11,8 +11,9 @@ export function magnetPulls(data, save, junk, distance) {
     && distance < junk.r + data.upgrades.magnet.range && distance > junk.r + playerReach(data, save) - 2);
 }
 
-/** The junk, this much closer to the player. `home` is where it lay at first, so a new game can put it back there. */
+/** The junk, this much closer to the player. `home` is where it lay at first, so the next layer and a new game can put it back there. It never goes far from it. */
 export function pullJunk(data, junk, player, step) {
   const { x, y } = localSpot(data, player, junk.at), d = Math.hypot(x, y) || 1, left = 1 - step / d;
-  return { ...junk, at: placeFrom(data, player, x * left, y * left), home: junk.home ?? junk.at };
+  const at = placeFrom(data, player, x * left, y * left), home = junk.home ?? junk.at;
+  return distanceBetween(data, at, home) > data.cleaning.sweep.farthestFromHome ? junk : { ...junk, at, home };
 }

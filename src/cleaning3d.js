@@ -55,7 +55,7 @@ function drawPatches(dt){
   if(patchLeftShown!==G.patchLeft){
     patchLeftShown=G.patchLeft;
     G.patches.forEach(({pieces},p)=>{
-      const clear=G.patchLeft[p]===0;if(Boolean(patchClear[p])===clear)return;patchClear[p]=clear;
+      const clear=G.piles[p].layers===0;if(Boolean(patchClear[p])===clear)return;patchClear[p]=clear;
       if(clear&&!fresh)blooms.push({patch:p,age:0});else for(const i of pieces)placeBlot(i,clear?1:0);
     });
   }
@@ -71,7 +71,7 @@ function drawPatches(dt){
   if(t<1){const {at,r}=G.patches[last.patch],out=1-(1-t)**2;view.ring.matrix.copy(onGround(frameAt(at),3,0,25+r*1.1*out));view.ring.matrixWorldNeedsUpdate=true;view.ring.material.opacity=(feel.calm?.45:.85)*(1-t)}
 }
 /* For a game that was just loaded: everything is put in place at once. */
-function resetPatches(){patchLeftShown=null;patchClear=[];blooms=[];flying.length=0;cleanShown=null;if(view.near)blots.forEach((_,i)=>placeBlot(i,G.patchLeft[G.junk[i].patch]===0?1:0))}
+function resetPatches(){patchLeftShown=null;patchClear=[];blooms=[];flying.length=0;rising=[];grownUp.clear();cleanShown=null;if(view.near)blots.forEach((_,i)=>placeBlot(i,G.piles[G.junk[i].patch].layers===0?1:0))}
 
 /* ---- the last few pieces of a patch ---- */
 let glowing3=[],glowFor=null;
@@ -86,24 +86,80 @@ function drawGlow(){
   mesh.visible=mesh.count>0;if(mesh.count)mesh.instanceMatrix.needsUpdate=true;
 }
 
-/* ---- the sweep: a fan on the ground, as wide and as long as the Scoop reaches, with waves running towards the player ---- */
-const FAN={rings:14,sides:16};let fanFor=-1,sweeping=null,fanSeen=0;
+/* ---- layers: when the top one of a pile is gone, the next one rises out of the ground, lower than the last ---- */
+let rising=[]; // {i: the piece, age}
+const grownUp=new Map(); // how far up each of those pieces is, from 0 to 1
+/* how wide and how high a piece is: lower for every layer that is gone, and smaller with every bite */
+function pieceSize({left,patch,i}){
+  const {lowest,smallest}=FEEL.rise,pile=G?.piles[patch];if(!pile?.layers)return[1,1];
+  const {counts,sizes}=G.patches[patch],all=sizes.length-1,full=pile.upper/Math.min(pile.upper,counts[pile.layers]),bitten=smallest+(1-smallest)*Math.cbrt(Math.min(1,left/full)),up=grownUp.get(i)??1;
+  return[bitten*(.6+.4*up),bitten*(lowest+(1-lowest)*(all>1?(pile.layers-1)/(all-1):1))*Math.max(.02,up)];
+}
+function riseUp(i){const {patch}=G.junk[i];if(feel.calm||G.piles[patch].layers===G.patches[patch].sizes.length-1)return;rising.push({i,age:0});grownUp.set(i,0)}
+function drawRising(dt){
+  if(!rising.length)return;
+  rising=rising.filter(one=>{
+    one.age+=dt;const t=one.age/FEEL.rise.seconds;
+    if(t>=1)grownUp.delete(one.i);else grownUp.set(one.i,Math.max(0,springy(t)));
+    placePiece(one.i);return t<1;
+  });
+}
+
+/* ---- the sweep: a fan on the ground, as wide and as long as the tool reaches and in its color, with waves running towards the player ---- */
+const FAN={rings:14,sides:16};const fanColor=new THREE.Color(),FAN_LIGHT=new THREE.Color('#ffffff');let fanFor=-1,sweeping=null,fanSeen=0;
 function drawSweep(dt){
-  const mesh=view.fan,{degrees,range,speed}=sweepPower(DATA,G.save),{rings,sides}=FAN;
+  const mesh=view.fan,tier=toolNow(),{degrees,range,speed}=TOOLS[tier],{rings,sides}=FAN;
   fanSeen+=((sweeping?1:0)-fanSeen)*(1-Math.exp(-dt*14));mesh.visible=fanSeen>.02;
   if(!mesh.visible)return;
   const {position,color}=mesh.geometry.attributes;
-  if(fanFor!==G.save.scoop){
-    fanFor=G.save.scoop;
+  if(fanFor!==tier){
+    fanFor=tier;fanColor.set(TOOLS[tier].color).lerp(FAN_LIGHT,.35);
     for(let i=0;i<=rings;i++)for(let k=0;k<=sides;k++){const d=range*(.1+.9*i/rings),a=(k/sides-.5)*degrees*RADIANS;position.setXYZ(i*(sides+1)+k,Math.cos(a)*d,2.5-d*d/(2*RUSTY.radius),Math.sin(a)*d)}
     position.needsUpdate=true;
   }
   const run=feel.calm?0:G.time*speed/range*1.3;
   for(let i=0;i<=rings;i++)for(let k=0;k<=sides;k++){
     const wave=((i/rings*2+run)%1)**3,edge=Math.abs(k/sides*2-1)**6,end=i===rings?.55:0,b=fanSeen*(.1+.34*wave+.3*edge+end)*(.35+.65*i/rings);
-    color.setXYZW(i*(sides+1)+k,.6,.84,1,Math.min(.9,b));
+    color.setXYZW(i*(sides+1)+k,fanColor.r,fanColor.g,fanColor.b,Math.min(.9,b));
   }
   color.needsUpdate=true;mesh.rotation.y=firstPerson()?-G.player.a:-playerTurn;
+}
+
+/* What is sucked in through the fan, in the style of the tool (`bits` in data/tools.json): [how many, color, how big, how high, turns on the way in].
+   They are drawn by the same mesh as the sparkles, from number `from` on. Returns how many there are then. */
+const SUCTION={dust:[10,'#d9c8ae',[2,2,2],9,0],grit:[18,'#c98a5a',[3,2,3],8,.05],blocks:[14,'#e3a0bd',[6,6,6],12,0],rings:[40,'#cdb6ff',[3,3,9],14,0],stream:[44,'#9fe6ef',[16,1.8,1.8],11,.35]};
+const suckColor=new THREE.Color(),suckSize=new THREE.Vector3();
+function drawSuction(bits,from){
+  if(fanSeen<.15)return from;
+  const {degrees,range,speed,bits:style}=TOOLS[toolNow()],[all,color,size,high,turns]=SUCTION[style],half=degrees*RADIANS/2,a0=firstPerson()?G.player.a:playerTurn,many=feel.calm?Math.ceil(all/3):all;
+  suckColor.set(color);
+  for(let i=0;i<many&&from<bits.instanceMatrix.count;i++){
+    const rows=8,ringed=style==='rings',lane=ringed?Math.floor(i/rows)/Math.ceil(all/rows):(i*.618)%1,t=(G.time*speed/range*.9+lane)%1;
+    const aside=ringed?(i%rows)/(rows-1)*2-1:((i*.381)%1)*2-1,far=range*(1-.9*t*t*(.6+.4*t)),a=a0+aside*half*.92+turns*t*Math.sin(i*2.4),step=style==='blocks'?Math.floor(t*6)/6:t,grow=Math.sin(Math.min(1,t*1.15)*Math.PI)*fanSeen;
+    spot(Math.cos(a)*far,high*(.35+step)+(style==='stream'?Math.sin(t*9+i)*5:0),Math.sin(a)*far,-a,1).scale(suckSize.set(...size).multiplyScalar(Math.max(.01,grow))).premultiply(view.here.matrix);
+    bits.setMatrixAt(from,spotMatrix);bits.setColorAt(from++,suckColor);
+  }
+  return from;
+}
+
+/* ---- a new tool, turning in front of the camera while its name and numbers show (showUnlock in src/actions.js) ---- */
+function drawUnlock(){
+  if(view.trophyFor!==unlocking?.tier){
+    view.trophyFor=unlocking?.tier;
+    if(unlocking){
+      const shape=join(toolParts(unlocking.tier,[0,0,0]).map(([,...part])=>part));shape.center();shape.computeBoundingSphere();
+      view.trophy??=new THREE.Mesh(shape,new THREE.MeshBasicMaterial());view.trophy.geometry.dispose();view.trophy.geometry=shape;
+      if(!view.trophy.parent){view.trophy.material=new THREE.MeshLambertMaterial({vertexColors:true,fog:false,depthTest:true});view.camera.add(view.trophy)}
+      view.trophy.size=1/shape.boundingSphere.radius;
+    }
+  }
+  if(!view.trophy)return;
+  view.trophy.visible=Boolean(unlocking);if(!unlocking)return;
+  // It hangs just in front of the camera, in the gap between its name and its numbers.
+  const {age}=unlocking,{growSeconds,seconds,turnsPerSecond}=FEEL.unlock,{camera,height,width}=view,gap=$('unlockGap').getBoundingClientRect(),away=12,high=2*away*Math.tan(camera.fov*Math.PI/360);
+  const size=Math.min(1,gap.height/height*.62)*high*springy(age/growSeconds)*Math.min(1,(seconds-age)*5);
+  view.trophy.position.set(((gap.left+gap.width/2)/width-.5)*high*camera.aspect,(.5-(gap.top+gap.height/2)/height)*high,-away);
+  view.trophy.rotation.set(.35,feel.calm?.6:age*turnsPerSecond*Math.PI*2+.6,0);view.trophy.scale.setScalar(Math.max(.001,size*view.trophy.size));
 }
 
 /* ---- the air: the cleaner the region around the player, the thinner the haze and the bluer the sky ---- */
@@ -141,4 +197,4 @@ function makeCleaning(copies){
   fan.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(n*3),3));fan.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(n*4),4));fan.setIndex(index);
   view.fan=new THREE.Mesh(fan,light(cyan));view.fan.frustumCulled=false;view.fan.visible=false;view.here.add(view.fan);
 }
-function drawCleaning(dt){drawPatches(dt);drawGlow();drawSweep(dt)}
+function drawCleaning(dt){drawRising(dt);drawPatches(dt);drawGlow();drawSweep(dt)}

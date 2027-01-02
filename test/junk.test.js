@@ -1,8 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { bellyCapacity, carryLimit } from '../src/logic/belly.js';
+import { powerOfUpgrade, toolPower } from '../src/logic/ladder.js';
+import { shortNumber } from '../src/logic/numbers.js';
 import { BASE_FRAME, placeFrom } from '../src/logic/planet.js';
 import { loadGame, makeSave, on, LAYOUT } from './helpers/load-game.js';
-import { BASE, CLEANING, DATA, JUNK, RUSTY, UPGRADES, levels, top } from './helpers/data.js';
+import { BASE, CLEANING, DATA, JUNK, RUSTY, TOOLS, top } from './helpers/data.js';
 
 const first = type => LAYOUT.findIndex(j => j.type === type);
 
@@ -14,71 +17,67 @@ function standOn(type, changes) {
   return game.save();
 }
 
-for (const [type, { tier: scoop, value, space }] of Object.entries(JUNK.types)) {
-  test(`${type}: needs Scoop level ${scoop}, worth ${value}, takes ${space} Belly space`, () => {
-    for (const level of levels('scoop')) {
-      const s = standOn(type, { scoop: level, belly: top('belly') });
-      const picked = level >= scoop;
-      assert.equal(s.alive.includes('1'), !picked, `${type} on the ground at Scoop level ${level}`);
-      assert.equal(s.cargo, picked ? value : 0);
-      assert.equal(s.slots, picked ? space : 0);
+for (const [type, { tier }] of Object.entries(JUNK.types)) {
+  const { worth } = RUSTY.regions[LAYOUT[first(type)].region];
+  test(`${type}: needs the ${TOOLS.tiers[tier].name}, and is worth what its region says`, () => {
+    for (const scoop of [0, ...TOOLS.tiers.slice(1).flatMap((_, k) => [(k + 1) * TOOLS.levelsEach - 1, (k + 1) * TOOLS.levelsEach])]) {
+      const s = standOn(type, { scoop }), picked = scoop >= tier * TOOLS.levelsEach;
+      assert.equal(s.alive.includes('1'), !picked, `${type} on the ground at tool power ${scoop}`);
+      assert.deepEqual([s.slots, s.cargo], picked ? [1, worth] : [0, 0]);
     }
   });
 }
 
-test('each Scoop level opens the next region: everything in it can then be cleaned', () => {
+test('each new tool opens the next region: everything in it can then be cleaned', () => {
   const regions = RUSTY.regions.map((_, z) => z);
-  for (const level of levels('scoop')) {
-    const fullyCleanable = regions.filter(region => {
-      const types = new Set(LAYOUT.filter(j => j.region === region).map(j => j.type));
-      return [...types].every(type => !standOn(type, { scoop: level, belly: top('belly') }).alive.includes('1'));
-    });
-    assert.deepEqual(fullyCleanable, regions.slice(0, level + 1), `Scoop level ${level}`);
+  for (const tier of regions) {
+    const cleanable = regions.filter(region => [...new Set(LAYOUT.filter(j => j.region === region).map(j => j.type))].every(type => JUNK.types[type].tier <= tier));
+    assert.deepEqual(cleanable, regions.slice(0, tier + 1));
   }
 });
 
-test(`Belly holds ${UPGRADES.belly.capacity.join(', ')}`, () => {
-  UPGRADES.belly.capacity.forEach((capacity, belly) => {
-    assert.equal(loadGame({ save: makeSave({ belly }) }).text('belly'), `0/${capacity}`);
-    // A can fits in the last of the space, and not in a full Belly.
-    const crunched = Array(CLEANING.pack.cubes).fill(5);
-    assert.equal(standOn('can', { belly, cargo: 1, crunched, slots: capacity - JUNK.types.can.space }).slots, capacity);
-    const full = standOn('can', { belly, cargo: 1, crunched, slots: capacity });
-    assert.equal(full.slots, capacity);
+test('the Backpack shows its load, with every level holding more, and a full one takes nothing', () => {
+  let before = 0;
+  for (const belly of [0, 1, 9, 10, top('belly')]) {
+    const save = makeSave({ belly }), one = bellyCapacity(DATA, save), limit = carryLimit(DATA, save);
+    assert.ok(one > before); before = one;
+    assert.equal(loadGame({ save }).text('belly'), `0/${shortNumber(one)}`);
+    const i = first('can'), here = { left: [i], ...on(LAYOUT[i].at), belly }, boosted = carryLimit(DATA, makeSave(here));
+    assert.ok(boosted >= limit);
+    assert.equal(standOn('can', { belly, cargo: 1, slots: boosted - 1 }).slots, boosted, 'the last bit of space');
+    const full = standOn('can', { belly, cargo: 1, slots: boosted });
+    assert.equal(full.slots, boosted);
     assert.ok(full.alive.includes('1'), 'the can stays on the ground');
-  });
-});
-
-test('big junk needs enough free space, not just any space', () => {
-  const { tier: scoop, space } = JUNK.types.car;
-  const belly = 6, crunched = Array(CLEANING.pack.cubes).fill(5), capacity = UPGRADES.belly.capacity[belly];
-  assert.equal(standOn('car', { scoop, belly, crunched, cargo: 1, slots: capacity - space }).slots, capacity);
-  const tooFull = capacity - space + 1;
-  assert.equal(standOn('car', { scoop, belly, crunched, cargo: 1, slots: tooFull }).slots, tooFull);
-});
-
-test('SQUISH pays cargo × multiplier, rounded, and at least 1 cube', () => {
-  // 0.4 is smaller than any real load; it checks the minimum of 1.
-  for (const cargo of [0.4, 1, 10, 33]) {
-    UPGRADES.squish.multiplier.forEach((multiplier, squish) => {
-      const expected = Math.max(1, Math.round(cargo * multiplier));
-      const game = loadGame({ save: makeSave({ cubes: 7, cargo, slots: 3, squish, ...on(BASE_FRAME.at) }) });
-      game.run(0.05);
-      const s = game.save();
-      assert.equal(s.cubes, 7 + expected, `cargo ${cargo}, Squisher level ${squish}`);
-      assert.equal(s.cargo, 0);
-      assert.equal(s.slots, 0);
-    });
   }
 });
 
-test('SQUISH works only on the pad, and pays nothing for an empty Belly', () => {
+test('a bite takes as much as the tool is strong enough for', () => {
+  const i = first('can');
+  for (const scoop of [0, 1, 5, 9]) {
+    const save = makeSave({ left: [i], each: 50, scoop, belly: 10, ...on(LAYOUT[i].at) }), game = loadGame({ save });
+    game.run(0.05);
+    assert.equal(game.save().slots, toolPower(DATA, save));
+    assert.deepEqual(game.save().bitten, [[i, 50 - toolPower(DATA, save)]]);
+  }
+});
+
+test('SQUISH pays what the load is worth times the sell value, and keeps the part of a cube that is left over', () => {
+  for (const cargo of [40, 100, 1033]) for (const squish of [0, 1, 10, 20]) {
+    const save = makeSave({ cubes: 7, cargo, slots: 3, squish, ...on(BASE_FRAME.at) }), exact = cargo * powerOfUpgrade(DATA, save, 'squish') / CLEANING.worth.junkPerCube, game = loadGame({ save });
+    game.run(0.05);
+    const s = game.save();
+    assert.ok(Math.abs(s.cubes + s.crumbs / 100 - 7 - exact) < 0.0051, `${cargo} at sell value ${squish}: ${s.cubes} and ${s.crumbs}`);
+    assert.deepEqual([s.cargo, s.slots], [0, 0]);
+  }
+});
+
+test('SQUISH works only on the pad, and pays nothing for an empty Backpack', () => {
   const cubes = (away, changes) => {
     const game = loadGame({ save: makeSave({ ...on(placeFrom(DATA, BASE_FRAME, 0, away)), ...changes }) });
     game.run(0.05);
     return game.save().cubes;
   };
-  assert.equal(cubes(BASE.squishRadius - 1, { cargo: 5, slots: 5 }), 5);
-  assert.equal(cubes(BASE.squishRadius + 1, { cargo: 5, slots: 5 }), 0);
+  assert.equal(cubes(BASE.squishRadius - 1, { cargo: 500, slots: 5 }), 5);
+  assert.equal(cubes(BASE.squishRadius + 1, { cargo: 500, slots: 5 }), 0);
   assert.equal(cubes(0), 0);
 });

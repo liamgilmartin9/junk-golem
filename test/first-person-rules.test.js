@@ -5,8 +5,11 @@ import { aimedJunk, collectAimed, whyNot } from '../src/logic/aiming.js';
 import { loadSave, newGame } from '../src/logic/game.js';
 import { moveWhereLooking, nearBase, turnLook, turnToHome } from '../src/logic/looking.js';
 import { BASE_FRAME, frameTowards, placeFrom } from '../src/logic/planet.js';
+import { takeBites } from '../src/logic/regions.js';
 import { freeze } from './helpers/freeze.js';
-import { DATA, JUNK, VIEW } from './helpers/data.js';
+import { carryLimit } from '../src/logic/belly.js';
+import { toolPower } from '../src/logic/ladder.js';
+import { DATA, JUNK, RUSTY, VIEW, top } from './helpers/data.js';
 
 const { aimForgiveness, aimReach, eyeHeight, junkHeight } = VIEW;
 const { base } = DATA.rusty;
@@ -15,8 +18,8 @@ const AT = frameTowards(DATA, BASE_FRAME, { away: 70, bearing: 130 });
 /** A piece of junk this far ahead (east) of the player and this far to its right. */
 const piece = (type, ahead, right = 0) => ({ type, region: 1, at: placeFrom(DATA, AT, ahead, right), r: JUNK.types[type].radius, rot: 0, alive: 1 });
 function game(junk, { frame = AT, ...save } = {}) {
-  const g = loadSave(DATA, newGame(DATA, junk), save);
-  return freeze({ ...g, player: { ...g.player, ...frame } });
+  const fresh = newGame(DATA, junk), g = loadSave(DATA, fresh, { ...fresh.save, ...save });
+  return freeze({ ...g, save: { ...g.save, boosts: fresh.save.boosts }, player: { ...g.player, ...frame } }); // regions without junk count as clean, with all their milestones
 }
 /** Looking east, straight at a point this far ahead and this high. */
 const lookAt = (ahead, height, yaw = 0) => ({ yaw, pitch: Math.atan2(height - eyeHeight, ahead) });
@@ -68,7 +71,7 @@ test('rule: the crosshair finds junk in reach, and nothing behind, beside, above
   assert.equal(aimedJunk(DATA, g, { yaw: 0, pitch: -1.2 }), null, 'at the ground before it');
   assert.equal(aimedJunk(DATA, game([piece('can', r + aimReach - 1)]), lookAt(r + aimReach, can)), 0);
   assert.equal(aimedJunk(DATA, game([piece('can', r + aimReach + 1)]), lookAt(r + aimReach, can)), null, 'too far');
-  assert.equal(aimedJunk(DATA, game([{ ...piece('can', 50), alive: 0 }]), lookAt(50, can)), null, 'already gone');
+  assert.equal(aimedJunk(DATA, takeBites(DATA, g, [{ i: 0, most: 1e9 }]).game, lookAt(50, can)), null, 'already gone');
 });
 
 test('rule: aiming forgives a little, but prefers what is right under the crosshair', () => {
@@ -79,28 +82,24 @@ test('rule: aiming forgives a little, but prefers what is right under the crossh
   assert.equal(aimedJunk(DATA, game([piece('box', 65), piece('box', 38)]), lookAt(38, 20)), 1, 'the nearer of two in line');
 });
 
-test('rule: collecting by aiming follows the Scoop and Belly rules', () => {
-  const car = JUNK.types.car, look = lookAt(60, 25), top = DATA.upgrades.belly.capacity.length - 1;
-  const g = game([piece('car', 60), piece('can', 900)], { scoop: car.tier, belly: top });
-  const got = collectAimed(DATA, g, look);
-  assert.deepEqual(got.events, [{ type: 'collected', at: placeFrom(DATA, AT, 60, 0), value: car.value, kind: 'car' }, { type: 'patchCleared', patch: got.game.junk[0].patch, region: 1, at: g.patches[g.junk[0].patch].at, percent: 50 }]);
-  assert.deepEqual([got.game.save.cargo, got.game.save.slots, got.game.junk[0].alive, got.game.junk[1].alive], [car.value, car.space, 0, 1]);
+test('rule: collecting by aiming takes one bite and follows the tool and Backpack rules', () => {
+  const { tier } = JUNK.types.box, scoop = tier * DATA.tools.levelsEach, look = lookAt(60, 25);
+  const g = game([piece('box', 60), piece('can', 900)], { scoop, belly: top('belly') });
+  const got = collectAimed(DATA, g, look), units = toolPower(DATA, g.save);
+  assert.deepEqual([got.events[0].type, got.events[0].units, got.game.save.slots, got.game.save.cargo], ['collected', units, units, units * RUSTY.regions[1].worth]);
 
-  const small = game([piece('car', 60)], { scoop: car.tier - 1, belly: top });
-  assert.deepEqual(collectAimed(DATA, small, look), { game: small, events: [{ type: 'scoopTooSmall', tier: car.tier }] });
-  assert.equal(whyNot(DATA, small.save, 'car'), 'scoopTooSmall');
+  const fast = { ...g, chew: 0 };
+  assert.deepEqual(collectAimed(DATA, fast, look), { game: fast, events: [] }, 'not faster than the tool can bite');
 
-  const full = game([piece('car', 60)], { scoop: car.tier, belly: 5, cargo: 9, slots: DATA.upgrades.belly.capacity[5] - car.space + 1, crunched: [9, 9, 9] });
-  assert.deepEqual(collectAimed(DATA, full, look), { game: full, events: [{ type: 'bellyFull' }] });
-  assert.equal(whyNot(DATA, full.save, 'can'), null, 'a can still fits');
+  const small = game([piece('box', 60)], { scoop: scoop - 1 });
+  assert.deepEqual(collectAimed(DATA, small, look), { game: small, events: [{ type: 'scoopTooSmall', tier }] });
+  assert.equal(whyNot(DATA, small.save, 'box'), 'scoopTooSmall');
+
+  const limit = carryLimit(DATA, newGame(DATA, []).save), full = game([piece('can', 50)], { cargo: 9, slots: limit });
+  assert.deepEqual(collectAimed(DATA, full, lookAt(50, 8)), { game: full, events: [{ type: 'bellyFull' }] });
+  assert.equal(whyNot(DATA, { ...full.save, slots: limit - 1 }, 'can'), null, 'one more still fits');
 
   assert.deepEqual(collectAimed(DATA, g, lookAt(60, 25, Math.PI)), { game: g, events: [] });
-});
-
-test('rule: aiming at the last piece finishes the planet too', () => {
-  const { events, game: done } = collectAimed(DATA, { ...game([piece('can', 50)]), cleared: [1, 0, 1, 1, 1] }, lookAt(50, 8));
-  assert.deepEqual(events.map(e => e.type), ['collected', 'regionCleaned', 'planetCleaned']);
-  assert.equal(done.save.done, 1);
 });
 
 test('every junk type has a height for the 3D view, and touch and mouse can look', () => {

@@ -6,6 +6,8 @@
     "compactor": { "name": "Compactor", "cost": 1500, "uses": 6, "perMinute": 24 },
     "windmill": { "name": "Windmill", "cost": 500, "makes": 10 }
   },
+  "priceByRegion": [1, 1000, 10000, 5000000, 1000000000],
+  "digsByRegion": [30, 2500, 100000, 7500000, 220000000],
   "shopWindmillMakes": 4,
   "grid": { "squares": 160 },
   "room": { "aroundRocks": 24, "machineRadius": 20 },
