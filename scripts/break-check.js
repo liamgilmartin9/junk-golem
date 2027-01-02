@@ -485,7 +485,7 @@ const BUGS = [
   ['A new look comes a level late', 'look => look.level <= level', 'look => look.level < level', 'look ladder: each look starts', 'src/logic/look-ladder.js'],
   ['The Shop counts the levels to the next look wrong', 'levelsLeft: next.level - level', 'levelsLeft: next.level - level + 1', 'look ladder: the next look', 'src/logic/look-ladder.js'],
   ['A new look plays where nobody sees it', 'if (!near) return { state, started: false, ended: false };', '', 'new look: it waits', 'src/logic/look-ladder.js'],
-  ['The moment of a new look never ends', 'ended = skip || age >= data.lookladder.tierUp.seconds', 'ended = skip', 'new look: seen from close by', 'index.html'],
+  ['The moment of a new look never ends', 'ended = skip || age >= data.lookladder.tierUp.seconds', 'ended = skip', 'new look: it waits until', 'src/logic/look-ladder.js'],
   ['The moment of a new look cannot be skipped', 'ended = skip || age', 'ended = age', 'new look: it can be skipped', 'src/logic/look-ladder.js'],
   ['Reduced motion still plays the whole moment', 'calm ? calmLook(goal) :', '', 'new look: it can be skipped', 'src/logic/look-ladder.js'],
   ['Scrap moves as smoothly as the rest', '1 - jerk + jerk * 2 * Math.max(0, Math.sin(time * 5)) ** 2', '1', 'looks: motion goes', 'src/logic/look-ladder.js'],
