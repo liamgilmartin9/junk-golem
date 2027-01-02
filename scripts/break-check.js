@@ -392,7 +392,7 @@ const BUGS = [
   ['Junk in closed regions counts as reachable', 'regionOpen(data, save, region) ? left * data', 'true ? left * data', 'saving rule: what counts', 'src/logic/saving-up.js'],
   // How long it all takes. These play whole games.
   ['Income drops in Tire Swamp', '"worth": 2, "layers": 8', '"worth": 0.01, "layers": 8', 'income: cubes per minute never', 'data/rusty.json'],
-  ['Sell pads are never near', '"buildWithin": 190', '"buildWithin": 1', 'walking: taking the load home', 'data/cleaning.json'],
+  ['Sell pads are never near', '"buildWithin": 190', '"buildWithin": 1', 'pacing: the first upgrade comes', 'data/cleaning.json'],
   ['The planet is finished far too fast', '"junkPerPiece": 170000000', '"junkPerPiece": 17000000', 'pacing: by hand', 'data/rusty.json'],
   // Saves from before layers and big numbers.
   ['Old saves are not moved to big numbers', 'updateSave = (data, d) => addVehicles(toBigNumbers(', 'updateSave = (data, d) => addVehicles(((_, same) => same)(', 'format 7 to 8: everyone'],

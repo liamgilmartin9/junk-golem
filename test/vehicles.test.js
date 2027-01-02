@@ -21,6 +21,7 @@ import { regionAt, takeBites } from '../src/logic/regions.js';
 import { callVehicle, driveVehicle, enterVehicle, exitVehicle, resetVehicle } from '../src/logic/riding.js';
 import { exportSave, hasProgress, packSave, readImport, updateSave, validSave } from '../src/logic/save-format.js';
 import { sweepJunk } from '../src/logic/sweeping.js';
+import { nextUnlock } from '../src/logic/saving-up.js';
 import { trackLooks, trackPower, trackCost, topSpeed } from '../src/logic/vehicle-ladder.js';
 import { squareAt } from '../src/logic/build-grid.js';
 import { squareProblem } from '../src/logic/building.js';
@@ -113,16 +114,17 @@ test('garage: building takes the cubes and parks the vehicle where it fits', () 
   assert.equal(next.save.last, 'rover');
   const spot = next.parked.rover;
   assert.ok(distanceBetween(DATA, spot.at, garagePlace(DATA).at) < 250 && distanceBetween(DATA, spot.at, shedPlace(DATA).at) >= rover.radius + DATA.vehicles.garage.shedRadius - 1e-6);
-  assert.equal(buildVehicle(DATA, { ...game, save: { ...game.save, parts: [] } }, 'rover'), null);
+  assert.ok(buildVehicle(DATA, { ...game, save: { ...game.save, parts: [] } }, 'rover') === null); // ok, because showing a whole game takes too much memory
 });
 
 test('garage: a vehicle or upgrade never takes the cubes for the tool that opens the next junk', () => {
   // Everything that is open is clean, so what the player owns is all there is.
   const left = NEW.regionLeft.map((n, z) => z < 4 ? 0 : n), poor = { ...made({ scoop: 39, cubes: 3e13 }), regionLeft: left, player: { ...garagePlace(DATA), a: 0 } };
-  assert.equal(vehicleProblem(DATA, { ...poor, save: { ...poor.save, cubes: rover.cost } }, 'rover'), 'saveUp');
-  const has = { ...poor, save: { ...poor.save, cubes: trackCost(DATA, ready().save, 'rover', 'speed'), vehicles: ready().save.vehicles } };
-  assert.equal(trackProblem(DATA, has, 'rover', 'speed'), 'saveUp');
-  assert.equal(buyTrack(DATA, has, 'rover', 'speed'), null);
+  const need = nextUnlock(DATA, poor).cost, { vehicles } = ready().save, cost = trackCost(DATA, { vehicles }, 'rover', 'speed');
+  const buys = cubes => vehicleProblem(DATA, { ...poor, save: { ...poor.save, cubes } }, 'rover'), has = cubes => ({ ...poor, save: { ...poor.save, cubes, vehicles } });
+  assert.deepEqual([buys(need + rover.cost - 1), buys(need + rover.cost)], ['saveUp', null]);
+  assert.deepEqual([need + cost - 1, need + cost].map(cubes => trackProblem(DATA, has(cubes), 'rover', 'speed')), ['saveUp', null]);
+  assert.ok(buyTrack(DATA, has(need + cost - 1), 'rover', 'speed') === null);
 });
 
 test('garage: three upgrades for each vehicle, each paid for and each level better and dearer than the last', () => {
