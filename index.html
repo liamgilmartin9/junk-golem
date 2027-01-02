@@ -118,7 +118,7 @@ textarea{width:100%;height:76px;margin-bottom:8px;padding:8px 10px;border:1px so
 #home{position:absolute;left:50%;top:var(--hud);transform:translateX(-50%);display:none;flex-direction:column;align-items:center;font-size:13px;line-height:1.2;color:var(--acc);text-shadow:0 1px 3px #000}
 #home.on{display:flex}
 #homeArrow{fill:var(--acc);stroke:#16231d;stroke-width:1.5}
-#useText{position:absolute;left:50%;top:78%;transform:translateX(-50%);display:none;padding:4px 12px;border-radius:10px;background:#16231dcc}
+#useText{align-self:center;white-space:nowrap;display:none;padding:4px 12px;border-radius:10px;background:#16231dcc}
 #useText.on{display:block}
 kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0 7px}
 #pops span{position:absolute;left:0;top:0;font-weight:800;font-size:19px;text-shadow:0 1px 2px #000,0 0 4px #000a;white-space:nowrap}
@@ -156,7 +156,7 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
 #padBtn.later kbd{display:none}
 #acts #padBtn:disabled{background:#4a5a4d}
 #acts #buyBtn.new{outline:3px solid #fff;animation:beat 1s infinite alternate}
-#acts kbd{background:#1d1a10;color:var(--acc)}
+#acts button kbd{background:#1d1a10;color:var(--acc)}
 .touch #acts{left:calc(50% + 13px);width:126px}
 .touch #acts kbd,.building #acts{display:none}
 @keyframes beat{to{transform:scale(1.05)}}
@@ -297,9 +297,8 @@ kbd{font:inherit;color:#1d1a10;background:var(--acc);border-radius:5px;padding:0
       <div id="pops"></div>
       <div id="aimAt"><div id="aim"></div><div id="aimText"></div></div>
       <div id="home" aria-label="This way"><svg viewBox="-12 -12 24 24" width="34" height="34" aria-hidden="true"><path id="homeArrow" d="M0-10 8 8 0 4-8 8Z"/></svg><span id="homeText">Home</span></div>
-      <div id="useText"></div>
       <div id="tool"><svg id="toolIcon" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"></svg><span><b id="toolName"></b><small id="toolLevel"></small></span></div>
-      <div id="acts"><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
+      <div id="acts"><div id="useText"></div><button id="useBtn" type="button"><span id="useName"></span></button><button id="golemBtn" type="button"><span>Give to golem</span><kbd>G</kbd></button><button id="padBtn" type="button"><span>Build sell pad<small id="padCost"></small></span><kbd>E</kbd></button><button id="buyBtn" type="button"><span><span id="buyName"></span><small><span id="buyCost"></span> cubes</small></span><kbd>Q</kbd></button></div>
       <div id="unlock" role="status"><div id="unlockTier"></div><h2 id="unlockName"></h2><div id="unlockGap"></div><div id="unlockStats"></div><div id="unlockOpens"></div></div>
       <div id="stick"><i id="knob"></i></div>
       <div id="zoomBtns"><button id="zoomIn" type="button" aria-label="Zoom in">+</button><button id="zoomOut" type="button" aria-label="Zoom out">&minus;</button></div>
